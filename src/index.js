@@ -277,17 +277,20 @@ export default {
         const row = await env.DB.prepare(
           "SELECT ms.menu_json FROM menu_snapshots ms INNER JOIN restaurants r ON r.id = ms.restaurant_id WHERE r.slug = ? AND r.is_active = 1 LIMIT 1"
         ).bind(slug).first();
-        if (!row) return notFound();
-        return new Response(row.menu_json, {
-          status: 200,
-          headers: {
-            "content-type": "application/json; charset=utf-8",
-            "cache-control": "no-store",
-            "x-content-type-options": "nosniff"
-          }
-        });
+
+        if (row) {
+          return new Response(row.menu_json, {
+            status: 200,
+            headers: {
+              "content-type": "application/json; charset=utf-8",
+              "cache-control": "no-store",
+              "x-content-type-options": "nosniff"
+            }
+          });
+        }
       }
 
+      // Keep the existing CARTEL menu available until it is imported into D1.
       if (slug !== "cartel") return notFound();
       const response = await serveAsset(env, "/menus/cartel.json", request);
       if (!response.ok) return notFound();
