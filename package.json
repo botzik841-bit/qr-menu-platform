@@ -5,7 +5,8 @@
   "scripts": {
     "dev": "wrangler dev",
     "deploy:preview": "wrangler deploy --env preview",
-    "deploy": "wrangler deploy"
+    "deploy": "wrangler deploy",
+    "test": "node --test"
   },
   "devDependencies": {
     "wrangler": "^4.50.0"
