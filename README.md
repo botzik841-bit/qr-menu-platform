@@ -1,76 +1,81 @@
 # QR Menu Platform
 
-Мультиарендная платформа QR-меню на Cloudflare Workers. Один Worker обслуживает разные рестораны по постоянным slug-адресам; дизайн меню выбирается через template, данные хранятся отдельно.
+Мультиарендная QR-меню платформа на Cloudflare Workers. Один Worker обслуживает рестораны по постоянным slug-адресам, а данные каждого ресторана хранятся отдельно в D1.
 
-## Текущее состояние
+## Текущее состояние ветки dev
 
-- Рабочий интерфейс CARTEL сохранён в `public/index.html`.
-- Публичные файлы деплоя находятся только в `public/`; исходные файлы в корне репозитория не входят в Static Assets.
-- Worker находится в `src/index.js`.
-- `/cartel` и `/` открывают меню CARTEL.
-- Меню загружается через `GET /api/public/:slug/menu`.
-- Пока D1 не подключена, API использует публичный JSON CARTEL как временный fallback.
-- Если D1 подключена, API читает опубликованный снимок из `menu_snapshots`.
-- Неизвестные slug возвращают настоящий HTTP 404.
-- Схема БД: `migrations/0001_init.sql`.
-- Начальные данные CARTEL: `migrations/0002_seed_cartel.sql`.
+- Интерфейс CARTEL находится в `public/index.html`.
+- Worker API находится в `src/index.js`.
+- `/` и `/cartel` открывают существующее меню CARTEL.
+- `GET /api/health` проверяет доступность Worker и соединение с D1.
+- `GET /api/public/:slug/menu` отдаёт снимок меню из D1. Пока CARTEL не импортирован в D1, для slug `cartel` используется существующий статический JSON.
+- Неизвестные рестораны возвращают HTTP 404.
+- В конфигурации ветки `dev` D1 `qr-menu-platform-dev` привязана как `DB`, в том числе в настройках Worker Previews.
+- В D1 созданы таблицы схемы. Начальные данные CARTEL пока не импортированы.
+- Административные API для создания ресторанов, категорий и блюд защищены заголовком `Authorization: Bearer ...`. Для работы им нужен секрет `ADMIN_API_KEY` в настройках соответствующего Preview.
+
+## API
+
+| Метод | Адрес | Назначение |
+|---|---|---|
+| GET | `/api/health` | Состояние Worker и D1 |
+| GET | `/api/public/:slug/menu` | Публичное меню ресторана |
+| POST | `/api/admin/restaurants` | Создать ресторан |
+| POST | `/api/admin/restaurants/:slug/categories` | Создать категорию |
+| POST | `/api/admin/restaurants/:slug/categories/:categoryId/dishes` | Создать блюдо |
+
+Для нового ресторана по умолчанию используется часовой пояс `Europe/Istanbul`. Slug становится постоянной частью URL и должен содержать 2–48 строчных латинских букв, цифр или дефисов.
 
 ## Структура
 
 ```
-src/index.js                  Worker routes and public API
-public/index.html             CARTEL menu template
-public/menus/cartel.json      Temporary public menu data
-public/demo/index.html        Demo placeholder
-migrations/0001_init.sql      D1 schema
-migrations/0002_seed_cartel.sql  Initial CARTEL data and snapshot
-menus/cartel.json             Original/private import source
-index.html                    Original source copy
-wrangler.jsonc                Worker and Static Assets configuration
+src/index.js                    Worker routes and API
+public/index.html               CARTEL menu interface
+public/menus/cartel.json        CARTEL fallback menu
+public/demo/index.html          Demo placeholder
+migrations/0001_init.sql        D1 schema
+migrations/0002_seed_cartel.sql Optional CARTEL seed data
+test/worker.test.js             Worker API tests
+wrangler.jsonc                  Worker, D1 and Preview configuration
 ```
 
-## Локальная разработка
+## Локальная разработка и тесты
 
-Требуется Node.js LTS.
+Требуется Node.js 22 или новее.
 
 ```bash
 npm install
+npm test
 npx wrangler dev
 ```
 
-Локальные проверки:
+Локальные адреса:
 - `http://localhost:8787/api/health`
 - `http://localhost:8787/cartel`
 - `http://localhost:8787/api/public/cartel/menu`
-- `http://localhost:8787/not-a-restaurant` — должен вернуть 404.
 
-## D1 database
+GitHub Actions запускает `npm test` для ветки `dev` и feature-веток.
 
-D1 пока не привязана к Worker. После создания базы в Cloudflare:
+## Безопасность
 
-1. Добавить в `wrangler.jsonc` binding с именем `DB`, именем базы и её database_id.
-2. Применить миграции:
-
-```bash
-npx wrangler d1 migrations apply DB --remote
-```
-
-3. Проверить `GET /api/public/cartel/menu`. При наличии binding Worker будет читать активный ресторан из D1 и отдавать `menu_snapshots.menu_json`.
-
-Не добавляйте секреты, API-токены или пароли в репозиторий.
+- Не добавляйте API-токены, секреты или пароли в репозиторий.
+- Не открывайте административные API без авторизации.
+- Preview URL общедоступны по умолчанию; не размещайте там приватные данные без дополнительной защиты.
 
 ## Ветки и публикация
 
-- `main` — production. Не изменять и не деплоить без отдельного подтверждения владельца проекта.
-- `dev` — Cloudflare Preview branch.
-- `feature/platform-v2` — рабочая ветка разработки.
+- `main` — production. Не изменять и не деплоить без отдельного явного подтверждения владельца.
+- `dev` — текущая ветка разработки и Cloudflare Preview.
+- `feature/platform-v2` — отдельная рабочая ветка.
 
-Проверяйте изменения в Preview. Переход в production выполняется отдельно и только после явного согласия.
+Все текущие разработки ведутся в `dev`. Перед переносом в production требуется отдельная проверка и согласование.
 
 ## Следующие этапы
 
-1. Подключить D1 и проверить миграции в Preview.
-2. Перевести публичный API полностью на D1 и убрать временный публичный JSON fallback.
-3. Добавить R2 для фотографий.
-4. Реализовать вход владельцев, серверную проверку сессии и tenant-scoped CRUD.
-5. Добавить минимальную панель редактирования меню.
+1. Проверить новую сборку Preview и результат `/api/health`.
+2. Настроить `ADMIN_API_KEY` именно для Preview и проверить создание тестового ресторана.
+3. Реализовать авторизацию владельцев вместо временного общего административного ключа.
+4. Добавить редактирование категорий, блюд и фотографий.
+5. Подключить R2 для хранения фотографий.
+6. Импортировать CARTEL в D1, когда это понадобится для проверки миграции меню.
+7. Создать панель управления рестораном.
