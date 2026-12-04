@@ -37,7 +37,6 @@ export default {
     const parts = path.split("/").filter(Boolean);
     if (parts.length === 4 && parts[0] === "api" && parts[1] === "public" && parts[3] === "menu") {
       const slug = parts[2];
-      if (slug !== "cartel") return notFound();
 
       if (env.DB) {
         const row = await env.DB.prepare(
