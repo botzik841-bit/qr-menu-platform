@@ -1,0 +1,124 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import worker from "../src/index.js";
+
+const menuJson = JSON.stringify({
+  restaurant: { id: "cartel", name: "Cartel" },
+  sections: [{ id: "breakfast", title: "Завтраки", group: "kitchen", items: [] }]
+});
+
+function makeEnv({ database = null } = {}) {
+  return {
+    ASSETS: {
+      async fetch(request) {
+        const pathname = new URL(request.url).pathname;
+        if (pathname === "/index.html") return new Response("<h1>Cartel</h1>");
+        if (pathname === "/demo/index.html") return new Response("<h1>Demo</h1>");
+        if (pathname === "/menus/cartel.json") {
+          return new Response(menuJson, {
+            headers: { "content-type": "application/json; charset=utf-8" }
+          });
+        }
+        return new Response("Not found", { status: 404 });
+      }
+    },
+    ...(database ? { DB: database } : {})
+  };
+}
+
+function makeDatabase(rows) {
+  return {
+    prepare() {
+      return {
+        bind(slug) {
+          return {
+            async first() {
+              return rows[slug] || null;
+            }
+          };
+        }
+      };
+    }
+  };
+}
+
+test("health endpoint responds with service status", async () => {
+  const response = await worker.fetch(
+    new Request("https://example.test/api/health"),
+    makeEnv()
+  );
+  assert.equal(response.status, 200);
+  assert.deepEqual(await response.json(), {
+    ok: true,
+    service: "qr-menu-platform",
+    version: 1
+  });
+});
+
+test("Cartel route serves the existing menu template", async () => {
+  const response = await worker.fetch(
+    new Request("https://example.test/cartel"),
+    makeEnv()
+  );
+  assert.equal(response.status, 200);
+  assert.match(await response.text(), /Cartel/);
+});
+
+test("public menu API serves the static migration fallback", async () => {
+  const response = await worker.fetch(
+    new Request("https://example.test/api/public/cartel/menu"),
+    makeEnv()
+  );
+  assert.equal(response.status, 200);
+  assert.equal(response.headers.get("cache-control"), "no-store");
+  assert.equal((await response.json()).restaurant.name, "Cartel");
+});
+
+test("public menu API reads any active slug from D1", async () => {
+  const lunaJson = JSON.stringify({
+    restaurant: { id: "luna", name: "Luna" },
+    sections: []
+  });
+  const env = makeEnv({
+    database: makeDatabase({ luna: { menu_json: lunaJson } })
+  });
+  const response = await worker.fetch(
+    new Request("https://example.test/api/public/luna/menu"),
+    env
+  );
+  assert.equal(response.status, 200);
+  assert.equal((await response.json()).restaurant.name, "Luna");
+});
+
+test("unknown restaurant slugs return 404", async () => {
+  const response = await worker.fetch(
+    new Request("https://example.test/api/public/unknown/menu"),
+    makeEnv({ database: makeDatabase({}) })
+  );
+  assert.equal(response.status, 404);
+});
+
+test("unknown page routes return 404 instead of the SPA shell", async () => {
+  const response = await worker.fetch(
+    new Request("https://example.test/not-a-restaurant"),
+    makeEnv()
+  );
+  assert.equal(response.status, 404);
+});
+
+test("demo placeholder remains accessible", async () => {
+  const response = await worker.fetch(
+    new Request("https://example.test/demo/"),
+    makeEnv()
+  );
+  assert.equal(response.status, 200);
+  assert.match(await response.text(), /Demo/);
+});
+
+test("unsupported methods return 405", async () => {
+  const response = await worker.fetch(
+    new Request("https://example.test/api/health", { method: "POST" }),
+    makeEnv()
+  );
+  assert.equal(response.status, 405);
+});
