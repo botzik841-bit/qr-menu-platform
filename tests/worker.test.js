@@ -51,7 +51,8 @@ test("health endpoint responds with service status", async () => {
   assert.deepEqual(await response.json(), {
     ok: true,
     service: "qr-menu-platform",
-    version: 1
+    version: 1,
+    database: "not_configured"
   });
 });
 
