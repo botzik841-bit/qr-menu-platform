@@ -61,11 +61,14 @@ async function refreshMenu(env, restaurantId) {
       title: category.title,
       group: category.group_key,
       items: (dishes.results || []).map(dish => {
+        const hasDetails = dish.weight !== null || dish.description !== null || dish.tag !== null;
         const item = [dish.name];
-        if (dish.price !== null) item.push(Number.isFinite(Number(dish.price)) ? Number(dish.price) : dish.price);
-        if (dish.weight !== null || dish.description !== null || dish.tag !== null) {
-          item.push(dish.weight || "");
+        if (dish.price !== null) {
+          item.push(Number.isFinite(Number(dish.price)) ? Number(dish.price) : dish.price);
+        } else if (hasDetails) {
+          item.push("");
         }
+        if (hasDetails) item.push(dish.weight || "");
         if (dish.description !== null || dish.tag !== null) {
           item.push(dish.description || "");
         }
