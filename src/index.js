@@ -39,6 +39,23 @@ export default {
       const slug = parts[2];
       if (slug !== "cartel") return notFound();
 
+      if (env.DB) {
+        const row = await env.DB.prepare(
+          "SELECT ms.menu_json FROM menu_snapshots ms INNER JOIN restaurants r ON r.id = ms.restaurant_id WHERE r.slug = ? AND r.is_active = 1 LIMIT 1"
+        ).bind(slug).first();
+        if (!row) return notFound();
+        return new Response(row.menu_json, {
+          status: 200,
+          headers: {
+            "content-type": "application/json; charset=utf-8",
+            "cache-control": "no-store",
+            "x-content-type-options": "nosniff"
+          }
+        });
+      }
+
+      // Temporary static fallback until the D1 database is provisioned.
+      if (slug !== "cartel") return notFound();
       const response = await serveAsset(env, "/menus/cartel.json", request);
       if (!response.ok) return notFound();
 
@@ -61,9 +78,6 @@ export default {
     }
 
     if (path === "/demo") {
-      return Response.redirect(new URL("/demo/", url), 301);
-    }
-    if (path === "/demo/") {
       return serveAsset(env, "/demo/index.html", request);
     }
 
