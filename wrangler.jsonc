@@ -3,6 +3,14 @@
   "main": "./src/index.js",
   "compatibility_date": "2026-12-01",
   "previews": {},
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "qr-menu-platform-dev",
+      "database_id": "1f4062cc-0df8-4366-9c77-1f8467eb3c61",
+      "migrations_dir": "migrations"
+    }
+  ],
   "assets": {
     "directory": "./public",
     "binding": "ASSETS",
