@@ -1,0 +1,55 @@
+{
+  "restaurant": {
+    "id": "__SLUG__",
+    "name": "__NAME__",
+    "tagline": "Короткий слоган заведения",
+    "currency": "₽",
+    "city": "Знаменск",
+    "address": "ул. Примерная, 1",
+    "addressNote": "Рядом с примером",
+    "phone": "+79000000000",
+    "whatsapp": "79000000000",
+    "instagram": "example_account",
+    "deliveryNote": "Доставка по району. Для заказа пишите в WhatsApp",
+    "timezone": "Europe/Moscow",
+    "hours": {
+      "default": "11:00-23:00",
+      "fri": "13:20-23:00",
+      "sun": null
+    },
+    "logo": "logo.png",
+    "cover": "cover.jpg",
+    "theme": {
+      "bg": "#14110f",
+      "panel": "#1e1916",
+      "text": "#f5ecdf",
+      "muted": "#b3a898",
+      "accent": "#ee7d45",
+      "onAccent": "#1b0e06",
+      "line": "rgba(245,236,223,.16)",
+      "fontDisplay": "Forum",
+      "fontBody": "Manrope"
+    }
+  },
+  "sections": [
+    {
+      "id": "starters",
+      "title": "Закуски",
+      "note": "Подаются к основным блюдам",
+      "items": [
+        ["Пример блюда", 350, "250 г", "Состав или короткое описание", "Хит"],
+        ["Блюдо без описания", 280],
+        { "sub": "Подраздел" },
+        ["Блюдо в подразделе", 300, "200 г"]
+      ]
+    },
+    {
+      "id": "drinks",
+      "title": "Напитки",
+      "items": [
+        ["Чай чёрный", 120, "400 мл"],
+        ["Морс ягодный", 150, "300 мл", "Домашний"]
+      ]
+    }
+  ]
+}

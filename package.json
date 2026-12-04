@@ -1,0 +1,17 @@
+{
+  "name": "qr-menu-platform",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Платформа QR-меню: у каждого заведения своя папка в public/",
+  "scripts": {
+    "new": "node tools/new-client.mjs",
+    "check": "node tools/check.mjs",
+    "qr": "node tools/make-qr.mjs",
+    "dev": "wrangler dev"
+  },
+  "devDependencies": {
+    "qrcode": "^1.5.4",
+    "wrangler": "^4.0.0"
+  }
+}
