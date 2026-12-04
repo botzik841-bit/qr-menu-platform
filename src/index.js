@@ -103,6 +103,16 @@ async function createRestaurant(request, env) {
   const currency = typeof body.currency === "string" && body.currency.trim()
     ? body.currency.trim().slice(0, 8)
     : "₺";
+  const requestedTimezone = typeof body.timezone === "string" && body.timezone.trim()
+    ? body.timezone.trim()
+    : "Europe/Istanbul";
+  let timezone;
+  try {
+    timezone = new Intl.DateTimeFormat("en-US", { timeZone: requestedTimezone })
+      .resolvedOptions().timeZone;
+  } catch {
+    return json({ error: "invalid_timezone" }, 400);
+  }
 
   if (name.length < 2 || name.length > 100) {
     return json({ error: "invalid_name", message: "Name must be 2–100 characters." }, 400);
@@ -117,8 +127,8 @@ async function createRestaurant(request, env) {
   try {
     await env.DB.batch([
       env.DB.prepare(
-        "INSERT INTO restaurants (id, slug, name, currency) VALUES (?, ?, ?, ?)"
-      ).bind(id, slug, name, currency),
+        "INSERT INTO restaurants (id, slug, name, currency, timezone) VALUES (?, ?, ?, ?, ?)"
+      ).bind(id, slug, name, currency, timezone),
       env.DB.prepare(
         "INSERT INTO menu_snapshots (restaurant_id, version, menu_json) VALUES (?, 1, ?)"
       ).bind(id, JSON.stringify(menu))
@@ -131,7 +141,7 @@ async function createRestaurant(request, env) {
 
   return json({
     ok: true,
-    restaurant: { id, slug, name, currency },
+    restaurant: { id, slug, name, currency, timezone },
     menu_url: "/api/public/" + slug + "/menu",
     menu
   }, 201);
@@ -206,7 +216,24 @@ export default {
       if (request.method !== "GET" && request.method !== "HEAD") {
         return json({ error: "method_not_allowed" }, 405, { allow: "GET, HEAD" });
       }
-      return json({ ok: true, service: "qr-menu-platform", version: 1 });
+
+      let database = "not_configured";
+      if (env.DB) {
+        try {
+          await env.DB.prepare("SELECT 1 AS ok").first();
+          database = "connected";
+        } catch {
+          database = "error";
+        }
+      }
+
+      const ok = database !== "error";
+      return json({
+        ok,
+        service: "qr-menu-platform",
+        version: 1,
+        database
+      }, ok ? 200 : 503);
     }
 
     if (path.startsWith("/api/admin/")) {
