@@ -7,10 +7,12 @@ class FakeD1 {
     this.batchStatements = [];
     this.failHealthCheck = false;
     this.failBatch = null;
+    this.menuResult = null;
   }
 
   prepare(sql) {
-    const statement = {
+    const db = this;
+    return {
       sql,
       values: [],
       bind(...values) {
@@ -18,15 +20,14 @@ class FakeD1 {
         return this;
       },
       async first() {
-        if (this.failHealthCheck) throw new Error("D1 unavailable");
-        return { ok: 1 };
+        if (sql.includes("SELECT 1 AS ok")) {
+          if (db.failHealthCheck) throw new Error("D1 unavailable");
+          return { ok: 1 };
+        }
+        if (sql.includes("SELECT ms.menu_json")) return db.menuResult;
+        return null;
       }
     };
-    statement.first = async () => {
-      if (this.failHealthCheck) throw new Error("D1 unavailable");
-      return { ok: 1 };
-    };
-    return statement;
   }
 
   async batch(statements) {
@@ -132,4 +133,33 @@ test("restaurant creation reports an existing slug", async () => {
 
   assert.equal(response.status, 409);
   assert.deepEqual(await response.json(), { error: "slug_already_exists" });
+});
+
+test("CARTEL menu falls back to the existing static JSON while D1 has no restaurant", async () => {
+  const menu = { restaurant: { id: "cartel", name: "CARTEL" }, sections: [] };
+  const response = await worker.fetch(
+    request("/api/public/cartel/menu"),
+    {
+      DB: new FakeD1(),
+      ASSETS: {
+        fetch: async () => new Response(JSON.stringify(menu), {
+          status: 200,
+          headers: { "content-type": "application/json" }
+        })
+      }
+    }
+  );
+
+  assert.equal(response.status, 200);
+  assert.deepEqual(await response.json(), menu);
+});
+
+test("unknown restaurants still return 404 when D1 has no matching row", async () => {
+  const response = await worker.fetch(
+    request("/api/public/unknown-restaurant/menu"),
+    { DB: new FakeD1() }
+  );
+
+  assert.equal(response.status, 404);
+  assert.deepEqual(await response.json(), { error: "not_found" });
 });
