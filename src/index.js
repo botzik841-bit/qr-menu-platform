@@ -38,7 +38,11 @@ async function createRestaurant(request, env) {
     return json({ error: "invalid_json" }, 400);
   }
 
-  if (!body || typeof body !== "object" || Array.isArray(body)) {\n    return json({ error: "invalid_body" }, 400);\n  }\n\n  const name = typeof body.name === "string" ? body.name.trim() : "";
+  if (!body || typeof body !== "object" || Array.isArray(body)) {
+    return json({ error: "invalid_body" }, 400);
+  }
+
+  const name = typeof body.name === "string" ? body.name.trim() : "";
   const slug = typeof body.slug === "string" ? body.slug.trim().toLowerCase() : "";
   const currency = typeof body.currency === "string" && body.currency.trim()
     ? body.currency.trim().slice(0, 8)
