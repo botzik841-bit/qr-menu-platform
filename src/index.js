@@ -24,7 +24,7 @@ async function serveAsset(env, pathname, request) {
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
-    const path = url.pathname.replace(/\\/+$/, "") || "/";
+    const path = url.pathname.replace(/\/+$/, "") || "/";
 
     if (request.method !== "GET" && request.method !== "HEAD") {
       return json({ error: "method_not_allowed" }, 405, { allow: "GET, HEAD" });
@@ -34,9 +34,9 @@ export default {
       return json({ ok: true, service: "qr-menu-platform", version: 1 });
     }
 
-    const menuApi = path.match(/^\\/api\\/public\\/([a-z0-9-]+)\\/menu$/);
-    if (menuApi) {
-      const slug = menuApi[1];
+    const parts = path.split("/").filter(Boolean);
+    if (parts.length === 4 && parts[0] === "api" && parts[1] === "public" && parts[3] === "menu") {
+      const slug = parts[2];
       if (slug !== "cartel") return notFound();
 
       const response = await serveAsset(env, "/menus/cartel.json", request);
@@ -60,13 +60,16 @@ export default {
       return serveAsset(env, "/index.html", request);
     }
 
-    if (path === "/demo" || path === "/demo/") {
+    if (path === "/demo") {
+      return Response.redirect(new URL("/demo/", url), 301);
+    }
+    if (path === "/demo/") {
       return serveAsset(env, "/demo/index.html", request);
     }
 
-    // During the first migration stage, Cartel is the only registered restaurant.
-    // Unknown slugs must not receive the Cartel page or a misleading SPA fallback.
-    if (/^\\/[a-z0-9-]+$/.test(path)) return notFound();
+    // Cartel is the only registered restaurant during this migration stage.
+    // Unknown slugs must never receive the Cartel page or a misleading SPA fallback.
+    if (parts.length === 1 && /^[a-z0-9-]+$/.test(parts[0])) return notFound();
 
     return notFound();
   }
