@@ -1,43 +1,76 @@
-# QR Menu Platform — CARTEL starter
+# QR Menu Platform
 
-Это первая миграционная версия существующего меню CARTEL: дизайн, стили, категории, поиск, переключатели и встроенные изображения оставлены в исходном HTML. Сами позиции и цены вынесены в отдельный JSON-файл.
+Мультиарендная платформа QR-меню на Cloudflare Workers. Один Worker обслуживает разные рестораны по постоянным slug-адресам; дизайн меню выбирается через template, данные хранятся отдельно.
+
+## Текущее состояние
+
+- Рабочий интерфейс CARTEL сохранён в `public/index.html`.
+- Публичные файлы деплоя находятся только в `public/`; исходные файлы в корне репозитория не входят в Static Assets.
+- Worker находится в `src/index.js`.
+- `/cartel` и `/` открывают меню CARTEL.
+- Меню загружается через `GET /api/public/:slug/menu`.
+- Пока D1 не подключена, API использует публичный JSON CARTEL как временный fallback.
+- Если D1 подключена, API читает опубликованный снимок из `menu_snapshots`.
+- Неизвестные slug возвращают настоящий HTTP 404.
+- Схема БД: `migrations/0001_init.sql`.
+- Начальные данные CARTEL: `migrations/0002_seed_cartel.sql`.
 
 ## Структура
 
-- `index.html` — общий интерфейс меню (исходный дизайн CARTEL).
-- `menus/cartel.json` — название ресторана и содержимое меню CARTEL.
-- `_redirects` — позволяет открывать меню по адресу `/cartel`.
+```
+src/index.js                  Worker routes and public API
+public/index.html             CARTEL menu template
+public/menus/cartel.json      Temporary public menu data
+public/demo/index.html        Demo placeholder
+migrations/0001_init.sql      D1 schema
+migrations/0002_seed_cartel.sql  Initial CARTEL data and snapshot
+menus/cartel.json             Original/private import source
+index.html                    Original source copy
+wrangler.jsonc                Worker and Static Assets configuration
+```
 
-## Локальный запуск
+## Локальная разработка
 
-Не открывайте `index.html` двойным щелчком: браузер может блокировать `fetch()` для JSON-файлов. Запустите локальный сервер из этой папки:
+Требуется Node.js LTS.
 
 ```bash
-python -m http.server 8000
+npm install
+npx wrangler dev
 ```
 
-Откройте `http://localhost:8000/cartel`.
+Локальные проверки:
+- `http://localhost:8787/api/health`
+- `http://localhost:8787/cartel`
+- `http://localhost:8787/api/public/cartel/menu`
+- `http://localhost:8787/not-a-restaurant` — должен вернуть 404.
 
-## Изменение меню
+## D1 database
 
-Откройте `menus/cartel.json` и измените нужные названия, цены, вес или описание. Сохраните JSON с корректными кавычками и запятыми. После отправки изменений в GitHub Cloudflare Pages автоматически пересоберёт сайт.
+D1 пока не привязана к Worker. После создания базы в Cloudflare:
 
-Формат позиции:
+1. Добавить в `wrangler.jsonc` binding с именем `DB`, именем базы и её database_id.
+2. Применить миграции:
 
-```json
-["Название блюда", 280, "250 г", "Описание блюда", "Метка"]
+```bash
+npx wrangler d1 migrations apply DB --remote
 ```
 
-Необязательные поля можно пропускать. Категории и их идентификаторы должны соответствовать текущему шаблону.
+3. Проверить `GET /api/public/cartel/menu`. При наличии binding Worker будет читать активный ресторан из D1 и отдавать `menu_snapshots.menu_json`.
 
-## Публикация на Cloudflare Pages
+Не добавляйте секреты, API-токены или пароли в репозиторий.
 
-1. Создайте GitHub-репозиторий и загрузите в него всё содержимое этой папки.
-2. В Cloudflare откройте Workers & Pages → Create → Pages → Connect to Git.
-3. Выберите репозиторий. Для чистого HTML оставьте Build command пустой, Build output directory — `/` (корень проекта).
-4. Нажмите Deploy.
-5. Проверьте адрес проекта и ссылку `/cartel`.
+## Ветки и публикация
 
-## Важное ограничение этой первой версии
+- `main` — production. Не изменять и не деплоить без отдельного подтверждения владельца проекта.
+- `dev` — Cloudflare Preview branch.
+- `feature/platform-v2` — рабочая ветка разработки.
 
-Сейчас вынесены в JSON позиции меню, но часть оформления и контактной информации CARTEL (логотип, обложка, адрес/соцсети и часы) остаётся в HTML. Поэтому это уже проверяемая основа с отдельными файлами меню, но до подключения других ресторанов нужно следующим этапом вынести в конфигурацию и фирменные материалы каждого ресторана также. Не создавайте пока QR-коды для других slug.
+Проверяйте изменения в Preview. Переход в production выполняется отдельно и только после явного согласия.
+
+## Следующие этапы
+
+1. Подключить D1 и проверить миграции в Preview.
+2. Перевести публичный API полностью на D1 и убрать временный публичный JSON fallback.
+3. Добавить R2 для фотографий.
+4. Реализовать вход владельцев, серверную проверку сессии и tenant-scoped CRUD.
+5. Добавить минимальную панель редактирования меню.
