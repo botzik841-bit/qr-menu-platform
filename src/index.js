@@ -111,6 +111,7 @@ export default {
       return serveAsset(env, "/index.html", request);
     }
 
+    if (path === "/platform-admin") return serveAsset(env, "/platform-admin.html", request);
     if (path === "/login") return serveAsset(env, "/login.html", request);
     if (path === "/dashboard") return serveAsset(env, "/dashboard.html", request);
 
