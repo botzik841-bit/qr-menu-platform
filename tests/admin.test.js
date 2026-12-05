@@ -227,8 +227,19 @@ test("owner account: provision, login, tenant-scoped menu editing and logout", a
     body: JSON.stringify({ sections: [{ id: "mains", title: "Основное", group: "kitchen", items: [["Суп", 250, "300 мл", "Домашний", null]] }] })
   }), env);
   assert.equal(save.status, 200);
+  const ownerMenu = await worker.fetch(new Request("https://example.test/api/owner/ownerplace", { headers: { cookie } }), env);
+  const savedMenu = (await ownerMenu.json()).menu;
+  const dishId = savedMenu.sections[0].items[0][5];
+  assert.ok(dishId, "owner API returns stable dish ids");
+  const update = await worker.fetch(new Request("https://example.test/api/owner/ownerplace/menu", {
+    method: "PUT", headers: { cookie, "content-type": "application/json" },
+    body: JSON.stringify({ sections: [{ id: "mains", title: "Основное", group: "kitchen", items: [["Суп дня", 270, "300 мл", "Обновлённый", null, dishId]] }] })
+  }), env);
+  assert.equal(update.status, 200);
+  const ownerMenuAfter = await worker.fetch(new Request("https://example.test/api/owner/ownerplace", { headers: { cookie } }), env);
+  assert.equal((await ownerMenuAfter.json()).menu.sections[0].items[0][5], dishId, "editing a dish preserves its id");
   const publicResult = await publicMenu("ownerplace");
-  assert.equal(publicResult.body.sections[0].items[0][0], "Суп");
+  assert.equal(publicResult.body.sections[0].items[0][0], "Суп дня");
 
   const denied = await worker.fetch(new Request("https://example.test/api/owner/luna", { headers: { cookie } }), env);
   assert.equal(denied.status, 404, "owner cannot read another tenant");
