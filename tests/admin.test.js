@@ -15,7 +15,7 @@ before(async () => {
   dir = mkdtempSync(join(tmpdir(), "qr-menu-test-"));
   execFileSync("npx", ["wrangler", "d1", "migrations", "apply", "DB", "--local", "--persist-to", dir], { stdio: "ignore" });
   proxy = await getPlatformProxy({ configPath: "wrangler.jsonc", persist: { path: join(dir, "v3") } });
-  env = { ...proxy.env, ASSETS: { fetch: async () => new Response("x", { status: 404 }) }, ADMIN_TOKEN: TOKEN };
+  env = { ...proxy.env, ASSETS: { fetch: async (request) => new URL(request.url).pathname === "/menu.html" ? new Response("menu-template", { status: 200 }) : new Response("x", { status: 404 }) }, ADMIN_TOKEN: TOKEN };
 });
 after(async () => {
   await proxy?.dispose();
@@ -72,6 +72,14 @@ test("create restaurant: validation, slug uniqueness, reserved slugs", async () 
   // exact duplicate, and case-insensitive duplicate (slug column is COLLATE NOCASE; uppercase is also rejected by validation)
   assert.equal((await call("POST", "/api/admin/restaurants", { slug: "luna", name: "Again" })).status, 409);
   assert.equal((await call("POST", "/api/admin/restaurants", { slug: "cartel", name: "Fake Cartel" })).status, 409);
+});
+
+test("active restaurant slug serves the shared public menu page; unknown slug stays 404", async () => {
+  const page = await worker.fetch(new Request("https://example.test/luna"), env);
+  assert.equal(page.status, 200);
+  assert.equal(await page.text(), "menu-template");
+  const missing = await worker.fetch(new Request("https://example.test/not-a-restaurant"), env);
+  assert.equal(missing.status, 404);
 });
 
 test("new restaurant is immediately available in the public API with an empty menu", async () => {
