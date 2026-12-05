@@ -20,7 +20,7 @@
 - R2 binding `MEDIA`: bucket `qr-menu-platform-media-dev`.
 - Preview workflow создаёт этот dev bucket, если его ещё нет.
 - Миграция `0003_media_dish.sql` добавляет связь фотографии с блюдом; Preview workflow автоматически применяет ожидающие миграции к dev D1.
-- Секрет `ADMIN_TOKEN` должен быть задан в Worker отдельно, минимум 32 символа. Никогда не хранить его в репозитории или frontend.
+- Worker secret `ADMIN_TOKEN` устанавливается из GitHub secret `PREVIEW_ADMIN_TOKEN` (минимум 32 символа). Никогда не хранить его в репозитории или frontend.
 
 ## API для платформенного администратора
 
@@ -40,13 +40,15 @@
 - `GET /api/owner/{slug}` — получить меню и ID блюд для редактора.
 - `PUT /api/owner/{slug}/menu` — сохранить категории и блюда.
 - `POST /api/owner/{slug}/media` — загрузить фото блюда (`file`, `dish_id`, необязательно `alt_text`; JPEG/PNG/WebP, до 5 MB).
+- `DELETE /api/owner/{slug}/media/{mediaId}` — удалить фото блюда.
+- Владелец может скрывать/показывать категории и блюда, менять их порядок; скрытые элементы остаются доступными в редакторе.
 - `POST /api/auth/login` и `POST /api/auth/logout` — вход и выход.
 
 ## Публикация
 
 - `main` — production; не изменять и не деплоить без отдельного явного подтверждения.
 - `feature/platform-v2` — текущая рабочая ветка.
-- Перед Preview необходимо создать R2 bucket, задать `ADMIN_TOKEN` и применить pending D1 migrations к dev-базе.
+- Перед Preview необходимо добавить GitHub variable и secrets, перечисленные ниже. Bucket, pending D1 migrations и Worker secret workflow настраивает автоматически.
 - Не применять альтернативную схему БД из независимого аудита: проект использует `migrations/0001_init.sql`, `0002_seed_cartel.sql` и `0003_media_dish.sql`.
 
 ## CI
