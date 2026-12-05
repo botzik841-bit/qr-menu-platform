@@ -120,7 +120,7 @@ export async function handleOwner(request, env, path) {
       env.DB.prepare("DELETE FROM media WHERE restaurant_id = ?1 AND id = ?2").bind(restaurant.id, mediaId),
       snapshotStatement(env.DB, restaurant.id)
     ]);
-    if (env.MEDIA) await env.MEDIA.delete(media.r2_key);
+    if (env.MEDIA) await Promise.allSettled([env.MEDIA.delete(media.r2_key)]);
     return json({ ok: true });
   }
   if ((parts.length === 1 || (parts.length === 2 && parts[1] === "menu")) && request.method === "GET") return json({ menu: await readMenu(env, restaurant) });
