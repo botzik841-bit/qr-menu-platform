@@ -16,7 +16,7 @@ before(async () => {
   dir = mkdtempSync(join(tmpdir(), "qr-menu-test-"));
   execFileSync("npx", ["wrangler", "d1", "migrations", "apply", "DB", "--local", "--persist-to", dir], { stdio: "ignore" });
   proxy = await getPlatformProxy({ configPath: "wrangler.jsonc", persist: { path: join(dir, "v3") } });
-  env = { ...proxy.env, ASSETS: { fetch: async (request) => new URL(request.url).pathname === "/menu.html" ? new Response("menu-template", { status: 200 }) : ["/login.html", "/dashboard.html", "/platform-admin.html"].includes(new URL(request.url).pathname) ? new Response("static-page", { status: 200 }) : new Response("x", { status: 404 }) }, ADMIN_TOKEN: TOKEN, MEDIA: {
+  env = { ...proxy.env, ASSETS: { fetch: async (request) => new URL(request.url).pathname === "/menu.html" ? new Response("<!doctype html><html><head></head><body>menu-template</body></html>", { status: 200, headers: { "content-type": "text/html; charset=utf-8" } }) : ["/login.html", "/dashboard.html", "/platform-admin.html"].includes(new URL(request.url).pathname) ? new Response("static-page", { status: 200 }) : new Response("x", { status: 404 }) }, ADMIN_TOKEN: TOKEN, MEDIA: {
     put: async (key, value, options) => mediaStore.set(key, { bytes: new Uint8Array(value), mime: options.httpMetadata.contentType }),
     get: async (key) => { const item = mediaStore.get(key); return item ? { body: new Response(item.bytes).body, httpEtag: '"mock"', httpMetadata: { contentType: item.mime } } : null; },
     delete: async (key) => mediaStore.delete(key)
@@ -88,7 +88,9 @@ test("platform admin onboarding page is served", async () => {
 test("active restaurant slug serves the shared public menu page; unknown slug stays 404", async () => {
   const page = await worker.fetch(new Request("https://example.test/luna"), env);
   assert.equal(page.status, 200);
-  assert.equal(await page.text(), "menu-template");
+  const html = await page.text();
+  assert.match(html, /window\\.__QR_MENU_SLUG__="luna"/);
+  assert.match(html, /menu-template/);
   const missing = await worker.fetch(new Request("https://example.test/not-a-restaurant"), env);
   assert.equal(missing.status, 404);
 });
