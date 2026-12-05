@@ -5,6 +5,10 @@ on:
     branches:
       - feature/platform-v2
 
+concurrency:
+  group: qr-menu-preview-deploy
+  cancel-in-progress: true
+
 jobs:
   deploy-preview:
     if: ${{ vars.CLOUDFLARE_PREVIEW_DEPLOY == 'true' }}
@@ -24,6 +28,7 @@ jobs:
           test -n "$CLOUDFLARE_API_TOKEN"
           test -n "$CLOUDFLARE_ACCOUNT_ID"
           test -n "$PREVIEW_ADMIN_TOKEN"
+          test "${#PREVIEW_ADMIN_TOKEN}" -ge 32
       - name: Ensure Preview R2 bucket exists
         run: |
           if ! npx wrangler r2 bucket list | grep -Fq 'qr-menu-platform-media-dev'; then
