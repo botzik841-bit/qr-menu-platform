@@ -99,6 +99,15 @@ test("new restaurant is immediately available in the public API with an empty me
   assert.deepEqual(body, { restaurant: { id: "luna", name: "Luna", currency: "₽" }, sections: [] });
 });
 
+test("public menu rebuilds a missing snapshot for an existing active restaurant", async () => {
+  await env.DB.prepare("DELETE FROM menu_snapshots WHERE restaurant_id = (SELECT id FROM restaurants WHERE slug = 'luna')").run();
+  const rebuilt = await publicMenu("luna");
+  assert.equal(rebuilt.status, 200);
+  assert.deepEqual(rebuilt.body, { restaurant: { id: "luna", name: "Luna", currency: "₽" }, sections: [] });
+  const snapshot = await env.DB.prepare("SELECT count(*) AS count FROM menu_snapshots WHERE restaurant_id = (SELECT id FROM restaurants WHERE slug = 'luna')").first();
+  assert.equal(snapshot.count, 1);
+});
+
 test("add category and dishes → public menu reflects them", async () => {
   assert.equal((await call("POST", "/api/admin/restaurants/luna/categories", { id: "pizza", title: "Пицца" })).status, 201);
   assert.equal((await call("POST", "/api/admin/restaurants/luna/categories", { id: "pizza", title: "Dup" })).status, 409);
