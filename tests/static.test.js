@@ -10,8 +10,29 @@ const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 for (const file of ["login.html", "dashboard.html", "menu.html", "platform-admin.html"]) {
   test(`${file} inline JavaScript parses`, () => {
     const html = readFileSync(join(root, "public", file), "utf8");
-    const scripts = [...html.matchAll(/<script>([\s\S]*?)<\/script>/gi)];
+    const scripts = [...html.matchAll(/<script>([\\s\\S]*?)<\\/script>/gi)];
     assert.ok(scripts.length > 0, "page should include its application script");
     for (const script of scripts) new Script(script[1], { filename: file });
   });
 }
+
+test("public menu and owner dashboard keep mobile viewport safeguards", () => {
+  const menu = readFileSync(join(root, "public", "menu.html"), "utf8");
+  const dashboard = readFileSync(join(root, "public", "dashboard.html"), "utf8");
+
+  assert.match(menu, /<meta name="viewport" content="width=device-width,initial-scale=1">/);
+  assert.match(menu, /@media\\s*\\(max-width:\\s*560px\\)/);
+  assert.match(menu, /@media\\s*\\(max-width:\\s*370px\\)/);
+  assert.match(menu, /overflow-wrap:anywhere/);
+  assert.match(dashboard, /<meta name="viewport" content="width=device-width,initial-scale=1">/);
+  assert.match(dashboard, /@media\\s*\\(max-width:\\s*640px\\)/);
+  assert.match(dashboard, /env\\(safe-area-inset-bottom\\)/);
+  assert.match(dashboard, /#editor>button:last-child/);
+});
+
+test("mobile UI styles respect reduced-motion preferences", () => {
+  for (const file of ["menu.html", "dashboard.html"]) {
+    const html = readFileSync(join(root, "public", file), "utf8");
+    assert.match(html, /prefers-reduced-motion:\\s*reduce/);
+  }
+});
