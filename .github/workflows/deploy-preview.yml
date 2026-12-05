@@ -41,3 +41,32 @@ jobs:
         run: printf '%s' "$PREVIEW_ADMIN_TOKEN" | npx wrangler secret put ADMIN_TOKEN --config wrangler.preview.jsonc
       - name: Deploy isolated Preview Worker
         run: npx wrangler deploy --config wrangler.preview.jsonc
+      - name: Smoke test deployed Preview API
+        run: |
+          node --input-type=module <<'NODE'
+          const base = "https://dev-qr-menu-platform.botzik841.workers.dev";
+          async function get(path) {
+            let lastError;
+            for (let attempt = 0; attempt < 10; attempt++) {
+              try {
+                const response = await fetch(base + path, { headers: { "cache-control": "no-cache" } });
+                if (!response.ok) throw new Error(path + " returned HTTP " + response.status);
+                return response;
+              } catch (error) {
+                lastError = error;
+                await new Promise(resolve => setTimeout(resolve, 3000));
+              }
+            }
+            throw lastError;
+          }
+          const health = await (await get("/api/health")).json();
+          if (!health.ok || health.database !== "connected" || health.media !== "configured") {
+            throw new Error("Preview health check failed: " + JSON.stringify(health));
+          }
+          const menuResponse = await get("/api/public/test-rest/menu");
+          const menu = await menuResponse.json();
+          if (!menu.restaurant || !Array.isArray(menu.sections)) {
+            throw new Error("Public menu response has an unexpected shape");
+          }
+          console.log("Preview smoke test passed; public sections:", menu.sections.length);
+          NODE
