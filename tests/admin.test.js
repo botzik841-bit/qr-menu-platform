@@ -218,6 +218,8 @@ test("owner account: provision, login, tenant-scoped menu editing and logout", a
     email: "owner@example.com", password: "correct-horse-battery-42"
   });
   assert.equal(provision.status, 201);
+  const passwordRecord = await env.DB.prepare("SELECT password_iterations FROM users WHERE email = ?1").bind("owner@example.com").first();
+  assert.ok(passwordRecord.password_iterations <= 100000, "password hashing stays within the Cloudflare Workers PBKDF2 limit");
 
   const login = await worker.fetch(new Request("https://example.test/api/auth/login", {
     method: "POST", headers: { "content-type": "application/json" },
