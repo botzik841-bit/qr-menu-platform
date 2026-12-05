@@ -71,9 +71,18 @@ jobs:
             throw new Error("Public menu response has an unexpected shape");
           }
           const dishCount = menu.sections.reduce((total, section) => total + (Array.isArray(section.items) ? section.items.length : 0), 0);
+          if (menu.sections.length === 0 || dishCount === 0) {
+            throw new Error("Preview public menu has no published dishes");
+          }
+          const publicPage = await get("/test-rest");
+          const markup = await publicPage.text();
+          if (!markup.includes('id="content"') || !markup.includes('id="categories"')) {
+            throw new Error("Restaurant public page did not serve the menu template");
+          }
           console.log("Preview public menu:", JSON.stringify({
             restaurant: menu.restaurant.name,
             sections: menu.sections.map(section => ({ title: section.title, dishes: section.items?.length ?? 0 })),
-            totalDishes: dishCount
+            totalDishes: dishCount,
+            publicPage: "ok"
           }));
           NODE
