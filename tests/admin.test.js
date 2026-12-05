@@ -10,12 +10,17 @@ import worker from "../src/index.js";
 // Integration tests: real D1 (local, in a temp dir) + real migrations 0001 and 0002. Nothing remote is touched.
 const TOKEN = "test-admin-token-0123456789-abcdefghijklmnop";
 let proxy, env, dir;
+const mediaStore = new Map();
 
 before(async () => {
   dir = mkdtempSync(join(tmpdir(), "qr-menu-test-"));
   execFileSync("npx", ["wrangler", "d1", "migrations", "apply", "DB", "--local", "--persist-to", dir], { stdio: "ignore" });
   proxy = await getPlatformProxy({ configPath: "wrangler.jsonc", persist: { path: join(dir, "v3") } });
-  env = { ...proxy.env, ASSETS: { fetch: async (request) => new URL(request.url).pathname === "/menu.html" ? new Response("menu-template", { status: 200 }) : ["/login.html", "/dashboard.html"].includes(new URL(request.url).pathname) ? new Response("static-page", { status: 200 }) : new Response("x", { status: 404 }) }, ADMIN_TOKEN: TOKEN };
+  env = { ...proxy.env, ASSETS: { fetch: async (request) => new URL(request.url).pathname === "/menu.html" ? new Response("menu-template", { status: 200 }) : ["/login.html", "/dashboard.html"].includes(new URL(request.url).pathname) ? new Response("static-page", { status: 200 }) : new Response("x", { status: 404 }) }, ADMIN_TOKEN: TOKEN, MEDIA: {
+    put: async (key, value, options) => mediaStore.set(key, { bytes: new Uint8Array(value), mime: options.httpMetadata.contentType }),
+    get: async (key) => { const item = mediaStore.get(key); return item ? { body: new Response(item.bytes).body, httpEtag: '"mock"', httpMetadata: { contentType: item.mime } } : null; },
+    delete: async (key) => mediaStore.delete(key)
+  } };
 });
 after(async () => {
   await proxy?.dispose();
@@ -240,6 +245,20 @@ test("owner account: provision, login, tenant-scoped menu editing and logout", a
   assert.equal((await ownerMenuAfter.json()).menu.sections[0].items[0][5], dishId, "editing a dish preserves its id");
   const publicResult = await publicMenu("ownerplace");
   assert.equal(publicResult.body.sections[0].items[0][0], "Суп дня");
+
+  const form = new FormData();
+  form.append("dish_id", dishId);
+  form.append("alt_text", "Суп дня");
+  form.append("file", new Blob([Uint8Array.from([0x89,0x50,0x4e,0x47,0x0d,0x0a,0x1a,0x0a])], { type: "image/png" }), "soup.png");
+  const uploaded = await worker.fetch(new Request("https://example.test/api/owner/ownerplace/media", {
+    method: "POST", headers: { cookie }, body: form
+  }), env);
+  assert.equal(uploaded.status, 201);
+  const imageUrl = (await publicMenu("ownerplace")).body.sections[0].items[0][5];
+  assert.match(imageUrl, /^\\/media\\/ownerplace\\//);
+  const imageResponse = await worker.fetch(new Request("https://example.test" + imageUrl), env);
+  assert.equal(imageResponse.status, 200);
+  assert.equal(imageResponse.headers.get("content-type"), "image/png");
 
   const denied = await worker.fetch(new Request("https://example.test/api/owner/luna", { headers: { cookie } }), env);
   assert.equal(denied.status, 404, "owner cannot read another tenant");
