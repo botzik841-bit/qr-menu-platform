@@ -451,6 +451,34 @@ test("sessions: expired sessions and deactivated users lose access immediately",
 
 
 
+
+test("login rejects null and non-object JSON safely and issues hardened session cookies", async () => {
+  for (const payload of ["null", "[]", "42", '"text"']) {
+    const response = await worker.fetch(new Request("https://example.test/api/auth/login", {
+      method: "POST", headers: { "content-type": "application/json" }, body: payload
+    }), env);
+    assert.equal(response.status, 401, `non-object JSON ${payload} is rejected as invalid credentials`);
+    assert.equal((await response.json()).error, "invalid_credentials");
+  }
+
+  const onboard = await call("POST", "/api/admin/onboard", {
+    slug: "cookie-security", name: "Cookie Security", email: "cookie-security@example.com",
+    password: "cookie-security-password-42"
+  });
+  assert.equal(onboard.status, 201);
+  const login = await worker.fetch(new Request("https://example.test/api/auth/login", {
+    method: "POST", headers: { "content-type": "application/json" },
+    body: JSON.stringify({ email: "cookie-security@example.com", password: "cookie-security-password-42" })
+  }), env);
+  assert.equal(login.status, 200);
+  const cookie = login.headers.get("set-cookie");
+  assert.match(cookie, /; HttpOnly/);
+  assert.match(cookie, /; Secure/);
+  assert.match(cookie, /; SameSite=Lax/);
+  assert.match(cookie, /; Path=\\//);
+  assert.match(cookie, /; Max-Age=604800/);
+});
+
 test("two independent restaurant owners cannot read, replace, or delete each other's menu media", async () => {
   const provisionAndLogin = async (slug, name, email, password) => {
     const created = await call("POST", "/api/admin/onboard", {
