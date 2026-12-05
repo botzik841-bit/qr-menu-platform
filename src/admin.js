@@ -249,6 +249,27 @@ async function createOwner(request, env, slug) {
     throw new HttpError(500, "owner_setup_failed", "Owner setup failed at stage: " + stage);
   }
 }
+async function resetOwnerPassword(request, env, slug) {
+  const restaurant = await env.DB.prepare("SELECT id FROM restaurants WHERE slug = ?1 AND is_active = 1 LIMIT 1").bind(slug).first();
+  if (!restaurant) throw new HttpError(404, "restaurant_not_found", "Restaurant not found");
+  const body = await readJsonObject(request);
+  const email = typeof body.email === "string" ? body.email.trim().toLowerCase() : "";
+  const password = typeof body.password === "string" ? body.password : "";
+  if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email) || email.length > 254) throw invalid("email", "A valid email is required");
+  if (password.length < 12 || password.length > 200) throw invalid("password", "Password must be 12-200 characters");
+  const user = await env.DB.prepare("SELECT id, is_active FROM users WHERE email = ?1 LIMIT 1").bind(email).first();
+  if (!user || !user.is_active) throw new HttpError(404, "owner_not_found", "Active user not found");
+  const membership = await env.DB.prepare("SELECT role FROM restaurant_users WHERE restaurant_id = ?1 AND user_id = ?2 LIMIT 1").bind(restaurant.id, user.id).first();
+  if (!membership || membership.role !== "owner") throw new HttpError(403, "not_restaurant_owner", "This user is not an owner of this restaurant");
+  const passwordData = await hashPassword(password);
+  await env.DB.batch([
+    env.DB.prepare("UPDATE users SET password_hash = ?1, password_salt = ?2, password_iterations = ?3 WHERE id = ?4")
+      .bind(passwordData.password_hash, passwordData.password_salt, passwordData.password_iterations, user.id),
+    env.DB.prepare("DELETE FROM sessions WHERE user_id = ?1").bind(user.id)
+  ]);
+  return json({ ok: true, email, sessions_revoked: true });
+}
+
 async function createCategory(request, env, slug) {
   const restaurant = await findRestaurant(env, slug);
   const category = categoryInput(await readJsonObject(request), 0);
@@ -337,6 +358,10 @@ export async function handleAdmin(request, env, path) {
       if (parts.length === 3 && parts[2] === "owner") {
         if (method !== "POST") throw new HttpError(405, "method_not_allowed", "Use POST", { headers: { allow: "POST" } });
         return await createOwner(request, env, slug);
+      }
+      if (parts.length === 4 && parts[2] === "owner" && parts[3] === "password") {
+        if (method !== "POST") throw new HttpError(405, "method_not_allowed", "Use POST", { headers: { allow: "POST" } });
+        return await resetOwnerPassword(request, env, slug);
       }
       if (parts.length === 3 && parts[2] === "categories") {
         if (method !== "POST") throw new HttpError(405, "method_not_allowed", "Use POST", { headers: { allow: "POST" } });
