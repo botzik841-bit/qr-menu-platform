@@ -255,7 +255,7 @@ async function resetOwnerPassword(request, env, slug) {
   const body = await readJsonObject(request);
   const email = typeof body.email === "string" ? body.email.trim().toLowerCase() : "";
   const password = typeof body.password === "string" ? body.password : "";
-  if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email) || email.length > 254) throw invalid("email", "A valid email is required");
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 254) throw invalid("email", "A valid email is required");
   if (password.length < 12 || password.length > 200) throw invalid("password", "Password must be 12-200 characters");
   const user = await env.DB.prepare("SELECT id, is_active FROM users WHERE email = ?1 LIMIT 1").bind(email).first();
   if (!user || !user.is_active) throw new HttpError(404, "owner_not_found", "Active user not found");
