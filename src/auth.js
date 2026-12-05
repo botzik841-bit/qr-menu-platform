@@ -50,6 +50,55 @@ export async function getSessionUser(request, env) {
   `).bind(tokenHash).first();
   return row || null;
 }
+const LOGIN_WINDOW_MINUTES = 15;
+const LOGIN_PAIR_LIMIT = 5;
+const LOGIN_IP_LIMIT = 30;
+
+async function rateKey(value) {
+  return digest(value);
+}
+
+async function checkLoginRateLimit(env, email, request) {
+  const ip = request.headers.get("cf-connecting-ip") || "unknown";
+  const pairKey = await rateKey("login-pair:" + ip + ":" + email);
+  const ipKey = await rateKey("login-ip:" + ip);
+  const upsert = (key, limit) => env.DB.prepare(`
+    INSERT INTO login_rate_limits (bucket_key, attempts, window_started_at, blocked_until)
+    VALUES (?1, 1, CURRENT_TIMESTAMP, NULL)
+    ON CONFLICT(bucket_key) DO UPDATE SET
+      attempts = CASE
+        WHEN window_started_at <= datetime('now', '-${LOGIN_WINDOW_MINUTES} minutes') THEN 1
+        ELSE attempts + 1
+      END,
+      window_started_at = CASE
+        WHEN window_started_at <= datetime('now', '-${LOGIN_WINDOW_MINUTES} minutes') THEN CURRENT_TIMESTAMP
+        ELSE window_started_at
+      END,
+      blocked_until = CASE
+        WHEN window_started_at <= datetime('now', '-${LOGIN_WINDOW_MINUTES} minutes') THEN NULL
+        WHEN attempts + 1 >= ${limit} THEN datetime('now', '+${LOGIN_WINDOW_MINUTES} minutes')
+        ELSE blocked_until
+      END
+  `).bind(key);
+  await env.DB.batch([upsert(pairKey, LOGIN_PAIR_LIMIT), upsert(ipKey, LOGIN_IP_LIMIT)]);
+  const rows = await env.DB.prepare(`
+    SELECT blocked_until FROM login_rate_limits
+    WHERE bucket_key IN (?1, ?2) AND blocked_until > CURRENT_TIMESTAMP
+    ORDER BY blocked_until DESC LIMIT 1
+  `).bind(pairKey, ipKey).all();
+  return rows.results?.[0]?.blocked_until || null;
+}
+
+async function clearLoginRateLimit(env, email, request) {
+  const ip = request.headers.get("cf-connecting-ip") || "unknown";
+  const pairKey = await rateKey("login-pair:" + ip + ":" + email);
+  const ipKey = await rateKey("login-ip:" + ip);
+  await env.DB.batch([
+    env.DB.prepare("DELETE FROM login_rate_limits WHERE bucket_key = ?1").bind(pairKey),
+    env.DB.prepare("DELETE FROM login_rate_limits WHERE bucket_key = ?1").bind(ipKey)
+  ]);
+}
+
 export async function handleAuth(request, env, path) {
   if (!env.DB) return Response.json({ error: "database_unavailable" }, { status: 503 });
   if (path === "/api/auth/login" && request.method === "POST") {
@@ -66,12 +115,20 @@ export async function handleAuth(request, env, path) {
     if (email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || password.length < 1 || password.length > 200) {
       return Response.json({ error: "invalid_credentials" }, { status: 401 });
     }
+    const blockedUntil = await checkLoginRateLimit(env, email, request);
+    if (blockedUntil) {
+      return Response.json({ error: "too_many_attempts" }, {
+        status: 429,
+        headers: { "retry-after": String(LOGIN_WINDOW_MINUTES * 60), "cache-control": "no-store" }
+      });
+    }
     const user = await env.DB.prepare("SELECT * FROM users WHERE email = ?1 AND is_active = 1 LIMIT 1").bind(email).first();
     if (!user || !(await verifyPassword(password, user))) {
-      return Response.json({ error: "invalid_credentials" }, { status: 401 });
+      return Response.json({ error: "invalid_credentials" }, { status: 401, headers: { "cache-control": "no-store" } });
     }
     const membership = await env.DB.prepare("SELECT 1 AS ok FROM restaurant_users WHERE user_id = ?1 LIMIT 1").bind(user.id).first();
     if (!membership && !user.is_platform_admin) return Response.json({ error: "invalid_credentials" }, { status: 401 });
+    await clearLoginRateLimit(env, email, request);
     const token = hex(crypto.getRandomValues(new Uint8Array(32)));
     const expires = new Date(Date.now() + SESSION_DAYS * 86400000).toISOString();
     await env.DB.prepare("INSERT INTO sessions (token_hash, user_id, expires_at) VALUES (?1, ?2, ?3)")
