@@ -272,6 +272,14 @@ test("owner account: provision, login, tenant-scoped menu editing and logout", a
   const publicResult = await publicMenu("ownerplace");
   assert.equal(publicResult.body.sections[0].items[0][0], "Суп дня");
 
+  // If an old/empty snapshot survives despite visible source categories,
+  // the public endpoint repairs it from the tenant's current D1 records.
+  await env.DB.prepare(
+    "UPDATE menu_snapshots SET menu_json = ?1 WHERE restaurant_id = 'ownerplace'"
+  ).bind(JSON.stringify({ restaurant: { id: "ownerplace", name: "Owner Place", currency: "₽" }, sections: [] })).run();
+  const repairedPublic = await publicMenu("ownerplace");
+  assert.equal(repairedPublic.body.sections[0].items[0][0], "Суп дня");
+
   const form = new FormData();
   form.append("dish_id", dishId);
   form.append("alt_text", "Суп дня");
