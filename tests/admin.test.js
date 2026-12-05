@@ -1,0 +1,193 @@
+import test, { before, after } from "node:test";
+import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
+import { mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { getPlatformProxy } from "wrangler";
+import worker from "../src/index.js";
+
+// Integration tests: real D1 (local, in a temp dir) + real migrations 0001 and 0002. Nothing remote is touched.
+const TOKEN = "test-admin-token-0123456789-abcdefghijklmnop";
+let proxy, env, dir;
+
+before(async () => {
+  dir = mkdtempSync(join(tmpdir(), "qr-menu-test-"));
+  execFileSync("npx", ["wrangler", "d1", "migrations", "apply", "DB", "--local", "--persist-to", dir], { stdio: "ignore" });
+  proxy = await getPlatformProxy({ configPath: "wrangler.jsonc", persist: { path: join(dir, "v3") } });
+  env = { ...proxy.env, ASSETS: { fetch: async () => new Response("x", { status: 404 }) }, ADMIN_TOKEN: TOKEN };
+});
+after(async () => {
+  await proxy?.dispose();
+  rmSync(dir, { recursive: true, force: true });
+});
+
+const call = (method, path, body, { token = TOKEN, e = env, headers = {} } = {}) =>
+  worker.fetch(new Request(`https://example.test${path}`, {
+    method,
+    headers: {
+      ...(token ? { authorization: `Bearer ${token}` } : {}),
+      ...(body !== undefined ? { "content-type": "application/json" } : {}),
+      ...headers
+    },
+    body: body === undefined ? undefined : typeof body === "string" ? body : JSON.stringify(body)
+  }), e);
+
+const publicMenu = async (slug) => {
+  const r = await worker.fetch(new Request(`https://example.test/api/public/${slug}/menu`), env);
+  return { status: r.status, body: r.status === 200 ? await r.json() : null };
+};
+
+test("auth: no token / wrong token → 401, unconfigured → 503", async () => {
+  assert.equal((await call("POST", "/api/admin/restaurants", {}, { token: null })).status, 401);
+  assert.equal((await call("POST", "/api/admin/restaurants", {}, { token: "x".repeat(40) })).status, 401);
+  const r = await call("POST", "/api/admin/restaurants", {}, { token: null });
+  assert.equal(r.headers.get("www-authenticate"), 'Bearer realm="admin"');
+  const noSecret = { ...env, ADMIN_TOKEN: undefined };
+  assert.equal((await call("POST", "/api/admin/restaurants", {}, { e: noSecret })).status, 503);
+  const weak = { ...env, ADMIN_TOKEN: "short" };
+  assert.equal((await call("POST", "/api/admin/restaurants", {}, { token: "short", e: weak })).status, 503);
+  // unknown admin path is also protected (no route probing)
+  assert.equal((await call("GET", "/api/admin/whatever", undefined, { token: null })).status, 401);
+});
+
+test("create restaurant: validation, slug uniqueness, reserved slugs", async () => {
+  const bad = await call("POST", "/api/admin/restaurants", { slug: "Bad Slug!", name: "X" });
+  assert.equal(bad.status, 422);
+  assert.equal((await bad.json()).field, "slug");
+  assert.equal((await call("POST", "/api/admin/restaurants", { slug: "a", name: "X" })).status, 422);
+  assert.equal((await call("POST", "/api/admin/restaurants", { slug: "-ab", name: "X" })).status, 422);
+  assert.equal((await call("POST", "/api/admin/restaurants", { slug: "api", name: "X" })).status, 409);
+  assert.equal((await call("POST", "/api/admin/restaurants", { slug: "luna", name: "" })).status, 422);
+  assert.equal((await call("POST", "/api/admin/restaurants", { slug: "luna", name: "L", timezone: "Mars/Base" })).status, 422);
+  assert.equal((await call("POST", "/api/admin/restaurants", "{broken")).status, 400);
+  const wrongType = await call("POST", "/api/admin/restaurants", "slug=luna", { headers: { "content-type": "text/plain" } });
+  assert.equal(wrongType.status, 415);
+
+  const ok = await call("POST", "/api/admin/restaurants", { slug: "luna", name: "Luna" });
+  assert.equal(ok.status, 201);
+  const created = await ok.json();
+  assert.equal(created.restaurant.slug, "luna");
+  assert.equal(created.public_menu_url, "/api/public/luna/menu");
+  // exact duplicate, and case-insensitive duplicate (slug column is COLLATE NOCASE; uppercase is also rejected by validation)
+  assert.equal((await call("POST", "/api/admin/restaurants", { slug: "luna", name: "Again" })).status, 409);
+  assert.equal((await call("POST", "/api/admin/restaurants", { slug: "cartel", name: "Fake Cartel" })).status, 409);
+});
+
+test("new restaurant is immediately available in the public API with an empty menu", async () => {
+  const { status, body } = await publicMenu("luna");
+  assert.equal(status, 200);
+  assert.deepEqual(body, { restaurant: { id: "luna", name: "Luna", currency: "₽" }, sections: [] });
+});
+
+test("add category and dishes → public menu reflects them", async () => {
+  assert.equal((await call("POST", "/api/admin/restaurants/luna/categories", { id: "pizza", title: "Пицца" })).status, 201);
+  assert.equal((await call("POST", "/api/admin/restaurants/luna/categories", { id: "pizza", title: "Dup" })).status, 409);
+  assert.equal((await call("POST", "/api/admin/restaurants/luna/categories", { id: "bar-x", title: "T", group: "nope" })).status, 422);
+  assert.equal((await call("POST", "/api/admin/restaurants/luna/categories", { id: "drinks", title: "Напитки", group: "bar" })).status, 201);
+
+  const added = await call("POST", "/api/admin/restaurants/luna/categories/pizza/dishes", {
+    dishes: [
+      { name: "Маргарита", price: 550, weight: "400 г", description: "Томаты, моцарелла" },
+      { name: "Пепперони", price: "620", tag: "острое" },
+      ["Дня", "от 500", "", "по запросу"],
+      { name: "Без цены" }
+    ]
+  });
+  assert.equal(added.status, 201);
+  assert.equal((await added.json()).added, 4);
+
+  const { body } = await publicMenu("luna");
+  assert.deepEqual(body.sections.map((s) => [s.id, s.group]), [["pizza", "kitchen"], ["drinks", "bar"]]);
+  assert.deepEqual(body.sections[0].items, [
+    ["Маргарита", 550, "400 г", "Томаты, моцарелла", null],
+    ["Пепперони", 620, null, null, "острое"],
+    ["Дня", "от 500", null, "по запросу", null],
+    ["Без цены", null, null, null, null]
+  ]);
+  assert.deepEqual(body.sections[1].items, []);
+});
+
+test("dish validation and unknown category", async () => {
+  const p = "/api/admin/restaurants/luna/categories";
+  assert.equal((await call("POST", `${p}/missing/dishes`, { dishes: [{ name: "x" }] })).status, 404);
+  assert.equal((await call("POST", `${p}/pizza/dishes`, { dishes: [] })).status, 422);
+  assert.equal((await call("POST", `${p}/pizza/dishes`, { dishes: [{ name: "" }] })).status, 422);
+  assert.equal((await call("POST", `${p}/pizza/dishes`, { dishes: [{ name: "x", price: -5 }] })).status, 422);
+  assert.equal((await call("POST", `${p}/pizza/dishes`, { dishes: [{ name: "x", price: 1.5 }] })).status, 422);
+  assert.equal((await call("POST", `${p}/pizza/dishes`, { dishes: [{ name: "x".repeat(121) }] })).status, 422);
+  assert.equal((await call("POST", `${p}/pizza/dishes`, { dishes: [{ sub: "Фреши" }] })).status, 422);
+  // a bad dish anywhere in the request means nothing is inserted
+  const before = (await publicMenu("luna")).body.sections[0].items.length;
+  await call("POST", `${p}/pizza/dishes`, { dishes: [{ name: "ok" }, { name: "" }] });
+  assert.equal((await publicMenu("luna")).body.sections[0].items.length, before);
+  assert.equal((await call("POST", "/api/admin/restaurants/nope/categories/pizza/dishes", { dishes: [{ name: "x" }] })).status, 404);
+});
+
+test("bulk upload (cartel.json format) replaces only this restaurant's menu", async () => {
+  await call("POST", "/api/admin/restaurants", { slug: "bistro", name: "Bistro" });
+  await call("PUT", "/api/admin/restaurants/bistro/menu", {
+    sections: [{ id: "pizza", title: "Пицца", group: "kitchen", items: [["Сырная", 400]] }]
+  });
+  const lunaBefore = JSON.stringify((await publicMenu("luna")).body);
+
+  const cartel = JSON.parse(readFileSync(new URL("../public/menus/cartel.json", import.meta.url), "utf8"));
+  const sections = cartel.sections.map((s) => ({ id: s.id, title: s.title, group: s.group, items: s.items.filter(Array.isArray) }));
+  const dishTotal = sections.reduce((n, s) => n + s.items.length, 0);
+  const r = await call("PUT", "/api/admin/restaurants/luna/menu", { sections });
+  assert.equal(r.status, 200);
+  assert.deepEqual([(await r.json()).sections, dishTotal], [18, 164]);
+
+  const luna = (await publicMenu("luna")).body;
+  assert.equal(luna.sections.length, 18);
+  assert.equal(luna.sections.flatMap((s) => s.items).length, 164);
+  assert.notEqual(JSON.stringify(luna), lunaBefore);
+  assert.equal(luna.sections[0].items[0][0], "Южный завтрак");
+  assert.ok(luna.sections.flatMap((s) => s.items).some((i) => i[1] === "200 / 250"), "text prices kept as text");
+
+  // the other restaurant is untouched, the same category id exists in both tenants
+  const bistro = (await publicMenu("bistro")).body;
+  assert.deepEqual(bistro.sections[0].items, [["Сырная", 400, null, null, null]]);
+  // the snapshot is a copy, so also check the tables themselves
+  const rows = await env.DB.prepare(
+    "SELECT (SELECT count(*) FROM categories c JOIN restaurants r ON r.id = c.restaurant_id WHERE r.slug = 'bistro') AS cats," +
+    " (SELECT count(*) FROM dishes d JOIN restaurants r ON r.id = d.restaurant_id WHERE r.slug = 'bistro') AS dishes," +
+    " (SELECT count(*) FROM dishes d WHERE d.restaurant_id = 'cartel') AS cartel_dishes").first();
+  assert.deepEqual({ ...rows }, { cats: 1, dishes: 1, cartel_dishes: 164 });
+});
+
+test("bulk upload is atomic and validated: a bad item changes nothing", async () => {
+  const before = JSON.stringify((await publicMenu("bistro")).body);
+  const bad = await call("PUT", "/api/admin/restaurants/bistro/menu", {
+    sections: [
+      { id: "new-one", title: "N", items: [["ok", 1]] },
+      { id: "second", title: "S", items: [["fine", 2], { sub: "Фреши" }] }
+    ]
+  });
+  assert.equal(bad.status, 422);
+  assert.equal(JSON.stringify((await publicMenu("bistro")).body), before);
+  assert.equal((await call("PUT", "/api/admin/restaurants/bistro/menu", { sections: [{ id: "a-b", title: "x", items: [] }, { id: "a-b", title: "y", items: [] }] })).status, 422);
+  assert.equal((await call("PUT", "/api/admin/restaurants/bistro/menu", { sections: [] })).status, 422);
+});
+
+test("Cartel is protected: API writes are refused and its snapshot is unchanged", async () => {
+  const before = JSON.stringify((await publicMenu("cartel")).body);
+  assert.equal((await call("PUT", "/api/admin/restaurants/cartel/menu", { sections: [{ id: "x1", title: "X", items: [] }] })).status, 409);
+  assert.equal((await call("POST", "/api/admin/restaurants/cartel/categories", { id: "extra", title: "E" })).status, 409);
+  assert.equal(JSON.stringify((await publicMenu("cartel")).body), before);
+  const m = (await publicMenu("cartel")).body;
+  assert.equal(m.sections.flatMap((s) => s.items).filter((i) => !Array.isArray(i)).length, 3, "subheadings still present");
+});
+
+test("deactivated restaurant disappears from public and admin APIs", async () => {
+  await env.DB.prepare("UPDATE restaurants SET is_active = 0 WHERE slug = 'bistro'").run();
+  assert.equal((await publicMenu("bistro")).status, 404);
+  assert.equal((await call("PUT", "/api/admin/restaurants/bistro/menu", { sections: [{ id: "a-b", title: "x", items: [] }] })).status, 404);
+});
+
+test("method and path handling in the admin API", async () => {
+  assert.equal((await call("GET", "/api/admin/restaurants")).status, 405);
+  assert.equal((await call("DELETE", "/api/admin/restaurants/luna/menu")).status, 405);
+  assert.equal((await call("POST", "/api/admin/unknown", {})).status, 404);
+  assert.equal((await call("POST", "/api/admin/restaurants/BAD_SLUG/categories", {})).status, 404);
+});
