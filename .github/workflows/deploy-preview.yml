@@ -98,3 +98,15 @@ jobs:
             publicPage: "ok"
           }));
           NODE
+      - name: End-to-end restaurant onboarding and owner journey
+        env:
+          E2E_SLUG: e2e-${{ github.run_id }}
+        run: node scripts/preview-e2e.mjs
+      - name: Clean up Preview E2E restaurant and owner
+        if: always()
+        env:
+          E2E_SLUG: e2e-${{ github.run_id }}
+          E2E_EMAIL: e2e-${{ github.run_id }}@example.invalid
+        run: |
+          npx wrangler d1 execute DB --remote --config wrangler.preview.jsonc --command "DELETE FROM restaurants WHERE slug = '${E2E_SLUG}';"
+          npx wrangler d1 execute DB --remote --config wrangler.preview.jsonc --command "DELETE FROM users WHERE email = '${E2E_EMAIL}';"
