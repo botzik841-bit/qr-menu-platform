@@ -48,8 +48,9 @@ async function serveRestaurantMenu(env, request, slug) {
 
   const html = await response.text();
   const bootstrap = `<script>window.__QR_MENU_SLUG__=${JSON.stringify(slug)};</script>`;
-  const body = /<\\/head>/i.test(html)
-    ? html.replace(/<\\/head>/i, bootstrap + "</head>")
+  const headClose = html.toLowerCase().indexOf("</head>");
+  const body = headClose >= 0
+    ? html.slice(0, headClose) + bootstrap + html.slice(headClose)
     : bootstrap + html;
 
   const headers = new Headers(response.headers);
