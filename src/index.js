@@ -91,6 +91,34 @@ export default {
           ).bind(slug).first();
         }
         if (!row) return notFound();
+
+        // Repair an empty/stale snapshot when the tenant has categories that
+        // should be public. This is safe: the snapshot is rebuilt from the
+        // restaurant-scoped source tables and the usual visibility flags.
+        let snapshotIsEmpty = false;
+        try {
+          const parsed = JSON.parse(row.menu_json);
+          snapshotIsEmpty = !Array.isArray(parsed.sections) || parsed.sections.length === 0;
+        } catch {
+          snapshotIsEmpty = true;
+        }
+        if (snapshotIsEmpty) {
+          const repairTarget = await env.DB.prepare(
+            "SELECT r.id FROM restaurants r WHERE r.slug = ?1 AND r.is_active = 1 LIMIT 1"
+          ).bind(slug).first();
+          if (repairTarget) {
+            const visible = await env.DB.prepare(
+              "SELECT COUNT(*) AS count FROM categories WHERE restaurant_id = ?1 AND is_visible = 1"
+            ).bind(repairTarget.id).first();
+            if (visible?.count > 0) {
+              await env.DB.batch([snapshotStatement(env.DB, repairTarget.id)]);
+              row = await env.DB.prepare(
+                "SELECT ms.menu_json FROM menu_snapshots ms INNER JOIN restaurants r ON r.id = ms.restaurant_id WHERE r.slug = ?1 AND r.is_active = 1 LIMIT 1"
+              ).bind(slug).first();
+            }
+          }
+        }
+        if (!row) return notFound();
         return new Response(row.menu_json, {
           status: 200,
           headers: {
