@@ -124,7 +124,9 @@ export async function handleOwner(request, env, path) {
     const retainedIds = new Set();
     const statements = [];
     const removedIds = [...existingIds].filter((id) => !sections.some((section) => section.items.some((item) => item.id === id)));
-    const removedMediaRows = removedIds.length ? await env.DB.prepare("SELECT r2_key FROM media WHERE restaurant_id = ?1 AND dish_id IN (" + removedIds.map(() => "?").join(",") + ")").bind(restaurant.id, ...removedIds).all() : { results: [] };
+    const allMediaRows = await env.DB.prepare("SELECT r2_key, dish_id FROM media WHERE restaurant_id = ?1").bind(restaurant.id).all();
+    const removedSet = new Set(removedIds);
+    const removedMediaRows = { results: (allMediaRows.results || []).filter((row) => removedSet.has(row.dish_id)) };
     sections.forEach((section, i) => {
       statements.push(env.DB.prepare("INSERT INTO categories (id, restaurant_id, title, group_key, sort_order) VALUES (?1, ?2, ?3, ?4, ?5) ON CONFLICT(restaurant_id, id) DO UPDATE SET title = excluded.title, group_key = excluded.group_key, sort_order = excluded.sort_order, is_visible = 1").bind(section.id, restaurant.id, section.title, section.group, i));
       section.items.forEach((item, j) => {
