@@ -70,6 +70,9 @@ test("baseline security headers are present on API, static, and error responses"
     assert.equal(response.headers.get("x-frame-options"), "DENY");
     assert.equal(response.headers.get("referrer-policy"), "strict-origin-when-cross-origin");
     assert.equal(response.headers.get("permissions-policy"), "camera=(), microphone=(), geolocation=()");
+    assert.match(response.headers.get("content-security-policy") || "", /default-src 'self'/);
+    assert.match(response.headers.get("content-security-policy") || "", /object-src 'none'/);
+    assert.match(response.headers.get("content-security-policy") || "", /frame-ancestors 'none'/);
   }
 });
 
