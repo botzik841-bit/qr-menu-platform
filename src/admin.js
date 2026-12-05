@@ -205,7 +205,7 @@ async function createOwner(request, env, slug) {
   const body = await readJsonObject(request);
   const email = typeof body.email === "string" ? body.email.trim().toLowerCase() : "";
   const password = typeof body.password === "string" ? body.password : "";
-  if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email) || email.length > 254) throw invalid("email", "A valid email is required");
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 254) throw invalid("email", "A valid email is required");
   if (password.length < 12 || password.length > 200) throw invalid("password", "Password must be 12-200 characters");
   const existing = await env.DB.prepare("SELECT id FROM users WHERE email = ?1").bind(email).first();
   let userId;
