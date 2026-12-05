@@ -246,54 +246,47 @@ async function createRestaurant(request, env) {
 }
 
 async function createOwner(request, env, slug) {
-  let stage = "restaurant_lookup";
-  try {
-    const restaurant = await env.DB.prepare("SELECT id, slug FROM restaurants WHERE slug = ?1 AND is_active = 1 LIMIT 1").bind(slug).first();
-    if (!restaurant) throw new HttpError(404, "restaurant_not_found", "Restaurant not found");
-    stage = "request_validation";
-    const body = await readJsonObject(request);
-    const email = typeof body.email === "string" ? body.email.trim().toLowerCase() : "";
-    const password = typeof body.password === "string" ? body.password : "";
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 254) throw invalid("email", "A valid email is required");
-    if (password.length < 12 || password.length > 200) throw invalid("password", "Password must be 12-200 characters");
+  const restaurant = await env.DB.prepare("SELECT id, slug FROM restaurants WHERE slug = ?1 AND is_active = 1 LIMIT 1").bind(slug).first();
+  if (!restaurant) throw new HttpError(404, "restaurant_not_found", "Restaurant not found");
+  const body = await readJsonObject(request);
+  const email = typeof body.email === "string" ? body.email.trim().toLowerCase() : "";
+  const password = typeof body.password === "string" ? body.password : "";
+  if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email) || email.length > 254) throw invalid("email", "A valid email is required");
+  if (password.length < 12 || password.length > 200) throw invalid("password", "Password must be 12-200 characters");
 
-    stage = "user_lookup";
-    const existing = await env.DB.prepare("SELECT id, is_active FROM users WHERE email = ?1").bind(email).first();
-    let userId;
-    const accountExisting = Boolean(existing);
-    if (existing) {
-      if (!existing.is_active) throw new HttpError(409, "account_inactive", "This user account is inactive");
-      userId = existing.id;
-    } else {
-      userId = crypto.randomUUID();
-      stage = "password_hash";
-      const passwordData = await hashPassword(password);
-      stage = "user_insert";
-      await env.DB.prepare(
-        "INSERT INTO users (id, email, password_hash, password_salt, password_iterations) VALUES (?1, ?2, ?3, ?4, ?5)"
-      ).bind(userId, email, passwordData.password_hash, passwordData.password_salt, passwordData.password_iterations).run();
+  const existing = await env.DB.prepare("SELECT id, is_active FROM users WHERE email = ?1").bind(email).first();
+  if (existing && !existing.is_active) throw new HttpError(409, "account_inactive", "This user account is inactive");
+  const userId = existing?.id || crypto.randomUUID();
+  const accountExisting = Boolean(existing);
+  const membership = await env.DB.prepare(
+    "SELECT role FROM restaurant_users WHERE restaurant_id = ?1 AND user_id = ?2 LIMIT 1"
+  ).bind(restaurant.id, userId).first();
+  if (membership) {
+    if (membership.role === "owner") {
+      return json({ ok: true, restaurant: slug, email, role: "owner", account_existing: accountExisting, already_assigned: true }, 200);
     }
-
-    stage = "membership_lookup";
-    const membership = await env.DB.prepare(
-      "SELECT role FROM restaurant_users WHERE restaurant_id = ?1 AND user_id = ?2 LIMIT 1"
-    ).bind(restaurant.id, userId).first();
-    if (membership) {
-      if (membership.role === "owner") {
-        return json({ ok: true, restaurant: slug, email, role: "owner", account_existing: accountExisting, already_assigned: true }, 200);
-      }
-      throw new HttpError(409, "membership_exists", "This user already has a different role for this restaurant");
-    }
-
-    stage = "membership_insert";
-    await env.DB.prepare("INSERT INTO restaurant_users (restaurant_id, user_id, role) VALUES (?1, ?2, 'owner')")
-      .bind(restaurant.id, userId).run();
-    return json({ ok: true, restaurant: slug, email, role: "owner", account_existing: accountExisting }, 201);
-  } catch (err) {
-    if (err instanceof HttpError) throw err;
-    console.error("owner provisioning failed", stage, err && err.message);
-    throw new HttpError(500, "owner_setup_failed", "Owner setup failed at stage: " + stage);
+    throw new HttpError(409, "membership_exists", "This user already has a different role for this restaurant");
   }
+
+  const statements = [];
+  if (!existing) {
+    const passwordData = await hashPassword(password);
+    statements.push(env.DB.prepare(
+      "INSERT INTO users (id, email, password_hash, password_salt, password_iterations) VALUES (?1, ?2, ?3, ?4, ?5)"
+    ).bind(userId, email, passwordData.password_hash, passwordData.password_salt, passwordData.password_iterations));
+  }
+  statements.push(env.DB.prepare(
+    "INSERT INTO restaurant_users (restaurant_id, user_id, role) VALUES (?1, ?2, 'owner')"
+  ).bind(restaurant.id, userId));
+
+  try {
+    // User creation and restaurant membership are committed together; no orphan account can remain.
+    await env.DB.batch(statements);
+  } catch (err) {
+    if (isUnique(err)) throw new HttpError(409, "account_or_membership_exists", "The account or restaurant membership was created concurrently; retry the request");
+    throw err;
+  }
+  return json({ ok: true, restaurant: slug, email, role: "owner", account_existing: accountExisting }, 201);
 }
 async function resetOwnerPassword(request, env, slug) {
   const restaurant = await env.DB.prepare("SELECT id FROM restaurants WHERE slug = ?1 AND is_active = 1 LIMIT 1").bind(slug).first();
