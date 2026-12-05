@@ -171,6 +171,52 @@ const categoryInsert = (db, restaurantId, c, order) =>
 const isUnique = (err) => /UNIQUE constraint failed/i.test(String(err && err.message));
 
 // ---------- Handlers ----------
+async function onboardRestaurant(request, env) {
+  const body = await readJsonObject(request);
+  const slug = slugOf(body.slug);
+  const name = text(body.name, "name", { max: 80, required: true });
+  const templateKey = body.template_key === undefined ? "cartel" : body.template_key;
+  if (typeof templateKey !== "string" || !TEMPLATE_RE.test(templateKey)) throw invalid("template_key", "template_key must match [a-z0-9-]{1,32}");
+  const currency = body.currency === undefined ? "₺" : text(body.currency, "currency", { max: 8, required: true });
+  const timezone = body.timezone === undefined ? "Europe/Istanbul" : body.timezone;
+  try { new Intl.DateTimeFormat("en", { timeZone: timezone }); } catch { throw invalid("timezone", "timezone must be a valid IANA zone, e.g. Europe/Istanbul"); }
+
+  const email = typeof body.email === "string" ? body.email.trim().toLowerCase() : "";
+  const password = typeof body.password === "string" ? body.password : "";
+  if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email) || email.length > 254) throw invalid("email", "A valid email is required");
+  if (password.length < 12 || password.length > 200) throw invalid("password", "Password must be 12-200 characters");
+
+  const existing = await env.DB.prepare("SELECT id, is_active FROM users WHERE email = ?1 LIMIT 1").bind(email).first();
+  if (existing && !existing.is_active) throw new HttpError(409, "account_inactive", "This user account is inactive");
+  const accountExisting = Boolean(existing);
+  const userId = existing?.id || crypto.randomUUID();
+  const restaurantId = crypto.randomUUID();
+  const statements = [
+    env.DB.prepare("INSERT INTO restaurants (id, slug, name, template_key, currency, timezone) VALUES (?1, ?2, ?3, ?4, ?5, ?6)")
+      .bind(restaurantId, slug, name, templateKey, currency, timezone),
+    snapshotStatement(env.DB, restaurantId)
+  ];
+  if (!existing) {
+    const passwordData = await hashPassword(password);
+    statements.push(env.DB.prepare("INSERT INTO users (id, email, password_hash, password_salt, password_iterations) VALUES (?1, ?2, ?3, ?4, ?5)")
+      .bind(userId, email, passwordData.password_hash, passwordData.password_salt, passwordData.password_iterations));
+  }
+  statements.push(env.DB.prepare("INSERT INTO restaurant_users (restaurant_id, user_id, role) VALUES (?1, ?2, 'owner')")
+    .bind(restaurantId, userId));
+  try {
+    await env.DB.batch(statements);
+  } catch (err) {
+    if (isUnique(err)) throw new HttpError(409, "slug_taken", "A restaurant with this slug already exists");
+    throw err;
+  }
+  return json({
+    ok: true,
+    restaurant: { id: restaurantId, slug, name, template_key: templateKey, currency, timezone, is_active: true },
+    owner: { email, role: "owner", account_existing: accountExisting },
+    public_menu_url: `/${slug}`
+  }, 201, { location: `/api/admin/restaurants/${slug}` });
+}
+
 async function createRestaurant(request, env) {
   const body = await readJsonObject(request);
   const slug = slugOf(body.slug);
@@ -347,6 +393,11 @@ export async function handleAdmin(request, env, path) {
     if (!env.DB) throw new HttpError(503, "database_unavailable", "Database is not configured");
     const parts = path.split("/").filter(Boolean).slice(2); // after "api","admin"
     const method = request.method;
+
+    if (parts[0] === "onboard") {
+      if (parts.length !== 1 || method !== "POST") throw new HttpError(405, "method_not_allowed", "Use POST", { headers: { allow: "POST" } });
+      return await onboardRestaurant(request, env);
+    }
 
     if (parts[0] === "restaurants") {
       if (parts.length === 1) {
