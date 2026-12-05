@@ -1,0 +1,306 @@
+import { snapshotStatement } from "./snapshot.js";
+
+// ---------- Settings ----------
+const MAX_BODY_BYTES = 256 * 1024;
+const MAX_CATEGORIES_PER_IMPORT = 50;
+const MAX_DISHES_PER_REQUEST = 300;
+const SLUG_RE = /^[a-z0-9][a-z0-9-]{0,46}[a-z0-9]$/;      // 2..48, matches the CHECK in 0001_init.sql
+const CATEGORY_ID_RE = /^[a-z0-9][a-z0-9-]{0,38}[a-z0-9]$/; // 2..40
+const TEMPLATE_RE = /^[a-z0-9-]{1,32}$/;
+const GROUPS = new Set(["kitchen", "bar"]);                // CHECK on categories.group_key
+const RESERVED_SLUGS = new Set([
+  "api", "admin", "demo", "media", "t", "assets", "static", "login", "logout",
+  "favicon.ico", "robots.txt", "sitemap.xml", "index.html", "menus", "health"
+]);
+// Cartel's snapshot contains subheadings, `tiers` and `note`, which the current tables cannot store.
+// Rebuilding it from tables would silently lose them, so API writes to it are refused.
+const SNAPSHOT_LOCKED_SLUGS = new Set(["cartel"]);
+
+class HttpError extends Error {
+  constructor(status, code, message, extra = {}) {
+    super(message || code);
+    this.status = status;
+    this.code = code;
+    this.extra = extra;
+  }
+}
+
+function json(data, status = 200, headers = {}) {
+  return new Response(JSON.stringify(data), {
+    status,
+    headers: {
+      "content-type": "application/json; charset=utf-8",
+      "cache-control": "no-store",
+      "x-content-type-options": "nosniff",
+      ...headers
+    }
+  });
+}
+
+// ---------- Authentication (platform admin, stage 1) ----------
+async function sha256(text) {
+  return new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text)));
+}
+
+// Constant-time comparison: compare fixed-length SHA-256 digests, so neither length nor content leaks via timing.
+async function safeEqual(a, b) {
+  const [x, y] = await Promise.all([sha256(a), sha256(b)]);
+  let diff = 0;
+  for (let i = 0; i < x.length; i++) diff |= x[i] ^ y[i];
+  return diff === 0;
+}
+
+async function requireAdmin(request, env) {
+  const secret = env.ADMIN_TOKEN;
+  if (typeof secret !== "string" || secret.length < 32) {
+    // Fail closed: without a strong secret the admin API does not exist.
+    throw new HttpError(503, "admin_disabled", "Admin API is not configured");
+  }
+  const match = /^Bearer ([\x21-\x7e]{1,512})$/.exec(request.headers.get("authorization") || "");
+  if (!match || !(await safeEqual(match[1], secret))) {
+    throw new HttpError(401, "unauthorized", "Missing or invalid credentials", {
+      headers: { "www-authenticate": 'Bearer realm="admin"' }
+    });
+  }
+}
+
+// ---------- Validation ----------
+async function readJsonObject(request) {
+  const type = (request.headers.get("content-type") || "").toLowerCase();
+  if (!type.startsWith("application/json")) {
+    throw new HttpError(415, "unsupported_media_type", "Content-Type must be application/json");
+  }
+  if (Number(request.headers.get("content-length") || 0) > MAX_BODY_BYTES) {
+    throw new HttpError(413, "payload_too_large", `Body must be at most ${MAX_BODY_BYTES} bytes`);
+  }
+  const text = await request.text();
+  if (new TextEncoder().encode(text).length > MAX_BODY_BYTES) {
+    throw new HttpError(413, "payload_too_large", `Body must be at most ${MAX_BODY_BYTES} bytes`);
+  }
+  let data;
+  try { data = JSON.parse(text); } catch { throw new HttpError(400, "invalid_json", "Body is not valid JSON"); }
+  if (!data || typeof data !== "object" || Array.isArray(data)) {
+    throw new HttpError(422, "validation_failed", "Body must be a JSON object");
+  }
+  return data;
+}
+
+const invalid = (field, message) => new HttpError(422, "validation_failed", message, { field });
+const CONTROL_CHARS = /[\u0000-\u0008\u000b-\u001f\u007f]/; // newline (\n) is allowed
+
+function text(value, field, { max, required = false, nullable = true } = {}) {
+  if (value === undefined || value === null || value === "") {
+    if (required) throw invalid(field, `${field} is required`);
+    return nullable ? null : "";
+  }
+  if (typeof value !== "string") throw invalid(field, `${field} must be a string`);
+  const v = value.trim();
+  if (required && !v) throw invalid(field, `${field} is required`);
+  if (v.length > max) throw invalid(field, `${field} must be at most ${max} characters`);
+  if (CONTROL_CHARS.test(v)) throw invalid(field, `${field} contains control characters`);
+  return v || null;
+}
+
+// price is stored as TEXT: whole-number prices ("370") and free text ("200 / 250", "300 ₽ / час") are both used by Cartel.
+function price(value, field) {
+  if (value === undefined || value === null || value === "") return null;
+  if (typeof value === "number") {
+    if (!Number.isInteger(value) || value < 0 || value > 1_000_000) throw invalid(field, `${field} must be an integer 0..1000000`);
+    return String(value);
+  }
+  return text(value, field, { max: 40 });
+}
+
+function slugOf(value) {
+  if (typeof value !== "string" || !SLUG_RE.test(value)) {
+    throw invalid("slug", "slug must be 2-48 chars: lowercase latin letters, digits, hyphen; no hyphen at start/end");
+  }
+  if (RESERVED_SLUGS.has(value)) throw new HttpError(409, "slug_reserved", "This slug is reserved");
+  return value;
+}
+
+function categoryInput(raw, index, prefix = "category") {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) throw invalid(`${prefix}`, `${prefix} must be an object`);
+  const id = raw.id;
+  if (typeof id !== "string" || !CATEGORY_ID_RE.test(id)) {
+    throw invalid(`${prefix}.id`, "id must be 2-40 chars: lowercase latin letters, digits, hyphen");
+  }
+  const group = raw.group === undefined ? "kitchen" : raw.group;
+  if (!GROUPS.has(group)) throw invalid(`${prefix}.group`, 'group must be "kitchen" or "bar"');
+  return { id, title: text(raw.title, `${prefix}.title`, { max: 80, required: true }), group };
+}
+
+function dishInput(raw, field) {
+  // accepts object form {name, price, weight, description, tag} or the cartel.json array form [name, price, weight, description, tag]
+  let o = raw;
+  if (Array.isArray(raw)) o = { name: raw[0], price: raw[1], weight: raw[2], description: raw[3], tag: raw[4] };
+  else if (!raw || typeof raw !== "object") throw invalid(field, "dish must be an object or an array");
+  if (typeof o.sub === "string") {
+    throw new HttpError(422, "unsupported_item", "Subheadings ({sub}) are not supported by the current schema", { field });
+  }
+  return {
+    name: text(o.name, `${field}.name`, { max: 120, required: true }),
+    price: price(o.price, `${field}.price`),
+    weight: text(o.weight, `${field}.weight`, { max: 40 }),
+    description: text(o.description, `${field}.description`, { max: 500 }),
+    tag: text(o.tag, `${field}.tag`, { max: 30 })
+  };
+}
+
+// ---------- Data helpers ----------
+async function findRestaurant(env, slug) {
+  const row = await env.DB.prepare("SELECT id, slug FROM restaurants WHERE slug = ?1 AND is_active = 1").bind(slug).first();
+  if (!row) throw new HttpError(404, "restaurant_not_found", "Restaurant not found");
+  if (SNAPSHOT_LOCKED_SLUGS.has(row.slug)) {
+    throw new HttpError(409, "snapshot_locked", "This restaurant's snapshot has content the tables cannot store; API writes are disabled");
+  }
+  return row;
+}
+
+const dishInsert = (db, restaurantId, categoryId, dish, order) =>
+  db.prepare(
+    `INSERT INTO dishes (id, restaurant_id, category_id, name, price, weight, description, tag, sort_order)
+     VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9)`
+  ).bind(`d_${crypto.randomUUID().replaceAll("-", "").slice(0, 12)}`, restaurantId, categoryId, dish.name, dish.price, dish.weight, dish.description, dish.tag, order);
+
+const categoryInsert = (db, restaurantId, c, order) =>
+  db.prepare("INSERT INTO categories (id, restaurant_id, title, group_key, sort_order) VALUES (?1, ?2, ?3, ?4, ?5)")
+    .bind(c.id, restaurantId, c.title, c.group, order);
+
+const isUnique = (err) => /UNIQUE constraint failed/i.test(String(err && err.message));
+
+// ---------- Handlers ----------
+async function createRestaurant(request, env) {
+  const body = await readJsonObject(request);
+  const slug = slugOf(body.slug);
+  const name = text(body.name, "name", { max: 80, required: true });
+  const templateKey = body.template_key === undefined ? "cartel" : body.template_key;
+  if (typeof templateKey !== "string" || !TEMPLATE_RE.test(templateKey)) throw invalid("template_key", "template_key must match [a-z0-9-]{1,32}");
+  const currency = body.currency === undefined ? "₽" : text(body.currency, "currency", { max: 8, required: true });
+  const timezone = body.timezone === undefined ? "Europe/Moscow" : body.timezone;
+  try { new Intl.DateTimeFormat("en", { timeZone: timezone }); } catch { throw invalid("timezone", "timezone must be a valid IANA zone, e.g. Europe/Moscow"); }
+
+  const id = crypto.randomUUID();
+  try {
+    await env.DB.batch([
+      env.DB.prepare(
+        "INSERT INTO restaurants (id, slug, name, template_key, currency, timezone) VALUES (?1, ?2, ?3, ?4, ?5, ?6)"
+      ).bind(id, slug, name, templateKey, currency, timezone),
+      snapshotStatement(env.DB, id) // empty-but-valid snapshot, so /api/public/:slug/menu answers 200 right away
+    ]);
+  } catch (err) {
+    if (isUnique(err)) throw new HttpError(409, "slug_taken", "A restaurant with this slug already exists");
+    throw err;
+  }
+  return json({
+    restaurant: { id, slug, name, template_key: templateKey, currency, timezone, is_active: true },
+    public_menu_url: `/api/public/${slug}/menu`
+  }, 201, { location: `/api/admin/restaurants/${slug}` });
+}
+
+async function createCategory(request, env, slug) {
+  const restaurant = await findRestaurant(env, slug);
+  const category = categoryInput(await readJsonObject(request), 0);
+  const next = await env.DB.prepare("SELECT COALESCE(MAX(sort_order) + 1, 0) AS n FROM categories WHERE restaurant_id = ?1").bind(restaurant.id).first();
+  try {
+    await env.DB.batch([
+      categoryInsert(env.DB, restaurant.id, category, next.n),
+      snapshotStatement(env.DB, restaurant.id)
+    ]);
+  } catch (err) {
+    if (isUnique(err)) throw new HttpError(409, "category_exists", "Category id already exists in this restaurant");
+    throw err;
+  }
+  return json({ category: { ...category, sort_order: next.n } }, 201);
+}
+
+async function addDishes(request, env, slug, categoryId) {
+  const restaurant = await findRestaurant(env, slug);
+  const body = await readJsonObject(request);
+  if (!Array.isArray(body.dishes) || body.dishes.length === 0) throw invalid("dishes", "dishes must be a non-empty array");
+  if (body.dishes.length > MAX_DISHES_PER_REQUEST) throw invalid("dishes", `at most ${MAX_DISHES_PER_REQUEST} dishes per request`);
+  const dishes = body.dishes.map((d, i) => dishInput(d, `dishes[${i}]`));
+
+  const category = await env.DB.prepare("SELECT id FROM categories WHERE restaurant_id = ?1 AND id = ?2").bind(restaurant.id, categoryId).first();
+  if (!category) throw new HttpError(404, "category_not_found", "Category not found in this restaurant");
+  const start = (await env.DB.prepare("SELECT COALESCE(MAX(sort_order) + 1, 0) AS n FROM dishes WHERE restaurant_id = ?1 AND category_id = ?2").bind(restaurant.id, categoryId).first()).n;
+
+  await env.DB.batch([
+    ...dishes.map((d, i) => dishInsert(env.DB, restaurant.id, categoryId, d, start + i)),
+    snapshotStatement(env.DB, restaurant.id)
+  ]);
+  return json({ added: dishes.length, category_id: categoryId }, 201);
+}
+
+// Bulk upload: replaces the whole menu of ONE restaurant (its categories and dishes) atomically.
+async function replaceMenu(request, env, slug) {
+  const restaurant = await findRestaurant(env, slug);
+  const body = await readJsonObject(request);
+  if (!Array.isArray(body.sections) || body.sections.length === 0) throw invalid("sections", "sections must be a non-empty array");
+  if (body.sections.length > MAX_CATEGORIES_PER_IMPORT) throw invalid("sections", `at most ${MAX_CATEGORIES_PER_IMPORT} sections`);
+
+  const seen = new Set();
+  let dishCount = 0;
+  const sections = body.sections.map((raw, i) => {
+    const c = categoryInput(raw, i, `sections[${i}]`);
+    if (seen.has(c.id)) throw invalid(`sections[${i}].id`, `duplicate section id "${c.id}"`);
+    seen.add(c.id);
+    if (!Array.isArray(raw.items)) throw invalid(`sections[${i}].items`, "items must be an array");
+    const dishes = raw.items.map((d, j) => dishInput(d, `sections[${i}].items[${j}]`));
+    dishCount += dishes.length;
+    return { ...c, dishes };
+  });
+  if (dishCount > 1000) throw invalid("sections", "at most 1000 dishes per import");
+
+  const statements = [
+    // ON DELETE CASCADE removes dishes of this restaurant's categories; other restaurants are untouched (restaurant_id filter).
+    env.DB.prepare("DELETE FROM categories WHERE restaurant_id = ?1").bind(restaurant.id)
+  ];
+  sections.forEach((c, i) => {
+    statements.push(categoryInsert(env.DB, restaurant.id, c, i));
+    c.dishes.forEach((d, j) => statements.push(dishInsert(env.DB, restaurant.id, c.id, d, j)));
+  });
+  statements.push(snapshotStatement(env.DB, restaurant.id));
+  await env.DB.batch(statements); // one transaction: on any error nothing changes
+  return json({ restaurant: slug, sections: sections.length, dishes: dishCount, public_menu_url: `/api/public/${slug}/menu` });
+}
+
+// ---------- Router ----------
+export async function handleAdmin(request, env, path) {
+  try {
+    await requireAdmin(request, env);          // auth first: unauthenticated callers cannot probe which routes exist
+    if (!env.DB) throw new HttpError(503, "database_unavailable", "Database is not configured");
+    const parts = path.split("/").filter(Boolean).slice(2); // after "api","admin"
+    const method = request.method;
+
+    if (parts[0] === "restaurants") {
+      if (parts.length === 1) {
+        if (method !== "POST") throw new HttpError(405, "method_not_allowed", "Use POST", { headers: { allow: "POST" } });
+        return await createRestaurant(request, env);
+      }
+      const slug = parts[1];
+      if (!SLUG_RE.test(slug)) throw new HttpError(404, "not_found", "Not found");
+      if (parts.length === 3 && parts[2] === "categories") {
+        if (method !== "POST") throw new HttpError(405, "method_not_allowed", "Use POST", { headers: { allow: "POST" } });
+        return await createCategory(request, env, slug);
+      }
+      if (parts.length === 3 && parts[2] === "menu") {
+        if (method !== "PUT") throw new HttpError(405, "method_not_allowed", "Use PUT", { headers: { allow: "PUT" } });
+        return await replaceMenu(request, env, slug);
+      }
+      if (parts.length === 5 && parts[2] === "categories" && parts[4] === "dishes") {
+        if (method !== "POST") throw new HttpError(405, "method_not_allowed", "Use POST", { headers: { allow: "POST" } });
+        if (!CATEGORY_ID_RE.test(parts[3])) throw new HttpError(404, "not_found", "Not found");
+        return await addDishes(request, env, slug, parts[3]);
+      }
+    }
+    throw new HttpError(404, "not_found", "Not found");
+  } catch (err) {
+    if (err instanceof HttpError) {
+      const { headers, ...rest } = err.extra;
+      return json({ error: err.code, message: err.message, ...rest }, err.status, headers || {});
+    }
+    console.error("admin api error", err && err.message);
+    return json({ error: "internal_error", message: "Unexpected error" }, 500);
+  }
+}
