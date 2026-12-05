@@ -195,7 +195,7 @@ async function createRestaurant(request, env) {
   }
   return json({
     restaurant: { id, slug, name, template_key: templateKey, currency, timezone, is_active: true },
-    public_menu_url: `/api/public/${slug}/menu`
+    public_menu_url: `/${slug}`
   }, 201, { location: `/api/admin/restaurants/${slug}` });
 }
 
@@ -295,7 +295,7 @@ async function replaceMenu(request, env, slug) {
   statements.push(snapshotStatement(env.DB, restaurant.id));
   await env.DB.batch(statements); // one transaction: on any error nothing changes
   if (env.MEDIA && oldMedia.results?.length) await Promise.allSettled(oldMedia.results.map((row) => env.MEDIA.delete(row.r2_key)));
-  return json({ restaurant: slug, sections: sections.length, dishes: dishCount, public_menu_url: `/api/public/${slug}/menu` });
+  return json({ restaurant: slug, sections: sections.length, dishes: dishCount, public_menu_url: `/${slug}` });
 }
 
 // ---------- Router ----------
