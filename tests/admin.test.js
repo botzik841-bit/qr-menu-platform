@@ -8,7 +8,7 @@ import { getPlatformProxy } from "wrangler";
 import worker from "../src/index.js";
 import { hashPassword } from "../src/auth.js";
 
-// Integration tests: real D1 (local, in a temp dir) + real migrations 0001 through 0003. Nothing remote is touched.
+// Integration tests: real D1 (local, in a temp dir) + real migrations 0001 through 0004. Nothing remote is touched.
 const TOKEN = "test-admin-token-0123456789-abcdefghijklmnop";
 let proxy, env, dir;
 const mediaStore = new Map();
