@@ -259,6 +259,13 @@ test("owner account: provision, login, tenant-scoped menu editing and logout", a
   const imageResponse = await worker.fetch(new Request("https://example.test" + imageUrl), env);
   assert.equal(imageResponse.status, 200);
   assert.equal(imageResponse.headers.get("content-type"), "image/png");
+  const removeDish = await worker.fetch(new Request("https://example.test/api/owner/ownerplace/menu", {
+    method: "PUT", headers: { cookie, "content-type": "application/json" },
+    body: JSON.stringify({ sections: [{ id: "mains", title: "Основное", group: "kitchen", items: [] }] })
+  }), env);
+  assert.equal(removeDish.status, 200);
+  assert.equal((await worker.fetch(new Request("https://example.test" + imageUrl), env)).status, 404);
+  assert.equal(mediaStore.size, 0, "deleting a dish removes its stored photo");
 
   const denied = await worker.fetch(new Request("https://example.test/api/owner/luna", { headers: { cookie } }), env);
   assert.equal(denied.status, 404, "owner cannot read another tenant");
