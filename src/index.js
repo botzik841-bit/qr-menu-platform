@@ -18,13 +18,13 @@ function notFound() {
   return json({ error: "not_found" }, 404);
 }
 
-async function serveMedia(env, slug, mediaId) {
+async function serveMedia(request, env, slug, mediaId) {
   if (!env.DB || !env.MEDIA || !/^[a-z0-9][a-z0-9-]{0,46}[a-z0-9]$/.test(slug) || !/^[a-f0-9]{24}$/.test(mediaId)) return notFound();
   const row = await env.DB.prepare("SELECT m.r2_key, m.mime_type FROM media m JOIN restaurants r ON r.id = m.restaurant_id WHERE r.slug = ?1 AND r.is_active = 1 AND m.id = ?2 LIMIT 1").bind(slug, mediaId).first();
   if (!row) return notFound();
   const object = await env.MEDIA.get(row.r2_key);
   if (!object) return notFound();
-  return new Response(object.body, { headers: {
+  return new Response(request.method === "HEAD" ? null : object.body, { headers: {
     "content-type": row.mime_type,
     "cache-control": "public, max-age=31536000, immutable",
     "x-content-type-options": "nosniff",
@@ -69,7 +69,7 @@ export default {
     }
 
     const parts = path.split("/").filter(Boolean);
-    if (parts.length === 3 && parts[0] === "media") return serveMedia(env, parts[1], parts[2]);
+    if (parts.length === 3 && parts[0] === "media") return serveMedia(request, env, parts[1], parts[2]);
     if (parts.length === 4 && parts[0] === "api" && parts[1] === "public" && parts[3] === "menu") {
       const slug = parts[2];
 
