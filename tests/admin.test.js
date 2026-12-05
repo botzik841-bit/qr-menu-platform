@@ -15,7 +15,7 @@ before(async () => {
   dir = mkdtempSync(join(tmpdir(), "qr-menu-test-"));
   execFileSync("npx", ["wrangler", "d1", "migrations", "apply", "DB", "--local", "--persist-to", dir], { stdio: "ignore" });
   proxy = await getPlatformProxy({ configPath: "wrangler.jsonc", persist: { path: join(dir, "v3") } });
-  env = { ...proxy.env, ASSETS: { fetch: async (request) => ["/menu.html", "/login.html", "/dashboard.html"].includes(new URL(request.url).pathname) ? new Response("static-page", { status: 200 }) : new Response("x", { status: 404 }) }, ADMIN_TOKEN: TOKEN };
+  env = { ...proxy.env, ASSETS: { fetch: async (request) => new URL(request.url).pathname === "/menu.html" ? new Response("menu-template", { status: 200 }) : ["/login.html", "/dashboard.html"].includes(new URL(request.url).pathname) ? new Response("static-page", { status: 200 }) : new Response("x", { status: 404 }) }, ADMIN_TOKEN: TOKEN };
 });
 after(async () => {
   await proxy?.dispose();
