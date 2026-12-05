@@ -8,7 +8,7 @@ main{max-width:720px;margin:0 auto;padding:42px 22px 72px}
 .topline{display:flex;align-items:center;justify-content:space-between;gap:14px;margin-bottom:28px}
 .brand{font-size:13px;font-weight:750;letter-spacing:.02em}
 .brand span{color:var(--muted);font-weight:500}
-#theme-toggle{border:1px solid var(--line);border-radius:999px;padding:8px 13px;background:var(--surface);color:var(--ink);font:600 12px/1.3 inherit;cursor:pointer}
+#theme-toggle{border:1px solid var(--line);border-radius:999px;padding:8px 13px;background:var(--surface);color:var(--ink);font-family:inherit;font-size:12px;font-weight:600;line-height:1.3;cursor:pointer}
 .eyebrow{font-size:11px;font-weight:750;letter-spacing:.14em;color:var(--muted);text-transform:uppercase;margin:0 0 9px}
 h1{margin:0;font-size:clamp(27px,5vw,34px);line-height:1.15;letter-spacing:-1px;font-weight:770}
 .intro{margin:10px 0 24px;color:var(--muted);font-size:14px;max-width:540px}
@@ -16,12 +16,12 @@ h1{margin:0;font-size:clamp(27px,5vw,34px);line-height:1.15;letter-spacing:-1px;
 .panel-heading{font-size:16px;font-weight:720;letter-spacing:-.25px;margin:0 0 4px}
 .panel-copy{font-size:13px;color:var(--muted);margin:0 0 20px}
 .field{display:grid;gap:7px;margin:14px 0;color:var(--ink);font-size:12px;font-weight:680}
-input{width:100%;padding:12px 13px;border:1px solid var(--line);border-radius:10px;background:var(--surface);color:var(--ink);font:400 14px/1.4 inherit;outline:none;transition:border-color .15s,box-shadow .15s}
+input{width:100%;padding:12px 13px;border:1px solid var(--line);border-radius:10px;background:var(--surface);color:var(--ink);font-family:inherit;font-size:14px;font-weight:400;line-height:1.4;outline:none;transition:border-color .15s,box-shadow .15s}
 input::placeholder{color:var(--muted);opacity:.7}
 input:focus{border-color:var(--accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 16%,transparent)}
 .form-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 14px}
 .actions{display:grid;gap:9px;margin-top:21px}
-button.action{width:100%;padding:12px 15px;border:1px solid transparent;border-radius:10px;background:var(--accent);color:#fff;font:650 13px/1.4 inherit;cursor:pointer;transition:background .15s,transform .15s}
+button.action{width:100%;padding:12px 15px;border:1px solid transparent;border-radius:10px;background:var(--accent);color:#fff;font-family:inherit;font-size:13px;font-weight:650;line-height:1.4;cursor:pointer;transition:background .15s,transform .15s}
 button.action:hover{background:var(--accent-hover)}button.action:active{transform:translateY(1px)}button.action:disabled{opacity:.5;cursor:wait}
 button.action.secondary{background:var(--soft);color:var(--ink);border-color:var(--line)}
 button.action.secondary:hover{border-color:color-mix(in srgb,var(--accent) 35%,var(--line))}
@@ -45,7 +45,7 @@ button:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid var(-
 <label class="field">Временный пароль владельца<input id="password" type="password" required minlength="12" maxlength="200" autocomplete="new-password"></label>
 <div class="field"><label for="currency">Валюта</label><input id="currency" value="₺" maxlength="8"></div>
 <label class="field">Часовой пояс<input id="timezone" value="Europe/Istanbul" required></label>
-<button id="submit">Создать ресторан и владельца</button> <button id="recover" type="button" style="margin-top:10px;background:#57534e">Ресторан уже существует — только назначить владельца</button> <button id="resetPassword" type="button" style="margin-top:10px;background:#1d4ed8">Сбросить пароль существующему владельцу</button><div id="status" role="status"></div>
+</div><div class="actions"><button class="action" id="submit">Создать ресторан и владельца</button><button class="action secondary" id="recover" type="button">Назначить владельца существующему ресторану</button><button class="action tertiary" id="resetPassword" type="button">Сбросить пароль владельца</button></div><div id="status" role="status"></div>
 <div class="result" id="result"><strong>Ресторан создан</strong><p><a id="menuLink" target="_blank" rel="noopener"></a></p><p><a href="/login">Вход владельца</a></p><img id="qr" alt="QR-код меню" width="180" height="180"></div>
 </form></section><p class="warning">Токен администратора предоставляет полный доступ к управлению платформой. Используйте эту страницу только по HTTPS на доверенном устройстве. Токен не сохраняется в браузере и очищается после успешного действия.</p></main>
 <script>const themeKey="qr-menu-admin-theme";function applyTheme(theme){document.documentElement.dataset.theme=theme;const button=document.getElementById("theme-toggle");button.textContent=theme==="dark"?"Светлая тема":"Тёмная тема"}const savedTheme=localStorage.getItem(themeKey);applyTheme(savedTheme||(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light"));document.getElementById("theme-toggle").addEventListener("click",()=>{const next=document.documentElement.dataset.theme==="dark"?"light":"dark";localStorage.setItem(themeKey,next);applyTheme(next)});
