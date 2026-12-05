@@ -15,7 +15,7 @@ before(async () => {
   dir = mkdtempSync(join(tmpdir(), "qr-menu-test-"));
   execFileSync("npx", ["wrangler", "d1", "migrations", "apply", "DB", "--local", "--persist-to", dir], { stdio: "ignore" });
   proxy = await getPlatformProxy({ configPath: "wrangler.jsonc", persist: { path: join(dir, "v3") } });
-  env = { ...proxy.env, ASSETS: { fetch: async (request) => new URL(request.url).pathname === "/menu.html" ? new Response("menu-template", { status: 200 }) : new Response("x", { status: 404 }) }, ADMIN_TOKEN: TOKEN };
+  env = { ...proxy.env, ASSETS: { fetch: async (request) => ["/menu.html", "/login.html", "/dashboard.html"].includes(new URL(request.url).pathname) ? new Response("static-page", { status: 200 }) : new Response("x", { status: 404 }) }, ADMIN_TOKEN: TOKEN };
 });
 after(async () => {
   await proxy?.dispose();
@@ -198,4 +198,42 @@ test("method and path handling in the admin API", async () => {
   assert.equal((await call("DELETE", "/api/admin/restaurants/luna/menu")).status, 405);
   assert.equal((await call("POST", "/api/admin/unknown", {})).status, 404);
   assert.equal((await call("POST", "/api/admin/restaurants/BAD_SLUG/categories", {})).status, 404);
+});
+
+test("owner account: provision, login, tenant-scoped menu editing and logout", async () => {
+  const created = await call("POST", "/api/admin/restaurants", { slug: "ownerplace", name: "Owner Place" });
+  assert.equal(created.status, 201);
+  const provision = await call("POST", "/api/admin/restaurants/ownerplace/owner", {
+    email: "owner@example.com", password: "correct-horse-battery-42"
+  });
+  assert.equal(provision.status, 201);
+
+  const login = await worker.fetch(new Request("https://example.test/api/auth/login", {
+    method: "POST", headers: { "content-type": "application/json" },
+    body: JSON.stringify({ email: "OWNER@example.com", password: "correct-horse-battery-42" })
+  }), env);
+  assert.equal(login.status, 200);
+  const cookie = login.headers.get("set-cookie").split(";")[0];
+  assert.match(cookie, /^qr_session=/);
+
+  const dashboard = await worker.fetch(new Request("https://example.test/dashboard"), env);
+  assert.equal(dashboard.status, 200);
+  const owned = await worker.fetch(new Request("https://example.test/api/owner", { headers: { cookie } }), env);
+  assert.equal(owned.status, 200);
+  assert.equal((await owned.json()).restaurants[0].slug, "ownerplace");
+
+  const save = await worker.fetch(new Request("https://example.test/api/owner/ownerplace/menu", {
+    method: "PUT", headers: { cookie, "content-type": "application/json" },
+    body: JSON.stringify({ sections: [{ id: "mains", title: "Основное", group: "kitchen", items: [["Суп", 250, "300 мл", "Домашний", null]] }] })
+  }), env);
+  assert.equal(save.status, 200);
+  const publicResult = await publicMenu("ownerplace");
+  assert.equal(publicResult.body.sections[0].items[0][0], "Суп");
+
+  const denied = await worker.fetch(new Request("https://example.test/api/owner/luna", { headers: { cookie } }), env);
+  assert.equal(denied.status, 404, "owner cannot read another tenant");
+  const logout = await worker.fetch(new Request("https://example.test/api/auth/logout", { method: "POST", headers: { cookie } }), env);
+  assert.equal(logout.status, 200);
+  const after = await worker.fetch(new Request("https://example.test/api/owner", { headers: { cookie } }), env);
+  assert.equal(after.status, 401);
 });
