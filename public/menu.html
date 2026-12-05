@@ -24,7 +24,8 @@
   <div id="content" aria-live="polite"><p class="error">Загружаем меню…</p></div>
 </main>
 <script>(async()=>{
-  const slug=location.pathname.split("/").filter(Boolean)[0]||"";
+  const pathSlug=location.pathname.split("/").filter(Boolean)[0]||"";
+  const slug=window.__QR_MENU_SLUG__||pathSlug;
   const content=document.getElementById("content");
   const nav=document.getElementById("categories");
   const restaurantHeading=document.getElementById("restaurant");
