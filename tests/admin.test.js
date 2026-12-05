@@ -450,6 +450,70 @@ test("sessions: expired sessions and deactivated users lose access immediately",
 
 
 
+
+test("two independent restaurant owners cannot read, replace, or delete each other's menu media", async () => {
+  const provisionAndLogin = async (slug, name, email, password) => {
+    const created = await call("POST", "/api/admin/onboard", {
+      slug, name, email, password, currency: "₺", timezone: "Europe/Istanbul"
+    });
+    assert.equal(created.status, 201);
+    const login = await worker.fetch(new Request("https://example.test/api/auth/login", {
+      method: "POST", headers: { "content-type": "application/json" },
+      body: JSON.stringify({ email, password })
+    }), env);
+    assert.equal(login.status, 200);
+    return login.headers.get("set-cookie").split(";")[0];
+  };
+  const cookieA = await provisionAndLogin("tenant-media-a", "Tenant Media A", "tenant-a@example.com", "tenant-a-password-42");
+  const cookieB = await provisionAndLogin("tenant-media-b", "Tenant Media B", "tenant-b@example.com", "tenant-b-password-42");
+
+  const saveMenu = async (slug, cookie, dishName) => {
+    const response = await worker.fetch(new Request(`https://example.test/api/owner/${slug}/menu`, {
+      method: "PUT", headers: { cookie, "content-type": "application/json" },
+      body: JSON.stringify({ sections: [{ id: "mains", title: "Основное", items: [[dishName, 300]] }] })
+    }), env);
+    assert.equal(response.status, 200);
+    const menu = await worker.fetch(new Request(`https://example.test/api/owner/${slug}`, { headers: { cookie } }), env);
+    return (await menu.json()).menu.sections[0].items[0][6];
+  };
+  const dishA = await saveMenu("tenant-media-a", cookieA, "Dish A");
+  const dishB = await saveMenu("tenant-media-b", cookieB, "Dish B");
+
+  const upload = async (slug, cookie, dishId, byte) => {
+    const form = new FormData();
+    form.append("dish_id", dishId);
+    form.append("file", new Blob([Uint8Array.from([0x89,0x50,0x4e,0x47,0x0d,0x0a,0x1a,0x0a,byte])], { type: "image/png" }), "dish.png");
+    const response = await worker.fetch(new Request(`https://example.test/api/owner/${slug}/media`, {
+      method: "POST", headers: { cookie }, body: form
+    }), env);
+    assert.equal(response.status, 201);
+    return (await response.json()).image_url;
+  };
+  const imageA = await upload("tenant-media-a", cookieA, dishA, 0x41);
+  const imageB = await upload("tenant-media-b", cookieB, dishB, 0x42);
+  assert.ok(imageA.startsWith("/media/tenant-media-a/"));
+  assert.ok(imageB.startsWith("/media/tenant-media-b/"));
+  assert.notEqual(imageA, imageB);
+
+  const publicA = (await publicMenu("tenant-media-a")).body.sections[0].items[0][5];
+  const publicB = (await publicMenu("tenant-media-b")).body.sections[0].items[0][5];
+  assert.equal(publicA, imageA);
+  assert.equal(publicB, imageB);
+
+  const mediaIdB = imageB.split("/").pop();
+  assert.equal((await worker.fetch(new Request("https://example.test/api/owner/tenant-media-b", { headers: { cookie: cookieA } }), env)).status, 404);
+  assert.equal((await worker.fetch(new Request("https://example.test/api/owner/tenant-media-b/media/" + mediaIdB, { method: "DELETE", headers: { cookie: cookieA } }), env)).status, 404);
+  assert.equal((await worker.fetch(new Request("https://example.test/media/tenant-media-a/" + mediaIdB), env)).status, 404,
+    "media id belonging to tenant B is not served under tenant A's URL");
+  assert.equal((await worker.fetch(new Request("https://example.test/api/owner/tenant-media-b/media", {
+    method: "POST", headers: { cookie: cookieA }, body: new FormData()
+  }), env)).status, 404, "owner A cannot upload through tenant B's route");
+
+  assert.equal((await worker.fetch(new Request("https://example.test" + imageA), env)).status, 200);
+  assert.equal((await worker.fetch(new Request("https://example.test" + imageB), env)).status, 200);
+  assert.equal(mediaStore.size, 2, "failed cross-tenant actions do not change either tenant's stored photo");
+});
+
 test("owner provisioning is atomic and reuses an existing account without changing its password", async () => {
   const first = await call("POST", "/api/admin/restaurants", { slug: "atomic-owner-one", name: "Atomic Owner One" });
   assert.equal(first.status, 201);
