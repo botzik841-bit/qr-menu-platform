@@ -20,8 +20,12 @@ SELECT r.id, 1,
               ) THEN json_array(
                 d.name,
                 CASE WHEN d.price IS NULL OR trim(d.price) = '' THEN NULL
-                     WHEN d.price GLOB '*[^0-9]*' THEN d.price
-                     ELSE CAST(d.price AS INTEGER) END,
+                     WHEN trim(d.price) GLOB '*[^0-9.]*'
+                       OR trim(d.price) GLOB '*.*.*'
+                       OR trim(d.price) NOT GLOB '*[0-9]*' THEN d.price
+                     WHEN CAST(trim(d.price) AS REAL) = CAST(trim(d.price) AS INTEGER)
+                       THEN CAST(d.price AS INTEGER)
+                     ELSE d.price END,
                 d.weight, d.description, d.tag,
                 (SELECT '/media/' || r.slug || '/' || m.id FROM media m
                  WHERE m.restaurant_id = d.restaurant_id AND m.dish_id = d.id
@@ -29,8 +33,12 @@ SELECT r.id, 1,
               ) ELSE json_array(
                 d.name,
                 CASE WHEN d.price IS NULL OR trim(d.price) = '' THEN NULL
-                     WHEN d.price GLOB '*[^0-9]*' THEN d.price
-                     ELSE CAST(d.price AS INTEGER) END,
+                     WHEN trim(d.price) GLOB '*[^0-9.]*'
+                       OR trim(d.price) GLOB '*.*.*'
+                       OR trim(d.price) NOT GLOB '*[0-9]*' THEN d.price
+                     WHEN CAST(trim(d.price) AS REAL) = CAST(trim(d.price) AS INTEGER)
+                       THEN CAST(d.price AS INTEGER)
+                     ELSE d.price END,
                 d.weight, d.description, d.tag
               ) END AS itm
               FROM dishes d
