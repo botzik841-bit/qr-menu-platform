@@ -266,13 +266,24 @@ test("owner account: provision, login, tenant-scoped menu editing and logout", a
   assert.equal(editable.visible, false, "hidden categories remain editable");
   assert.equal(editable.items[0][7], false, "unavailable dishes remain editable");
   assert.deepEqual((await publicMenu("ownerplace")).body.sections, [], "hidden categories are omitted from public menu");
+  const showCategoryHideDish = await worker.fetch(new Request("https://example.test/api/owner/ownerplace/menu", {
+    method: "PUT", headers: { cookie, "content-type": "application/json" },
+    body: JSON.stringify({ sections: [{ id: "mains", title: "Основное", group: "kitchen", visible: true, items: [["Суп дня", 270, "300 мл", "Обновлённый", null, null, dishId, false]] }] })
+  }), env);
+  assert.equal(showCategoryHideDish.status, 200);
+  const hiddenDishPublic = await publicMenu("ownerplace");
+  assert.equal(hiddenDishPublic.body.sections.length, 1, "published category remains visible");
+  assert.deepEqual(hiddenDishPublic.body.sections[0].items, [], "unavailable dish is omitted from public menu");
+
   const restore = await worker.fetch(new Request("https://example.test/api/owner/ownerplace/menu", {
     method: "PUT", headers: { cookie, "content-type": "application/json" },
     body: JSON.stringify({ sections: [{ id: "mains", title: "Основное", group: "kitchen", visible: true, items: [["Суп дня", 270, "300 мл", "Обновлённый", null, null, dishId, true]] }] })
   }), env);
   assert.equal(restore.status, 200);
   const publicResult = await publicMenu("ownerplace");
-  assert.equal(publicResult.body.sections[0].items[0][0], "Суп дня");
+  assert.deepEqual(publicResult.body.sections[0].items[0], ["Суп дня", 270, "300 мл", "Обновлённый", null]);
+  assert.equal(publicResult.body.sections[0].title, "Основное");
+  assert.equal(publicResult.body.sections[0].group, "kitchen");
 
   // If an old/empty snapshot survives despite visible source categories,
   // the public endpoint repairs it from the tenant's current D1 records.
