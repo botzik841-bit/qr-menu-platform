@@ -238,7 +238,7 @@ test("owner account: provision, login, tenant-scoped menu editing and logout", a
   assert.ok(dishId, "owner API returns stable dish ids");
   const update = await worker.fetch(new Request("https://example.test/api/owner/ownerplace/menu", {
     method: "PUT", headers: { cookie, "content-type": "application/json" },
-    body: JSON.stringify({ sections: [{ id: "mains", title: "Основное", group: "kitchen", items: [["Суп дня", 270, "300 мл", "Обновлённый", null, dishId]] }] })
+    body: JSON.stringify({ sections: [{ id: "mains", title: "Основное", group: "kitchen", items: [["Суп дня", 270, "300 мл", "Обновлённый", null, null, dishId]] }] })
   }), env);
   assert.equal(update.status, 200);
   const ownerMenuAfter = await worker.fetch(new Request("https://example.test/api/owner/ownerplace", { headers: { cookie } }), env);
