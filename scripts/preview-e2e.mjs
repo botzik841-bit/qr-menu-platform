@@ -43,6 +43,14 @@ if (login.response.status !== 200 || !cookie?.startsWith("qr_session=")) {
   throw new Error("New owner could not sign in or session cookie was not issued");
 }
 
+const secondLogin = await request("/api/auth/login", {
+  method: "POST",
+  headers: { "content-type": "application/json" },
+  body: JSON.stringify({ email, password })
+});
+const secondCookie = secondLogin.response.headers.get("set-cookie")?.split(";")[0];
+if (!secondCookie?.startsWith("qr_session=")) throw new Error("Second owner session was not issued");
+
 const me = await request("/api/auth/me", { headers: { cookie } });
 if (me.data.user?.email !== email) throw new Error("Authenticated owner identity did not match");
 const owned = await request("/api/owner", { headers: { cookie } });
@@ -85,9 +93,35 @@ for (const path of ["/dashboard", "/platform-admin"]) {
 const qrAsset = await request("/qr-code.js");
 if (!qrAsset.raw.includes("QRMenuCode")) throw new Error("Local QR generator asset is missing");
 
-const logout = await request("/api/auth/logout", { method: "POST", headers: { cookie } });
+const newPassword = password + "-Rotated";
+const passwordChange = await request("/api/auth/password", {
+  method: "POST",
+  headers: { cookie, "content-type": "application/json" },
+  body: JSON.stringify({ current_password: password, new_password: newPassword })
+});
+const rotatedCookie = passwordChange.response.headers.get("set-cookie")?.split(";")[0];
+if (passwordChange.data.ok !== true || !rotatedCookie?.startsWith("qr_session=")) {
+  throw new Error("Owner password change did not rotate the current session");
+}
+const rotatedOwner = await request("/api/owner", { headers: { cookie: rotatedCookie } });
+if (!rotatedOwner.data.restaurants?.some(item => item.slug === slug)) {
+  throw new Error("Current session was not preserved after password change");
+}
+for (const staleCookie of [cookie, secondCookie]) {
+  const stale = await fetch(base + "/api/auth/me", { headers: { cookie: staleCookie, "cache-control": "no-store" } });
+  if (stale.status !== 401) throw new Error("An old owner session remained valid after password change");
+}
+const newPasswordLogin = await request("/api/auth/login", {
+  method: "POST",
+  headers: { "content-type": "application/json" },
+  body: JSON.stringify({ email, password: newPassword })
+});
+const newPasswordCookie = newPasswordLogin.response.headers.get("set-cookie")?.split(";")[0];
+if (!newPasswordCookie?.startsWith("qr_session=")) throw new Error("Owner could not log in with the changed password");
+
+const logout = await request("/api/auth/logout", { method: "POST", headers: { cookie: newPasswordCookie } });
 if (!logout.data.ok) throw new Error("Owner logout failed");
-const afterLogout = await fetch(base + "/api/auth/me", { headers: { cookie, "cache-control": "no-store" } });
+const afterLogout = await fetch(base + "/api/auth/me", { headers: { cookie: newPasswordCookie, "cache-control": "no-store" } });
 if (afterLogout.status !== 401) throw new Error("Owner session remained valid after logout");
 
 console.log(JSON.stringify({
@@ -98,6 +132,9 @@ console.log(JSON.stringify({
   publicMenu: "ok",
   tenantUrl: "ok",
   localQrAsset: "ok",
+  passwordChange: "ok",
+  passwordSessionRotation: "ok",
+  newPasswordLogin: "ok",
   logout: "ok",
   restaurantSlug: slug
 }));
