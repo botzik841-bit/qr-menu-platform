@@ -74,3 +74,11 @@ npx wrangler d1 migrations apply DB --remote
 3. Добавить R2 для фотографий.
 4. Реализовать вход владельцев, серверную проверку сессии и tenant-scoped CRUD.
 5. Добавить минимальную панель редактирования меню.
+
+## Owner dashboard and media
+
+- Bootstrap a restaurant owner through `POST /api/admin/restaurants/{slug}/owner` with JSON `{ "email": "...", "password": "at least 12 characters" }`.
+- This endpoint requires the Worker secret `ADMIN_TOKEN` (at least 32 characters). Never put it in frontend code or Git.
+- Owners sign in at `/login` and edit assigned restaurants at `/dashboard`.
+- Create the Cloudflare R2 bucket `qr-menu-platform-media-dev` before deploying photo upload support. The Worker binding is `MEDIA`.
+- Migration `0003_media_dish.sql` adds the dish association used by photo uploads. Apply it to the development D1 database before enabling the feature in Preview.
