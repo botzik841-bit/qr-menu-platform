@@ -89,7 +89,7 @@ test("active restaurant slug serves the shared public menu page; unknown slug st
   const page = await worker.fetch(new Request("https://example.test/luna"), env);
   assert.equal(page.status, 200);
   const html = await page.text();
-  assert.match(html, /window\\.__QR_MENU_SLUG__="luna"/);
+  assert.ok(html.includes('window.__QR_MENU_SLUG__="luna"'), "public menu page receives its restaurant slug");
   assert.match(html, /menu-template/);
   const missing = await worker.fetch(new Request("https://example.test/not-a-restaurant"), env);
   assert.equal(missing.status, 404);
