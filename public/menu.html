@@ -23,38 +23,102 @@
   <nav id="categories" aria-label="Категории"></nav>
   <div id="content" aria-live="polite"><p class="error">Загружаем меню…</p></div>
 </main>
-<script>
-(async()=>{
+<script>(async()=>{
   const slug=location.pathname.split("/").filter(Boolean)[0]||"";
-  const content=document.getElementById("content"), nav=document.getElementById("categories");
-  const el=(tag,cls,txt)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(txt!==undefined)n.textContent=txt;return n};
+  const content=document.getElementById("content");
+  const nav=document.getElementById("categories");
+  const restaurantHeading=document.getElementById("restaurant");
+  const el=(tag,cls,text)=>{
+    const node=document.createElement(tag);
+    if(cls) node.className=cls;
+    if(text!==undefined) node.textContent=text;
+    return node;
+  };
+
   try{
-    const res=await fetch("/api/public/"+encodeURIComponent(slug)+"/menu",{headers:{accept:"application/json"}});
-    if(!res.ok)throw new Error("not_found");
-    const data=await res.json();
+    if(!slug) throw new Error("Не удалось определить адрес ресторана.");
+    const apiUrl="/api/public/"+encodeURIComponent(slug)+"/menu";
+    let response;
+    let lastError;
+
+    // Retry a temporary network/server failure once; do not retry 4xx responses.
+    for(let attempt=0;attempt<2;attempt++){
+      try{
+        response=await fetch(apiUrl,{
+          method:"GET",
+          cache:"no-store",
+          headers:{accept:"application/json"}
+        });
+        if(response.ok||response.status<500) break;
+        lastError=new Error("Сервер временно недоступен (HTTP "+response.status+").");
+      }catch(error){
+        lastError=error;
+      }
+      if(attempt===0) await new Promise(resolve=>setTimeout(resolve,500));
+    }
+
+    if(!response) throw new Error("Не удалось связаться с сервером меню: "+(lastError?.message||"ошибка сети"));
+    if(!response.ok) throw new Error("Сервер меню ответил HTTP "+response.status+" ("+apiUrl+").");
+
+    let data;
+    try{
+      data=await response.json();
+    }catch{
+      throw new Error("Сервер вернул ответ, который не удалось прочитать как JSON.");
+    }
+    if(!data||!data.restaurant||!Array.isArray(data.sections)){
+      throw new Error("Сервер вернул меню в неожиданном формате.");
+    }
+
     document.title=data.restaurant.name+" — меню";
-    document.getElementById("restaurant").textContent=data.restaurant.name;
-    content.replaceChildren();nav.replaceChildren();
-    if(!data.sections.length){content.append(el("p","error","Меню пока пустое."));return}
-    data.sections.forEach((section,i)=>{
-      const link=el("a","",section.title);link.href="#section-"+i;nav.append(link);
-      const block=el("section");block.id="section-"+i;block.append(el("h2","",section.title));
-      (section.items||[]).forEach(item=>{
-        if(!Array.isArray(item))return;
-        const card=el("article","dish"),info=el("div","dish-info"),name=el("h3","",item[0]||"");
-        if(item[5]){const photo=el("img","dish-photo");photo.src=item[5];photo.alt=item[0]||"Фото блюда";photo.loading="lazy";card.append(photo)}
+    restaurantHeading.textContent=data.restaurant.name;
+    content.replaceChildren();
+    nav.replaceChildren();
+
+    const visibleSections=data.sections.filter(section=>section&&Array.isArray(section.items));
+    if(!visibleSections.length){
+      content.append(el("p","error","Меню пока пустое."));
+      return;
+    }
+
+    visibleSections.forEach((section,i)=>{
+      const link=el("a","",section.title||"Категория");
+      link.href="#section-"+i;
+      nav.append(link);
+
+      const block=el("section");
+      block.id="section-"+i;
+      block.append(el("h2","",section.title||"Категория"));
+
+      section.items.forEach(item=>{
+        if(!Array.isArray(item)) return;
+        const card=el("article","dish");
+        const info=el("div","dish-info");
+        const name=el("h3","",item[0]||"");
+        if(item[5]){
+          const photo=el("img","dish-photo");
+          photo.src=item[5];
+          photo.alt=item[0]||"Фото блюда";
+          photo.loading="lazy";
+          card.append(photo);
+        }
         info.append(name);
-        if(item[3])info.append(el("div","desc",item[3]));
-        if(item[4])info.append(el("div","weight",item[4]));
-        if(item[2])info.append(el("div","weight",item[2]));
+        if(item[3]) info.append(el("div","desc",item[3]));
+        if(item[4]) info.append(el("div","weight",item[4]));
+        if(item[2]) info.append(el("div","weight",item[2]));
         card.append(info);
-        if(item[1]!==null&&item[1]!==undefined&&item[1]!=="")card.append(el("div","price",String(item[1])+" "+(data.restaurant.currency||"")));
+        if(item[1]!==null&&item[1]!==undefined&&item[1]!==""){
+          card.append(el("div","price",String(item[1])+" "+(data.restaurant.currency||"")));
+        }
         block.append(card);
       });
       content.append(block);
     });
-  }catch(e){content.replaceChildren(el("p","error","Это меню недоступно или ресторан не найден."));nav.replaceChildren()}
-})();
-</script>
+  }catch(error){
+    console.error("QR menu page failed to load:",error);
+    content.replaceChildren(el("p","error","Не удалось загрузить меню. "+(error?.message||"Неизвестная ошибка")));
+    nav.replaceChildren();
+  }
+})();</script>
 </body>
 </html>
