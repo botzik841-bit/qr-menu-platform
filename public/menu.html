@@ -13,7 +13,7 @@
     nav a{white-space:nowrap;text-decoration:none;color:#44403c;background:white;border:1px solid #e7e5e4;border-radius:999px;padding:8px 13px;font-size:14px}
     section{padding-top:18px;scroll-margin-top:76px}h2{font-size:20px;margin:8px 0 12px}
     .dish{display:flex;justify-content:space-between;gap:16px;background:white;border:1px solid #e7e5e4;border-radius:14px;padding:15px;margin:9px 0}
-    .dish h3{font-size:16px;margin:0 0 3px}.desc,.weight{font-size:13px;color:#78716c}.price{font-weight:700;white-space:nowrap}
+    .dish h3{font-size:16px;margin:0 0 3px}.desc,.weight{font-size:13px;color:#78716c}.price{font-weight:700;white-space:nowrap}.dish-photo{width:92px;height:92px;object-fit:cover;border-radius:10px;flex:none}.dish-info{min-width:0;flex:1}
     .error{padding:40px 0;text-align:center;color:#78716c}
   </style>
 </head>
@@ -41,9 +41,11 @@
       const block=el("section");block.id="section-"+i;block.append(el("h2","",section.title));
       (section.items||[]).forEach(item=>{
         if(!Array.isArray(item))return;
-        const card=el("article","dish"),info=el("div"),name=el("h3","",item[0]||"");
+        const card=el("article","dish"),info=el("div","dish-info"),name=el("h3","",item[0]||"");
+        if(item[5]){const photo=el("img","dish-photo");photo.src=item[5];photo.alt=item[0]||"Фото блюда";photo.loading="lazy";card.append(photo)}
         info.append(name);
         if(item[3])info.append(el("div","desc",item[3]));
+        if(item[4])info.append(el("div","weight",item[4]));
         if(item[2])info.append(el("div","weight",item[2]));
         card.append(info);
         if(item[1]!==null&&item[1]!==undefined&&item[1]!=="")card.append(el("div","price",String(item[1])+" "+(data.restaurant.currency||"")));
