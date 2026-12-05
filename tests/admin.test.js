@@ -16,7 +16,7 @@ before(async () => {
   dir = mkdtempSync(join(tmpdir(), "qr-menu-test-"));
   execFileSync("npx", ["wrangler", "d1", "migrations", "apply", "DB", "--local", "--persist-to", dir], { stdio: "ignore" });
   proxy = await getPlatformProxy({ configPath: "wrangler.jsonc", persist: { path: join(dir, "v3") } });
-  env = { ...proxy.env, ASSETS: { fetch: async (request) => new URL(request.url).pathname === "/menu.html" ? new Response("menu-template", { status: 200 }) : ["/login.html", "/dashboard.html"].includes(new URL(request.url).pathname) ? new Response("static-page", { status: 200 }) : new Response("x", { status: 404 }) }, ADMIN_TOKEN: TOKEN, MEDIA: {
+  env = { ...proxy.env, ASSETS: { fetch: async (request) => new URL(request.url).pathname === "/menu.html" ? new Response("menu-template", { status: 200 }) : ["/login.html", "/dashboard.html", "/platform-admin.html"].includes(new URL(request.url).pathname) ? new Response("static-page", { status: 200 }) : new Response("x", { status: 404 }) }, ADMIN_TOKEN: TOKEN, MEDIA: {
     put: async (key, value, options) => mediaStore.set(key, { bytes: new Uint8Array(value), mime: options.httpMetadata.contentType }),
     get: async (key) => { const item = mediaStore.get(key); return item ? { body: new Response(item.bytes).body, httpEtag: '"mock"', httpMetadata: { contentType: item.mime } } : null; },
     delete: async (key) => mediaStore.delete(key)
@@ -77,6 +77,12 @@ test("create restaurant: validation, slug uniqueness, reserved slugs", async () 
   // exact duplicate, and case-insensitive duplicate (slug column is COLLATE NOCASE; uppercase is also rejected by validation)
   assert.equal((await call("POST", "/api/admin/restaurants", { slug: "luna", name: "Again" })).status, 409);
   assert.equal((await call("POST", "/api/admin/restaurants", { slug: "cartel", name: "Fake Cartel" })).status, 409);
+});
+
+test("platform admin onboarding page is served", async () => {
+  const page = await worker.fetch(new Request("https://example.test/platform-admin"), env);
+  assert.equal(page.status, 200);
+  assert.equal(await page.text(), "static-page");
 });
 
 test("active restaurant slug serves the shared public menu page; unknown slug stays 404", async () => {
