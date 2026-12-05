@@ -40,6 +40,26 @@ async function serveAsset(env, pathname, request) {
   return env.ASSETS.fetch(new Request(url, request));
 }
 
+// Inject the tenant slug from the Worker route rather than making the page
+// infer it from a potentially rewritten/static asset URL such as /menu.
+async function serveRestaurantMenu(env, request, slug) {
+  const response = await serveAsset(env, "/menu.html", request);
+  if (!response.ok || request.method === "HEAD") return response;
+
+  const html = await response.text();
+  const bootstrap = `<script>window.__QR_MENU_SLUG__=${JSON.stringify(slug)};</script>`;
+  const body = /<\\/head>/i.test(html)
+    ? html.replace(/<\\/head>/i, bootstrap + "</head>")
+    : bootstrap + html;
+
+  const headers = new Headers(response.headers);
+  headers.set("content-type", "text/html; charset=utf-8");
+  headers.set("cache-control", "no-store");
+  headers.delete("content-length");
+  headers.delete("etag");
+  return new Response(body, { status: response.status, headers });
+}
+
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
@@ -167,7 +187,7 @@ export default {
         "SELECT id FROM restaurants WHERE slug = ?1 AND is_active = 1 LIMIT 1"
       ).bind(parts[0]).first();
       if (!restaurant) return notFound();
-      return serveAsset(env, "/menu.html", request);
+      return serveRestaurantMenu(env, request, parts[0]);
     }
 
     return notFound();
