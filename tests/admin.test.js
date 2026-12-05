@@ -79,6 +79,28 @@ test("create restaurant: validation, slug uniqueness, reserved slugs", async () 
   assert.equal((await call("POST", "/api/admin/restaurants", { slug: "cartel", name: "Fake Cartel" })).status, 409);
 });
 
+test("atomic onboarding creates restaurant and owner together", async () => {
+  const response = await call("POST", "/api/admin/onboard", {
+    slug: "onboard-cafe", name: "Onboard Cafe", email: "new-owner@example.com",
+    password: "temporary-pass-123", currency: "₺", timezone: "Europe/Istanbul"
+  });
+  assert.equal(response.status, 201);
+  const data = await response.json();
+  assert.equal(data.restaurant.slug, "onboard-cafe");
+  assert.equal(data.owner.email, "new-owner@example.com");
+  assert.equal(data.owner.account_existing, false);
+  const user = await env.DB.prepare("SELECT id FROM users WHERE email = ?1").bind("new-owner@example.com").first();
+  assert.ok(user);
+  const membership = await env.DB.prepare("SELECT role FROM restaurant_users WHERE restaurant_id = ?1 AND user_id = ?2").bind(data.restaurant.id, user.id).first();
+  assert.equal(membership.role, "owner");
+  const invalid = await call("POST", "/api/admin/onboard", {
+    slug: "invalid-cafe", name: "Invalid", email: "not-an-email", password: "temporary-pass-123"
+  });
+  assert.equal(invalid.status, 422);
+  const partial = await env.DB.prepare("SELECT id FROM restaurants WHERE slug = 'invalid-cafe'").first();
+  assert.equal(partial, null);
+});
+
 test("platform admin onboarding page is served", async () => {
   const page = await worker.fetch(new Request("https://example.test/platform-admin"), env);
   assert.equal(page.status, 200);
