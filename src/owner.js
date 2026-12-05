@@ -59,6 +59,8 @@ function validateMenu(body) {
 }
 async function uploadDishPhoto(request, env, restaurant) {
   if (!env.MEDIA) return json({ error: "media_storage_unavailable" }, 503);
+  const requestSize = Number(request.headers.get("content-length") || 0);
+  if (requestSize > 5 * 1024 * 1024 + 65536) return json({ error: "upload_too_large" }, 413);
   let form;
   try { form = await request.formData(); } catch { return json({ error: "invalid_form_data" }, 400); }
   const file = form.get("file"), dishId = form.get("dish_id");
@@ -110,13 +112,19 @@ export async function handleOwner(request, env, path) {
   if ((parts.length === 1 || (parts.length === 2 && parts[1] === "menu")) && request.method === "PUT") {
     if (restaurant.role !== "owner" && restaurant.role !== "editor") return json({ error: "forbidden" }, 403);
     let body;
-    try { body = await request.json(); } catch { return json({ error: "invalid_json" }, 400); }
+    try {
+      const raw = await request.text();
+      if (new TextEncoder().encode(raw).length > 256 * 1024) return json({ error: "payload_too_large" }, 413);
+      body = JSON.parse(raw);
+    } catch { return json({ error: "invalid_json" }, 400); }
     const sections = validateMenu(body);
     if (!sections) return json({ error: "validation_failed" }, 422);
     const existing = await env.DB.prepare("SELECT id FROM dishes WHERE restaurant_id = ?1").bind(restaurant.id).all();
     const existingIds = new Set((existing.results || []).map((row) => row.id));
     const retainedIds = new Set();
     const statements = [];
+    const removedIds = [...existingIds].filter((id) => !sections.some((section) => section.items.some((item) => item.id === id)));
+    const removedMediaRows = removedIds.length ? await env.DB.prepare("SELECT r2_key FROM media WHERE restaurant_id = ?1 AND dish_id IN (" + removedIds.map(() => "?").join(",") + ")").bind(restaurant.id, ...removedIds).all() : { results: [] };
     sections.forEach((section, i) => {
       statements.push(env.DB.prepare("INSERT INTO categories (id, restaurant_id, title, group_key, sort_order) VALUES (?1, ?2, ?3, ?4, ?5) ON CONFLICT(restaurant_id, id) DO UPDATE SET title = excluded.title, group_key = excluded.group_key, sort_order = excluded.sort_order, is_visible = 1").bind(section.id, restaurant.id, section.title, section.group, i));
       section.items.forEach((item, j) => {
@@ -125,12 +133,16 @@ export async function handleOwner(request, env, path) {
         statements.push(env.DB.prepare("INSERT INTO dishes (id, restaurant_id, category_id, name, price, weight, description, tag, sort_order) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9) ON CONFLICT(restaurant_id, id) DO UPDATE SET category_id = excluded.category_id, name = excluded.name, price = excluded.price, weight = excluded.weight, description = excluded.description, tag = excluded.tag, sort_order = excluded.sort_order, is_available = 1").bind(id, restaurant.id, section.id, item.name, item.price, item.weight, item.description, item.tag, j));
       });
     });
-    for (const id of existingIds) if (!retainedIds.has(id)) statements.push(env.DB.prepare("DELETE FROM dishes WHERE restaurant_id = ?1 AND id = ?2").bind(restaurant.id, id));
+    for (const id of existingIds) if (!retainedIds.has(id)) {
+      statements.push(env.DB.prepare("DELETE FROM media WHERE restaurant_id = ?1 AND dish_id = ?2").bind(restaurant.id, id));
+      statements.push(env.DB.prepare("DELETE FROM dishes WHERE restaurant_id = ?1 AND id = ?2").bind(restaurant.id, id));
+    }
     const existingCategories = await env.DB.prepare("SELECT id FROM categories WHERE restaurant_id = ?1").bind(restaurant.id).all();
     const retainedCategories = new Set(sections.map((section) => section.id));
     for (const row of existingCategories.results || []) if (!retainedCategories.has(row.id)) statements.push(env.DB.prepare("DELETE FROM categories WHERE restaurant_id = ?1 AND id = ?2").bind(restaurant.id, row.id));
     statements.push(snapshotStatement(env.DB, restaurant.id));
     await env.DB.batch(statements);
+    if (env.MEDIA && removedMediaRows.results?.length) await Promise.allSettled(removedMediaRows.results.map((row) => env.MEDIA.delete(row.r2_key)));
     return json({ ok: true, sections: sections.length, public_url: "/" + slug });
   }
   return json({ error: "not_found" }, 404);
