@@ -14,5 +14,11 @@
   "assets": {
     "directory": "./public",
     "binding": "ASSETS"
-  }
+  },
+  "r2_buckets": [
+    {
+      "binding": "MEDIA",
+      "bucket_name": "qr-menu-platform-media-dev"
+    }
+  ]
 }
