@@ -6,11 +6,11 @@ function json(data, status = 200) {
 }
 function slugValid(slug) { return /^[a-z0-9][a-z0-9-]{0,46}[a-z0-9]$/.test(slug); }
 function cleanText(value, max, required = false) {
-  if (value == null || value === "") return required ? null : null;
+  if (value == null || value === "") return required ? undefined : null;
   if (typeof value !== "string") return undefined;
   const v = value.trim();
   if (v.length > max || /[\u0000-\u0008\u000b-\u001f\u007f]/.test(v) || (required && !v)) return undefined;
-  return v || null;
+  return v || (required ? undefined : null);
 }
 async function ownedRestaurant(env, userId, slug) {
   return env.DB.prepare(`
