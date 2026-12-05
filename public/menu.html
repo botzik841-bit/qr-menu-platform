@@ -133,7 +133,7 @@
 
       const block=el("section");
       block.id="section-"+i;
-      block.append(el("h2","",section.title||"Категория"));
+      const heading=el("div","section-heading");heading.append(el("h2","",section.title||"Категория"));const count=section.items.filter(item=>Array.isArray(item)).length;heading.append(el("span","item-count",count+" "+(count===1?"блюдо":count>=2&&count<=4?"блюда":"блюд")));block.append(heading);
 
       section.items.forEach(item=>{
         if(!Array.isArray(item)) return;
