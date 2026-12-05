@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#111827">
+  <title>Меню</title>
+  <style>
+    *{box-sizing:border-box}body{margin:0;background:#f5f5f4;color:#1c1917;font:16px/1.5 system-ui,-apple-system,Segoe UI,sans-serif}
+    main{max-width:760px;margin:auto;padding:28px 18px 60px}.head{padding:24px 0 20px;border-bottom:1px solid #e7e5e4}
+    h1{font-size:30px;line-height:1.15;margin:0 0 8px;font-weight:750;letter-spacing:-.6px}.muted{color:#78716c}
+    nav{display:flex;gap:8px;overflow:auto;padding:16px 0;position:sticky;top:0;background:#f5f5f4}
+    nav a{white-space:nowrap;text-decoration:none;color:#44403c;background:white;border:1px solid #e7e5e4;border-radius:999px;padding:8px 13px;font-size:14px}
+    section{padding-top:18px;scroll-margin-top:76px}h2{font-size:20px;margin:8px 0 12px}
+    .dish{display:flex;justify-content:space-between;gap:16px;background:white;border:1px solid #e7e5e4;border-radius:14px;padding:15px;margin:9px 0}
+    .dish h3{font-size:16px;margin:0 0 3px}.desc,.weight{font-size:13px;color:#78716c}.price{font-weight:700;white-space:nowrap}
+    .error{padding:40px 0;text-align:center;color:#78716c}
+  </style>
+</head>
+<body>
+<main>
+  <header class="head"><h1 id="restaurant">Меню</h1><div class="muted">Электронное меню</div></header>
+  <nav id="categories" aria-label="Категории"></nav>
+  <div id="content" aria-live="polite"><p class="error">Загружаем меню…</p></div>
+</main>
+<script>
+(async()=>{
+  const slug=location.pathname.split("/").filter(Boolean)[0]||"";
+  const content=document.getElementById("content"), nav=document.getElementById("categories");
+  const el=(tag,cls,txt)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(txt!==undefined)n.textContent=txt;return n};
+  try{
+    const res=await fetch("/api/public/"+encodeURIComponent(slug)+"/menu",{headers:{accept:"application/json"}});
+    if(!res.ok)throw new Error("not_found");
+    const data=await res.json();
+    document.title=data.restaurant.name+" — меню";
+    document.getElementById("restaurant").textContent=data.restaurant.name;
+    content.replaceChildren();nav.replaceChildren();
+    if(!data.sections.length){content.append(el("p","error","Меню пока пустое."));return}
+    data.sections.forEach((section,i)=>{
+      const link=el("a","",section.title);link.href="#section-"+i;nav.append(link);
+      const block=el("section");block.id="section-"+i;block.append(el("h2","",section.title));
+      (section.items||[]).forEach(item=>{
+        if(!Array.isArray(item))return;
+        const card=el("article","dish"),info=el("div"),name=el("h3","",item[0]||"");
+        info.append(name);
+        if(item[3])info.append(el("div","desc",item[3]));
+        if(item[2])info.append(el("div","weight",item[2]));
+        card.append(info);
+        if(item[1]!==null&&item[1]!==undefined&&item[1]!=="")card.append(el("div","price",String(item[1])+" "+(data.restaurant.currency||"")));
+        block.append(card);
+      });
+      content.append(block);
+    });
+  }catch(e){content.replaceChildren(el("p","error","Это меню недоступно или ресторан не найден."));nav.replaceChildren()}
+})();
+</script>
+</body>
+</html>
