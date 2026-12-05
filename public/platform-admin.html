@@ -8,6 +8,7 @@
 <label class="field">Почта владельца<input id="email" type="email" required autocomplete="off"></label>
 <label class="field">Временный пароль владельца<input id="password" type="password" required minlength="12" maxlength="200" autocomplete="new-password"></label>
 <div class="field"><label for="currency">Валюта</label><input id="currency" value="₺" maxlength="8"></div>
+<label class="field">Часовой пояс<input id="timezone" value="Europe/Istanbul" required></label>
 <button id="submit">Создать ресторан и владельца</button><div id="status" role="status"></div>
 <div class="result" id="result"><strong>Ресторан создан</strong><p><a id="menuLink" target="_blank" rel="noopener"></a></p><p><a href="/login">Вход владельца</a></p><img id="qr" alt="QR-код меню" width="180" height="180"></div>
 </form></section><p class="warning">ADMIN_TOKEN имеет полный доступ к управлению платформой. Используйте эту страницу только по HTTPS на доверенном устройстве. Токен не сохраняется в браузере.</p></main>
