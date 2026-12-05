@@ -35,7 +35,7 @@ jobs:
             npx wrangler r2 bucket create qr-menu-platform-media-dev
           fi
       - name: Apply pending dev database migrations
-        run: npx wrangler d1 migrations apply DB --remote --config wrangler.preview.jsonc --yes
+        run: npx wrangler d1 migrations apply DB --remote --config wrangler.preview.jsonc --force
       - name: Set Preview admin secret
         run: printf '%s' "$PREVIEW_ADMIN_TOKEN" | npx wrangler secret put ADMIN_TOKEN --config wrangler.preview.jsonc
       - name: Deploy isolated Preview Worker
