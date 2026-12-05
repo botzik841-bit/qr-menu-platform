@@ -76,7 +76,7 @@ async function checkLoginRateLimit(env, email, request) {
       END,
       blocked_until = CASE
         WHEN window_started_at <= datetime('now', '-${LOGIN_WINDOW_MINUTES} minutes') THEN NULL
-        WHEN attempts + 1 >= ${limit} THEN datetime('now', '+${LOGIN_WINDOW_MINUTES} minutes')
+        WHEN attempts >= ${limit} THEN datetime('now', '+${LOGIN_WINDOW_MINUTES} minutes')
         ELSE blocked_until
       END
   `).bind(key);
