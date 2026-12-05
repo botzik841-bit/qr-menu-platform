@@ -1,84 +1,53 @@
 # QR Menu Platform
 
-Мультиарендная платформа QR-меню на Cloudflare Workers. Один Worker обслуживает разные рестораны по постоянным slug-адресам; дизайн меню выбирается через template, данные хранятся отдельно.
+Мультиарендная QR-menu платформа на Cloudflare Workers, D1 и R2.
 
-## Текущее состояние
+## Текущее состояние ветки `feature/platform-v2`
 
-- Рабочий интерфейс CARTEL сохранён в `public/index.html`.
-- Публичные файлы деплоя находятся только в `public/`; исходные файлы в корне репозитория не входят в Static Assets.
-- Worker находится в `src/index.js`.
-- `/cartel` и `/` открывают меню CARTEL.
-- Меню загружается через `GET /api/public/:slug/menu`.
-- Пока D1 не подключена, API использует публичный JSON CARTEL как временный fallback.
-- Если D1 подключена, API читает опубликованный снимок из `menu_snapshots`.
-- Неизвестные slug возвращают настоящий HTTP 404.
-- Схема БД: `migrations/0001_init.sql`.
-- Начальные данные CARTEL: `migrations/0002_seed_cartel.sql`.
+- `/` и `/cartel` сохраняют существующее меню CARTEL.
+- Активные рестораны открываются по адресу `/{slug}` через общую мобильную страницу `public/menu.html`.
+- Публичный API: `GET /api/public/{slug}/menu`.
+- Вход владельца: `/login`; панель управления: `/dashboard`.
+- Пароли хранятся как PBKDF2-SHA-256 hashes; сессии — как SHA-256 hashes случайных токенов в D1.
+- Владелец видит и редактирует только рестораны, назначенные ему через `restaurant_users`.
+- При редактировании сохраняются ID блюд; фото блюд хранятся в R2 и входят в публичный снимок меню.
+- CI запускает интеграционные тесты с локальной D1 и миграциями; production `main` не меняется.
 
-## Структура
+## Cloudflare bindings
 
-```
-src/index.js                  Worker routes and public API
-public/index.html             CARTEL menu template
-public/menus/cartel.json      Temporary public menu data
-public/demo/index.html        Demo placeholder
-migrations/0001_init.sql      D1 schema
-migrations/0002_seed_cartel.sql  Initial CARTEL data and snapshot
-menus/cartel.json             Original/private import source
-index.html                    Original source copy
-wrangler.jsonc                Worker and Static Assets configuration
-```
+- D1 binding `DB`: база `qr-menu-platform-dev`.
+- R2 binding `MEDIA`: bucket `qr-menu-platform-media-dev`.
+- Bucket R2 необходимо создать в Cloudflare перед использованием загрузки фотографий.
+- Миграция `0003_media_dish.sql` добавляет связь фотографии с блюдом. Её ещё нужно применить к удалённой dev D1 перед публикацией этой версии в Preview.
+- Секрет `ADMIN_TOKEN` должен быть задан в Worker отдельно, минимум 32 символа. Никогда не хранить его в репозитории или frontend.
 
-## Локальная разработка
+## API для платформенного администратора
 
-Требуется Node.js LTS.
+Все маршруты `/api/admin/*` требуют `Authorization: Bearer <ADMIN_TOKEN>`.
 
-```bash
-npm install
-npx wrangler dev
-```
+- `POST /api/admin/restaurants` — создать ресторан (`slug`, `name`, необязательно `currency`, `timezone`).
+- `POST /api/admin/restaurants/{slug}/owner` — назначить владельца (`email`, `password`, минимум 12 символов).
+- `POST /api/admin/restaurants/{slug}/categories` — добавить категорию.
+- `POST /api/admin/restaurants/{slug}/categories/{categoryId}/dishes` — добавить блюда.
+- `PUT /api/admin/restaurants/{slug}/menu` — заменить меню ресторана целиком.
 
-Локальные проверки:
-- `http://localhost:8787/api/health`
-- `http://localhost:8787/cartel`
-- `http://localhost:8787/api/public/cartel/menu`
-- `http://localhost:8787/not-a-restaurant` — должен вернуть 404.
+## API владельца
 
-## D1 database
+Требует активную сессию из HttpOnly cookie.
 
-D1 пока не привязана к Worker. После создания базы в Cloudflare:
+- `GET /api/owner` — список назначенных ресторанов.
+- `GET /api/owner/{slug}` — получить меню и ID блюд для редактора.
+- `PUT /api/owner/{slug}/menu` — сохранить категории и блюда.
+- `POST /api/owner/{slug}/media` — загрузить фото блюда (`file`, `dish_id`, необязательно `alt_text`; JPEG/PNG/WebP, до 5 MB).
+- `POST /api/auth/login` и `POST /api/auth/logout` — вход и выход.
 
-1. Добавить в `wrangler.jsonc` binding с именем `DB`, именем базы и её database_id.
-2. Применить миграции:
+## Публикация
 
-```bash
-npx wrangler d1 migrations apply DB --remote
-```
+- `main` — production; не изменять и не деплоить без отдельного явного подтверждения.
+- `feature/platform-v2` — текущая рабочая ветка.
+- Перед Preview необходимо создать R2 bucket, задать `ADMIN_TOKEN` и применить pending D1 migrations к dev-базе.
+- Не применять альтернативную схему БД из независимого аудита: проект использует `migrations/0001_init.sql`, `0002_seed_cartel.sql` и `0003_media_dish.sql`.
 
-3. Проверить `GET /api/public/cartel/menu`. При наличии binding Worker будет читать активный ресторан из D1 и отдавать `menu_snapshots.menu_json`.
+## CI
 
-Не добавляйте секреты, API-токены или пароли в репозиторий.
-
-## Ветки и публикация
-
-- `main` — production. Не изменять и не деплоить без отдельного подтверждения владельца проекта.
-- `dev` — Cloudflare Preview branch.
-- `feature/platform-v2` — рабочая ветка разработки.
-
-Проверяйте изменения в Preview. Переход в production выполняется отдельно и только после явного согласия.
-
-## Следующие этапы
-
-1. Подключить D1 и проверить миграции в Preview.
-2. Перевести публичный API полностью на D1 и убрать временный публичный JSON fallback.
-3. Добавить R2 для фотографий.
-4. Реализовать вход владельцев, серверную проверку сессии и tenant-scoped CRUD.
-5. Добавить минимальную панель редактирования меню.
-
-## Owner dashboard and media
-
-- Bootstrap a restaurant owner through `POST /api/admin/restaurants/{slug}/owner` with JSON `{ "email": "...", "password": "at least 12 characters" }`.
-- This endpoint requires the Worker secret `ADMIN_TOKEN` (at least 32 characters). Never put it in frontend code or Git.
-- Owners sign in at `/login` and edit assigned restaurants at `/dashboard`.
-- Create the Cloudflare R2 bucket `qr-menu-platform-media-dev` before deploying photo upload support. The Worker binding is `MEDIA`.
-- Migration `0003_media_dish.sql` adds the dish association used by photo uploads. Apply it to the development D1 database before enabling the feature in Preview.
+GitHub Actions выполняет `npm install` и `npm test` на Node.js 22. Локальная установка Node.js для пользователя не требуется.
