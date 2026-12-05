@@ -448,6 +448,47 @@ test("sessions: expired sessions and deactivated users lose access immediately",
 });
 
 
+
+test("admin password reset is owner-scoped and revokes every existing session", async () => {
+  const created = await call("POST", "/api/admin/restaurants", { slug: "password-reset-place", name: "Password Reset Place" });
+  assert.equal(created.status, 201);
+  const other = await call("POST", "/api/admin/restaurants", { slug: "password-reset-other", name: "Password Reset Other" });
+  assert.equal(other.status, 201);
+  const provision = await call("POST", "/api/admin/restaurants/password-reset-place/owner", {
+    email: "password-reset@example.com", password: "old-password-strong-42"
+  });
+  assert.equal(provision.status, 201);
+
+  const login = (password) => worker.fetch(new Request("https://example.test/api/auth/login", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ email: "password-reset@example.com", password })
+  }), env);
+  const before = await login("old-password-strong-42");
+  assert.equal(before.status, 200);
+  const cookie = before.headers.get("set-cookie").split(";")[0];
+
+  const unauthenticated = await call("POST", "/api/admin/restaurants/password-reset-place/owner/password", {
+    email: "password-reset@example.com", password: "new-password-strong-42"
+  }, { token: null });
+  assert.equal(unauthenticated.status, 401, "password reset requires platform admin authorization");
+
+  const wrongTenant = await call("POST", "/api/admin/restaurants/password-reset-other/owner/password", {
+    email: "password-reset@example.com", password: "new-password-strong-42"
+  });
+  assert.equal(wrongTenant.status, 403, "reset requires owner membership in the addressed restaurant");
+
+  const reset = await call("POST", "/api/admin/restaurants/password-reset-place/owner/password", {
+    email: "password-reset@example.com", password: "new-password-strong-42"
+  });
+  assert.equal(reset.status, 200);
+  assert.equal((await reset.json()).sessions_revoked, true);
+  assert.equal((await worker.fetch(new Request("https://example.test/api/auth/me", { headers: { cookie } }), env)).status, 401,
+    "all sessions are revoked after a password reset");
+  assert.equal((await login("old-password-strong-42")).status, 401, "the old password no longer works");
+  assert.equal((await login("new-password-strong-42")).status, 200, "the new password works");
+});
+
 test("login rate limit blocks repeated failures by IP and email, then allows a fresh IP", async () => {
   const created = await call("POST", "/api/admin/restaurants", { slug: "ratelimit-place", name: "Rate Limit Place" });
   assert.equal(created.status, 201);
