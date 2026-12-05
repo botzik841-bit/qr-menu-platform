@@ -6,6 +6,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { getPlatformProxy } from "wrangler";
 import worker from "../src/index.js";
+import { hashPassword } from "../src/auth.js";
 
 // Integration tests: real D1 (local, in a temp dir) + real migrations 0001 through 0003. Nothing remote is touched.
 const TOKEN = "test-admin-token-0123456789-abcdefghijklmnop";
@@ -365,4 +366,46 @@ test("owner account: provision, login, tenant-scoped menu editing and logout", a
   assert.equal(logout.status, 200);
   const after = await worker.fetch(new Request("https://example.test/api/owner", { headers: { cookie } }), env);
   assert.equal(after.status, 401);
+});
+
+
+test("editor role can manage its restaurant but cannot access another tenant", async () => {
+  const created = await call("POST", "/api/admin/restaurants", { slug: "editorplace", name: "Editor Place" });
+  assert.equal(created.status, 201);
+  const restaurant = (await created.json()).restaurant;
+  const password = "editor-test-password-42";
+  const credentials = await hashPassword(password);
+  await env.DB.prepare(
+    "INSERT INTO users (id, email, password_hash, password_salt, password_iterations) VALUES (?1, ?2, ?3, ?4, ?5)"
+  ).bind("editor-user-1", "editor@example.com", credentials.password_hash, credentials.password_salt, credentials.password_iterations).run();
+  await env.DB.prepare(
+    "INSERT INTO restaurant_users (restaurant_id, user_id, role) VALUES (?1, ?2, 'editor')"
+  ).bind(restaurant.id, "editor-user-1").run();
+
+  const login = await worker.fetch(new Request("https://example.test/api/auth/login", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ email: "editor@example.com", password })
+  }), env);
+  assert.equal(login.status, 200);
+  const cookie = login.headers.get("set-cookie").split(";")[0];
+
+  const ownMenu = await worker.fetch(new Request("https://example.test/api/owner/editorplace", { headers: { cookie } }), env);
+  assert.equal(ownMenu.status, 200, "editor can read the assigned restaurant");
+  const save = await worker.fetch(new Request("https://example.test/api/owner/editorplace/menu", {
+    method: "PUT",
+    headers: { cookie, "content-type": "application/json" },
+    body: JSON.stringify({ sections: [{ id: "mains", title: "Основное", items: [["Суп", 250]] }] })
+  }), env);
+  assert.equal(save.status, 200, "editor can update the assigned restaurant menu");
+  assert.equal((await publicMenu("editorplace")).body.sections[0].items[0][0], "Суп");
+
+  const otherTenant = await worker.fetch(new Request("https://example.test/api/owner/luna", { headers: { cookie } }), env);
+  assert.equal(otherTenant.status, 404, "editor cannot read a restaurant without membership");
+  const otherTenantWrite = await worker.fetch(new Request("https://example.test/api/owner/luna/menu", {
+    method: "PUT",
+    headers: { cookie, "content-type": "application/json" },
+    body: JSON.stringify({ sections: [{ id: "intrusion", title: "Nope", items: [] }] })
+  }), env);
+  assert.equal(otherTenantWrite.status, 404, "editor cannot write to another tenant");
 });
