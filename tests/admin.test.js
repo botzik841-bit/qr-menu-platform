@@ -307,6 +307,22 @@ test("owner account: provision, login, tenant-scoped menu editing and logout", a
   assert.equal(imageResponse.status, 200);
   assert.equal(imageResponse.headers.get("content-type"), "image/png");
   const mediaId = imageUrl.split("/").pop();
+  const headImage = await worker.fetch(new Request("https://example.test" + imageUrl, { method: "HEAD" }), env);
+  assert.equal(headImage.status, 200, "public image supports HEAD requests");
+  assert.equal(headImage.headers.get("content-type"), "image/png");
+  assert.equal((await worker.fetch(new Request("https://example.test/api/owner/ownerplace/media/" + mediaId, { method: "DELETE" } ), env)).status, 401, "media deletion requires an authenticated owner");
+  assert.equal((await worker.fetch(new Request("https://example.test/media/luna/" + mediaId), env)).status, 404, "media cannot be fetched through another tenant slug");
+  assert.equal((await worker.fetch(new Request("https://example.test/api/owner/luna/media/" + mediaId, { method: "DELETE", headers: { cookie } }), env)).status, 404, "owner cannot delete media through another tenant route");
+
+  const invalidImageForm = new FormData();
+  invalidImageForm.append("dish_id", dishId);
+  invalidImageForm.append("file", new Blob(["not an image"], { type: "image/png" }), "fake.png");
+  const invalidImage = await worker.fetch(new Request("https://example.test/api/owner/ownerplace/media", {
+    method: "POST", headers: { cookie }, body: invalidImageForm
+  }), env);
+  assert.equal(invalidImage.status, 415, "upload validates actual image bytes, not just the filename or MIME header");
+  assert.equal(mediaStore.size, 1, "rejected upload leaves the existing photo intact");
+
   const removePhoto = await worker.fetch(new Request("https://example.test/api/owner/ownerplace/media/" + mediaId, { method: "DELETE", headers: { cookie } }), env);
   assert.equal(removePhoto.status, 200);
   assert.equal(mediaStore.size, 0, "owner can remove a dish photo");
