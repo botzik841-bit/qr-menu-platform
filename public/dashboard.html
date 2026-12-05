@@ -1,28 +1,28 @@
 <!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Управление меню</title><style>
-:root{color-scheme:light;--ink:#172033;--muted:#667085;--line:#e5eaf1;--surface:#fff;--page:#f4f7fb;--accent:#2457d6;--accent-dark:#1945b2;--danger:#c0393b;--soft:#eef3ff}
+:root{color-scheme:light;--ink:#20242c;--muted:#737b88;--line:#e7e9ed;--surface:#fff;--page:#f7f8fa;--accent:#315bd6;--accent-dark:#2448b5;--danger:#c0393b;--soft:#eef2ff;--surface-soft:#f2f4f7;--surface-tint:#eef2ff;--shadow:0 3px 12px rgba(16,24,40,.035)}:root[data-theme="dark"]{color-scheme:dark;--ink:#edf0f4;--muted:#a1a8b3;--line:#343a45;--surface:#20252d;--page:#15191f;--accent:#8aa7ff;--accent-dark:#a9bdff;--danger:#ff8b8b;--soft:#293247;--surface-soft:#2a303a;--surface-tint:#293247;--shadow:0 3px 14px rgba(0,0,0,.18)}
 *{box-sizing:border-box}
 body{margin:0;background:var(--page);color:var(--ink);font:15px/1.5 Inter,system-ui,-apple-system,"Segoe UI",sans-serif}
-header{position:sticky;top:0;z-index:5;background:rgba(255,255,255,.96);backdrop-filter:blur(12px);border-bottom:1px solid var(--line);padding:13px max(20px,calc((100vw - 1040px)/2));display:flex;justify-content:space-between;align-items:center;gap:16px}
+header{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--surface) 94%,transparent);backdrop-filter:blur(12px);border-bottom:1px solid var(--line);padding:13px max(20px,calc((100vw - 1040px)/2));display:flex;justify-content:space-between;align-items:center;gap:16px}
 header strong{font-size:16px;letter-spacing:-.2px}
 main{max-width:1040px;margin:30px auto;padding:0 20px 110px}
 h1{font-size:27px;letter-spacing:-.8px;margin:0 0 18px}
 h2{font-size:19px;letter-spacing:-.35px;margin:0 0 14px}
-.panel{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:20px;margin:14px 0;box-shadow:0 3px 12px rgba(16,24,40,.035)}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:20px;margin:14px 0;box-shadow:var(--shadow)}
 button{border:1px solid transparent;border-radius:10px;background:var(--accent);color:white;padding:10px 15px;font:600 14px/1.3 inherit;cursor:pointer;transition:background .15s,transform .15s}
 button:hover{background:var(--accent-dark)}button:active{transform:translateY(1px)}button:disabled{opacity:.38;cursor:not-allowed}
-button.secondary{background:#f1f4f9;color:#344054;border-color:#e3e8ef}button.secondary:hover{background:#e7edf6}
-button.danger{background:#fff1f1;color:var(--danger);border-color:#f5d1d1}button.danger:hover{background:#ffe4e4}
+button.secondary{background:var(--surface-soft);color:var(--ink);border-color:var(--line)}button.secondary:hover{background:var(--soft)}
+button.danger{background:color-mix(in srgb,var(--danger) 10%,var(--surface));color:var(--danger);border-color:color-mix(in srgb,var(--danger) 30%,var(--line))}button.danger:hover{background:color-mix(in srgb,var(--danger) 16%,var(--surface))}
 .toolbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
-.field{display:flex;flex-direction:column;gap:6px;margin:10px 0;color:#475467;font-size:13px;font-weight:600;min-width:0}
-input,select{width:100%;min-width:0;padding:11px 12px;border:1px solid #d8e0eb;border-radius:10px;background:#fff;color:var(--ink);font:400 15px/1.4 inherit;outline:none}
+.field{display:flex;flex-direction:column;gap:6px;margin:10px 0;color:var(--muted);font-size:13px;font-weight:600;min-width:0}
+input,select{width:100%;min-width:0;padding:11px 12px;border:1px solid #d8e0eb;border-radius:10px;background:var(--surface);color:var(--ink);font:400 15px/1.4 inherit;outline:none}
 input:focus,select:focus{border-color:#7395ed;box-shadow:0 0 0 3px rgba(36,87,214,.12)}
 .grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
-.dish{border:1px solid #e8edf4;border-radius:13px;padding:15px;margin:12px 0;background:#fbfcfe}
+.dish{border:1px solid var(--line);border-radius:13px;padding:15px;margin:12px 0;background:var(--surface-soft)}
 .dishhead{display:flex;justify-content:space-between;align-items:flex-end;gap:12px}
 .dishhead .field{flex:1;margin:0}
 .dishhead button{flex:none}
 .dish>.grid{margin-top:10px}
-.dish>.field{display:flex;flex-direction:row;align-items:center;justify-content:flex-start;gap:10px;width:max-content;max-width:100%;padding:8px 11px;margin:12px 0;background:#f0f5ff;border:1px solid #dce7ff;border-radius:9px;color:#23458c}
+.dish>.field{display:flex;flex-direction:row;align-items:center;justify-content:flex-start;gap:10px;width:max-content;max-width:100%;padding:8px 11px;margin:12px 0;background:var(--surface-tint);border:1px solid var(--line);border-radius:9px;color:var(--ink)}
 .field input[type=checkbox]{appearance:auto;width:18px;height:18px;flex:none;margin:0;accent-color:var(--accent)}
 .dishhead+.field{margin-top:15px}
 .dish-photo{width:104px;height:104px;object-fit:cover;border-radius:12px;margin:8px 0;border:1px solid var(--line)}
@@ -34,13 +34,15 @@ input:focus,select:focus{border-color:#7395ed;box-shadow:0 0 0 3px rgba(36,87,21
 .muted{color:var(--muted)}
 #restaurants{display:flex;flex-wrap:wrap;gap:8px}
 #restaurants button{margin:0!important}
-#status{position:fixed;z-index:10;left:50%;bottom:18px;transform:translateX(-50%);width:min(620px,calc(100% - 32px));padding:12px 16px;border:1px solid #d8e2f0;border-radius:12px;background:#fff;color:#2457d6;box-shadow:0 8px 28px rgba(16,24,40,.13);font-weight:600}
+#status{position:fixed;z-index:10;left:50%;bottom:18px;transform:translateX(-50%);width:min(620px,calc(100% - 32px));padding:12px 16px;border:1px solid #d8e2f0;border-radius:12px;background:var(--surface);color:var(--accent);box-shadow:var(--shadow);font-weight:600}
 #editor>button{margin:8px 8px 0 0}
 #editor>button:last-child{position:sticky;bottom:14px;z-index:4;min-width:190px;padding:14px 22px;box-shadow:0 8px 24px rgba(36,87,214,.28)}
 @media(max-width:640px){header{padding:12px 16px;gap:10px}header strong{font-size:14px;line-height:1.25}header button{flex:none;min-height:40px;padding:9px 12px}main{margin:20px auto;padding:0 13px calc(120px + env(safe-area-inset-bottom))}h1{font-size:23px}.panel{padding:15px;border-radius:13px}.grid{grid-template-columns:1fr;gap:4px}.dish{padding:12px}.dishhead{align-items:stretch;flex-direction:column}.dishhead button{align-self:flex-start}.qr{align-items:flex-start;gap:12px}.qr img{width:116px;height:116px}.qr a{font-size:14px}.photo-tools{align-items:stretch}.photo-tools input{max-width:100%;min-height:42px}.photo-tools button{min-height:42px}#restaurants button{min-height:42px}#editor>button:last-child{width:100%;bottom:calc(10px + env(safe-area-inset-bottom));min-height:48px}#status{bottom:calc(10px + env(safe-area-inset-bottom));font-size:13px;padding:10px 12px}}
 @media print{body *{visibility:hidden}.qr,.qr *{visibility:visible}.qr{position:absolute;left:20px;top:20px}}
-</style></head><body><header><strong>QR Menu · Панель ресторана</strong><button class="secondary" id="logout">Выйти</button></header><main><h1>Ваши рестораны</h1><div id="restaurants" class="panel">Загрузка…</div><div id="editor"></div><div id="status" role="status"></div></main><script>
+:root[data-theme="dark"] .dish-photo,:root[data-theme="dark"] .qr img{background:#fff}:root[data-theme="dark"] .muted{color:var(--muted)}:root[data-theme="dark"] input,:root[data-theme="dark"] select{color-scheme:dark}:root[data-theme="dark"] #status{border-color:var(--line)}
+</style></head><body><header><strong>QR Menu · Панель ресторана</strong><div class="toolbar"><button class="secondary" id="theme-toggle" type="button" aria-label="Переключить тему">Тёмная тема</button><button class="secondary" id="logout">Выйти</button></div></header><main><h1>Ваши рестораны</h1><div id="restaurants" class="panel">Загрузка…</div><div id="editor"></div><div id="status" role="status"></div></main><script>
 const restaurants=document.getElementById("restaurants"),editor=document.getElementById("editor"),status=document.getElementById("status");
+const themeKey="qr-menu-theme";function applyTheme(theme){document.documentElement.dataset.theme=theme;const button=document.getElementById("theme-toggle");if(button){button.textContent=theme==="dark"?"Светлая тема":"Тёмная тема";button.setAttribute("aria-label",theme==="dark"?"Включить светлую тему":"Включить тёмную тему")}}const savedTheme=localStorage.getItem(themeKey);applyTheme(savedTheme||(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light"));document.getElementById("theme-toggle").addEventListener("click",()=>{const next=document.documentElement.dataset.theme==="dark"?"light":"dark";localStorage.setItem(themeKey,next);applyTheme(next)});
 let current=null,menu=null,dirty=false;
 function markDirty(){dirty=true;const save=document.getElementById("save-menu-button");if(save)save.disabled=false;status.textContent="Есть несохранённые изменения. Не забудьте сохранить меню."}
 editor.addEventListener("input",event=>{if(event.target.type!=="file")markDirty()});
