@@ -20,13 +20,14 @@ async function ownedRestaurant(env, userId, slug) {
   `).bind(userId, slug).first();
 }
 async function readMenu(env, restaurant) {
-  const row = await env.DB.prepare("SELECT menu_json FROM menu_snapshots WHERE restaurant_id = ?1").bind(restaurant.id).first();
-  const menu = row ? JSON.parse(row.menu_json) : { restaurant: { id: restaurant.slug, name: restaurant.name, currency: restaurant.currency }, sections: [] };
-  const dishes = await env.DB.prepare("SELECT id, category_id FROM dishes WHERE restaurant_id = ?1 ORDER BY sort_order, id").bind(restaurant.id).all();
+  const categories = await env.DB.prepare("SELECT id, title, group_key, sort_order, is_visible FROM categories WHERE restaurant_id = ?1 ORDER BY sort_order, id").bind(restaurant.id).all();
+  const dishes = await env.DB.prepare("SELECT d.id, d.category_id, d.name, d.price, d.weight, d.description, d.tag, d.sort_order, d.is_available, (SELECT '/media/' || r.slug || '/' || m.id FROM media m WHERE m.restaurant_id = d.restaurant_id AND m.dish_id = d.id ORDER BY m.created_at DESC LIMIT 1) AS image_url FROM dishes d JOIN restaurants r ON r.id = d.restaurant_id WHERE d.restaurant_id = ?1 ORDER BY d.sort_order, d.id").bind(restaurant.id).all();
   const byCategory = new Map();
-  for (const dish of dishes.results || []) { if (!byCategory.has(dish.category_id)) byCategory.set(dish.category_id, []); byCategory.get(dish.category_id).push(dish.id); }
-  for (const section of menu.sections) { const ids = byCategory.get(section.id) || []; section.items = (section.items || []).map((item, index) => { const value = [...item]; if (value.length < 6) value.push(null); value[6] = ids[index] || null; return value; }); }
-  return menu;
+  for (const dish of dishes.results || []) { if (!byCategory.has(dish.category_id)) byCategory.set(dish.category_id, []); byCategory.get(dish.category_id).push(dish); }
+  return { restaurant: { id: restaurant.slug, name: restaurant.name, currency: restaurant.currency }, sections: (categories.results || []).map((section) => ({
+    id: section.id, title: section.title, group: section.group_key, visible: Boolean(section.is_visible),
+    items: (byCategory.get(section.id) || []).map((dish) => [dish.name, dish.price, dish.weight, dish.description, dish.tag, dish.image_url, dish.id, Boolean(dish.is_available)])
+  })) };
 }
 function validateMenu(body) {
   if (!body || !Array.isArray(body.sections) || body.sections.length > 50) return null;
@@ -41,7 +42,7 @@ function validateMenu(body) {
     const items = [];
     for (const item of section.items) {
       if (++total > 1000) return null;
-      const d = Array.isArray(item) ? { name:item[0], price:item[1], weight:item[2], description:item[3], tag:item[4], id:item[6] } : item;
+      const d = Array.isArray(item) ? { name:item[0], price:item[1], weight:item[2], description:item[3], tag:item[4], id:item[6], available:item[7] } : item;
       if (!d || typeof d !== "object" || typeof d.name !== "string") return null;
       const name = cleanText(d.name, 120, true), weight = cleanText(d.weight, 40), description = cleanText(d.description, 500), tag = cleanText(d.tag, 30);
       if ([name, weight, description, tag].includes(undefined)) return null;
@@ -51,9 +52,9 @@ function validateMenu(body) {
       else price = null;
             const id = d.id;
       if (id != null && (typeof id !== "string" || !/^[a-zA-Z0-9_-]{1,64}$/.test(id))) return null;
-      items.push({ id: id || null, name, price, weight, description, tag });
+      items.push({ id: id || null, name, price, weight, description, tag, available: d.available !== false });
     }
-    sections.push({ id: section.id, title, group: section.group || "kitchen", items });
+    sections.push({ id: section.id, title, group: section.group || "kitchen", visible: section.visible !== false, items });
   }
   return sections;
 }
@@ -128,11 +129,11 @@ export async function handleOwner(request, env, path) {
     const removedSet = new Set(removedIds);
     const removedMediaRows = { results: (allMediaRows.results || []).filter((row) => removedSet.has(row.dish_id)) };
     sections.forEach((section, i) => {
-      statements.push(env.DB.prepare("INSERT INTO categories (id, restaurant_id, title, group_key, sort_order) VALUES (?1, ?2, ?3, ?4, ?5) ON CONFLICT(restaurant_id, id) DO UPDATE SET title = excluded.title, group_key = excluded.group_key, sort_order = excluded.sort_order, is_visible = 1").bind(section.id, restaurant.id, section.title, section.group, i));
+      statements.push(env.DB.prepare("INSERT INTO categories (id, restaurant_id, title, group_key, sort_order, is_visible) VALUES (?1, ?2, ?3, ?4, ?5, ?6) ON CONFLICT(restaurant_id, id) DO UPDATE SET title = excluded.title, group_key = excluded.group_key, sort_order = excluded.sort_order, is_visible = excluded.is_visible").bind(section.id, restaurant.id, section.title, section.group, i, section.visible ? 1 : 0));
       section.items.forEach((item, j) => {
         const id = item.id && existingIds.has(item.id) ? item.id : "d_" + crypto.randomUUID().replaceAll("-", "").slice(0, 12);
         retainedIds.add(id);
-        statements.push(env.DB.prepare("INSERT INTO dishes (id, restaurant_id, category_id, name, price, weight, description, tag, sort_order) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9) ON CONFLICT(restaurant_id, id) DO UPDATE SET category_id = excluded.category_id, name = excluded.name, price = excluded.price, weight = excluded.weight, description = excluded.description, tag = excluded.tag, sort_order = excluded.sort_order, is_available = 1").bind(id, restaurant.id, section.id, item.name, item.price, item.weight, item.description, item.tag, j));
+        statements.push(env.DB.prepare("INSERT INTO dishes (id, restaurant_id, category_id, name, price, weight, description, tag, sort_order, is_available) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10) ON CONFLICT(restaurant_id, id) DO UPDATE SET category_id = excluded.category_id, name = excluded.name, price = excluded.price, weight = excluded.weight, description = excluded.description, tag = excluded.tag, sort_order = excluded.sort_order, is_available = excluded.is_available").bind(id, restaurant.id, section.id, item.name, item.price, item.weight, item.description, item.tag, j, item.available ? 1 : 0));
       });
     });
     for (const id of existingIds) if (!retainedIds.has(id)) {
