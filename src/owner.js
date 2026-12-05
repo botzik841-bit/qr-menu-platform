@@ -1,0 +1,93 @@
+import { getSessionUser } from "./auth.js";
+import { snapshotStatement } from "./snapshot.js";
+
+function json(data, status = 200) {
+  return Response.json(data, { status, headers: { "cache-control": "no-store", "x-content-type-options": "nosniff" } });
+}
+function slugValid(slug) { return /^[a-z0-9][a-z0-9-]{0,46}[a-z0-9]$/.test(slug); }
+function cleanText(value, max, required = false) {
+  if (value == null || value === "") return required ? null : null;
+  if (typeof value !== "string") return undefined;
+  const v = value.trim();
+  if (v.length > max || /[\u0000-\u0008\u000b-\u001f\u007f]/.test(v) || (required && !v)) return undefined;
+  return v || null;
+}
+async function ownedRestaurant(env, userId, slug) {
+  return env.DB.prepare(`
+    SELECT r.id, r.slug, r.name, r.currency, ru.role
+    FROM restaurants r JOIN restaurant_users ru ON ru.restaurant_id = r.id
+    WHERE ru.user_id = ?1 AND r.slug = ?2 AND r.is_active = 1 LIMIT 1
+  `).bind(userId, slug).first();
+}
+async function readMenu(env, restaurant) {
+  const row = await env.DB.prepare("SELECT menu_json FROM menu_snapshots WHERE restaurant_id = ?1").bind(restaurant.id).first();
+  if (!row) return { restaurant: { id: restaurant.slug, name: restaurant.name, currency: restaurant.currency }, sections: [] };
+  return JSON.parse(row.menu_json);
+}
+function validateMenu(body) {
+  if (!body || !Array.isArray(body.sections) || body.sections.length > 50) return null;
+  const seen = new Set();
+  let total = 0;
+  const sections = [];
+  for (const [i, section] of body.sections.entries()) {
+    if (!section || typeof section !== "object" || !/^[a-z0-9][a-z0-9-]{0,38}[a-z0-9]$/.test(section.id || "") || seen.has(section.id)) return null;
+    seen.add(section.id);
+    const title = cleanText(section.title, 80, true);
+    if (title === undefined || !Array.isArray(section.items) || !["kitchen", "bar"].includes(section.group || "kitchen")) return null;
+    const items = [];
+    for (const item of section.items) {
+      if (++total > 1000) return null;
+      const d = Array.isArray(item) ? { name:item[0], price:item[1], weight:item[2], description:item[3], tag:item[4] } : item;
+      if (!d || typeof d !== "object" || typeof d.name !== "string") return null;
+      const name = cleanText(d.name, 120, true), weight = cleanText(d.weight, 40), description = cleanText(d.description, 500), tag = cleanText(d.tag, 30);
+      if ([name, weight, description, tag].includes(undefined)) return null;
+      let price = d.price;
+      if (typeof price === "number") { if (!Number.isInteger(price) || price < 0 || price > 1000000) return null; }
+      else if (price != null && price !== "") { if (typeof price !== "string" || price.length > 40) return null; price = price.trim() || null; }
+      else price = null;
+      items.push([name, price, weight, description, tag]);
+    }
+    sections.push({ id: section.id, title, group: section.group || "kitchen", items });
+  }
+  return sections;
+}
+export async function handleOwner(request, env, path) {
+  if (!env.DB) return json({ error: "database_unavailable" }, 503);
+  const user = await getSessionUser(request, env);
+  if (!user) return json({ error: "unauthorized" }, 401);
+  const parts = path.split("/").filter(Boolean).slice(2);
+  if (!parts.length && request.method === "GET") {
+    const rows = await env.DB.prepare(`
+      SELECT r.slug, r.name, r.currency, ru.role
+      FROM restaurants r JOIN restaurant_users ru ON ru.restaurant_id = r.id
+      WHERE ru.user_id = ?1 AND r.is_active = 1 ORDER BY r.name
+    `).bind(user.id).all();
+    return json({ restaurants: rows.results || [] });
+  }
+  const slug = parts[0];
+  if (!slugValid(slug)) return json({ error: "not_found" }, 404);
+  const restaurant = await ownedRestaurant(env, user.id, slug);
+  if (!restaurant) return json({ error: "not_found" }, 404);
+  if (parts.length === 1 && request.method === "GET") return json({ menu: await readMenu(env, restaurant) });
+  if (parts.length === 1 && request.method === "PUT") {
+    if (restaurant.role !== "owner" && restaurant.role !== "editor") return json({ error: "forbidden" }, 403);
+    let body;
+    try { body = await request.json(); } catch { return json({ error: "invalid_json" }, 400); }
+    const sections = validateMenu(body);
+    if (!sections) return json({ error: "validation_failed" }, 422);
+    const statements = [
+      env.DB.prepare("DELETE FROM categories WHERE restaurant_id = ?1").bind(restaurant.id)
+    ];
+    sections.forEach((section, i) => {
+      statements.push(env.DB.prepare("INSERT INTO categories (id, restaurant_id, title, group_key, sort_order) VALUES (?1, ?2, ?3, ?4, ?5)")
+        .bind(section.id, restaurant.id, section.title, section.group, i));
+      section.items.forEach((item, j) => statements.push(env.DB.prepare(
+        "INSERT INTO dishes (id, restaurant_id, category_id, name, price, weight, description, tag, sort_order) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9)"
+      ).bind("d_" + crypto.randomUUID().replaceAll("-", "").slice(0, 12), restaurant.id, section.id, ...item, j)));
+    });
+    statements.push(snapshotStatement(env.DB, restaurant.id));
+    await env.DB.batch(statements);
+    return json({ ok: true, sections: sections.length, public_url: "/" + slug });
+  }
+  return json({ error: "not_found" }, 404);
+}
