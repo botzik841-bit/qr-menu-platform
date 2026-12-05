@@ -1,6 +1,7 @@
 import { handleAdmin } from "./admin.js";
 import { handleAuth } from "./auth.js";
 import { handleOwner } from "./owner.js";
+import { snapshotStatement } from "./snapshot.js";
 
 const JSON_HEADERS = {
   "content-type": "application/json; charset=utf-8",
@@ -74,9 +75,21 @@ export default {
       const slug = parts[2];
 
       if (env.DB) {
-        const row = await env.DB.prepare(
+        let row = await env.DB.prepare(
           "SELECT ms.menu_json FROM menu_snapshots ms INNER JOIN restaurants r ON r.id = ms.restaurant_id WHERE r.slug = ? AND r.is_active = 1 LIMIT 1"
         ).bind(slug).first();
+        // Older restaurants may predate snapshot creation. Rebuild the missing
+        // public snapshot from their tenant-scoped D1 records on first request.
+        if (!row) {
+          const restaurant = await env.DB.prepare(
+            "SELECT r.id FROM restaurants r WHERE r.slug = ?1 AND r.is_active = 1 LIMIT 1"
+          ).bind(slug).first();
+          if (!restaurant) return notFound();
+          await env.DB.batch([snapshotStatement(env.DB, restaurant.id)]);
+          row = await env.DB.prepare(
+            "SELECT ms.menu_json FROM menu_snapshots ms INNER JOIN restaurants r ON r.id = ms.restaurant_id WHERE r.slug = ?1 AND r.is_active = 1 LIMIT 1"
+          ).bind(slug).first();
+        }
         if (!row) return notFound();
         return new Response(row.menu_json, {
           status: 200,
