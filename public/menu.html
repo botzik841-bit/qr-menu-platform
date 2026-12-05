@@ -47,7 +47,7 @@
   <div id="content" aria-live="polite"><p class="error">Загружаем меню…</p></div>
 </main>
 <script>const themeKey="qr-menu-theme";function applyTheme(theme){document.documentElement.dataset.theme=theme;const button=document.getElementById("theme-toggle");if(button){button.textContent=theme==="dark"?"Светлая тема":"Тёмная тема";button.setAttribute("aria-label",theme==="dark"?"Включить светлую тему":"Включить тёмную тему")}}const savedTheme=localStorage.getItem(themeKey);applyTheme(savedTheme||(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light"));document.getElementById("theme-toggle").addEventListener("click",()=>{const next=document.documentElement.dataset.theme==="dark"?"light":"dark";localStorage.setItem(themeKey,next);applyTheme(next)});(async()=>{
-  const themeKey="qr-menu-theme";function applyTheme(theme){document.documentElement.dataset.theme=theme;const button=document.getElementById("theme-toggle");if(button){button.textContent=theme==="dark"?"Светлая тема":"Тёмная тема";button.setAttribute("aria-label",theme==="dark"?"Включить светлую тему":"Включить тёмную тему")}}const savedTheme=localStorage.getItem(themeKey);applyTheme(savedTheme||(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light"));document.getElementById("theme-toggle").addEventListener("click",()=>{const next=document.documentElement.dataset.theme==="dark"?"light":"dark";localStorage.setItem(themeKey,next);applyTheme(next)});\n  const pathSlug=location.pathname.split("/").filter(Boolean)[0]||"";
+  const pathSlug=location.pathname.split("/").filter(Boolean)[0]||"";
   const slug=window.__QR_MENU_SLUG__||pathSlug;
   const content=document.getElementById("content");
   const nav=document.getElementById("categories");
