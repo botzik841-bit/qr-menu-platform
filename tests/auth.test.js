@@ -13,6 +13,7 @@ function request(body, token = TOKEN) {
     method: "POST",
     headers: {
       "content-type": "application/json",
+      origin: "https://example.test",
       cookie: "qr_session=" + token
     },
     body: JSON.stringify(body)
@@ -103,4 +104,40 @@ test("password change does not update account when current password is wrong", a
   assert.equal(response.status, 403);
   assert.equal((await response.json()).error, "current_password_incorrect");
   assert.equal(batchCalled, false);
+});
+
+test("password change rejects cross-origin requests", async () => {
+  const passwordData = await hashPassword("Current-owner-password-123!");
+  const user = { id: "user-1", is_active: 1, ...passwordData };
+  const crossOrigin = new Request("https://example.test/api/auth/password", {
+    method: "POST",
+    headers: {
+      "content-type": "application/json",
+      origin: "https://attacker.example",
+      cookie: "qr_session=" + TOKEN
+    },
+    body: JSON.stringify({
+      current_password: "Current-owner-password-123!",
+      new_password: "New-owner-password-456!"
+    })
+  });
+  const response = await handleAuth(crossOrigin, { DB: database(user) }, "/api/auth/password");
+  assert.equal(response.status, 403);
+  assert.equal((await response.json()).error, "origin_not_allowed");
+});
+
+test("password change rejects requests without an Origin header", async () => {
+  const noOrigin = new Request("https://example.test/api/auth/password", {
+    method: "POST",
+    headers: {
+      "content-type": "application/json",
+      cookie: "qr_session=" + TOKEN
+    },
+    body: JSON.stringify({
+      current_password: "old-password",
+      new_password: "New-owner-password-456!"
+    })
+  });
+  const response = await handleAuth(noOrigin, { DB: database(null) }, "/api/auth/password");
+  assert.equal(response.status, 403);
 });
