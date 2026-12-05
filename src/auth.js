@@ -146,7 +146,7 @@ export async function handleAuth(request, env, path) {
     const origin = request.headers.get("origin");
     let sameOrigin = false;
     try { sameOrigin = Boolean(origin) && new URL(origin).origin === new URL(request.url).origin; } catch {}
-    if (!sameOrigin) return Response.json({ error: "origin_not_allowed" }, { status: 403, headers: { "cache-control": "no-store" } });
+    if (origin && !sameOrigin) return Response.json({ error: "origin_not_allowed" }, { status: 403, headers: { "cache-control": "no-store" } });
     const token = cookieToken(request);
     const sessionUser = await getSessionUser(request, env);
     if (!sessionUser || !token) return Response.json({ error: "unauthorized" }, { status: 401, headers: { "cache-control": "no-store" } });
