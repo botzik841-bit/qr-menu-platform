@@ -62,6 +62,12 @@ async function checkLoginRateLimit(env, email, request) {
   const ip = request.headers.get("cf-connecting-ip") || "unknown";
   const pairKey = await rateKey("login-pair:" + ip + ":" + email);
   const ipKey = await rateKey("login-ip:" + ip);
+  // Retain only recent buckets so random email/IP combinations cannot grow this table forever.
+  await env.DB.prepare(`
+    DELETE FROM login_rate_limits
+    WHERE window_started_at <= datetime('now', '-1 day')
+      AND (blocked_until IS NULL OR blocked_until <= CURRENT_TIMESTAMP)
+  `).run();
   const upsert = (key, limit) => env.DB.prepare(`
     INSERT INTO login_rate_limits (bucket_key, attempts, window_started_at, blocked_until)
     VALUES (?1, 1, CURRENT_TIMESTAMP, NULL)
