@@ -1,5 +1,5 @@
 {
-  "name": "qr-menu-platform",
+  "name": "dev-qr-menu-platform",
   "main": "./src/index.js",
   "compatibility_date": "2026-12-01",
   "previews": {},
