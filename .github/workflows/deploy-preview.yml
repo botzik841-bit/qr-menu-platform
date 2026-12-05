@@ -41,6 +41,9 @@ jobs:
         run: printf '%s' "$PREVIEW_ADMIN_TOKEN" | npx wrangler secret put ADMIN_TOKEN --config wrangler.preview.jsonc
       - name: Deploy isolated Preview Worker
         run: npx wrangler deploy --config wrangler.preview.jsonc
+      - name: Inspect Preview test restaurant records
+        run: |
+          npx wrangler d1 execute DB --remote --config wrangler.preview.jsonc --command "SELECT r.slug, (SELECT COUNT(*) FROM categories c WHERE c.restaurant_id = r.id) AS categories, (SELECT COUNT(*) FROM categories c WHERE c.restaurant_id = r.id AND c.is_visible = 1) AS visible_categories, (SELECT COUNT(*) FROM dishes d WHERE d.restaurant_id = r.id) AS dishes, (SELECT COUNT(*) FROM dishes d WHERE d.restaurant_id = r.id AND d.is_available = 1) AS available_dishes, json_array_length(ms.menu_json, '$.sections') AS snapshot_sections FROM restaurants r LEFT JOIN menu_snapshots ms ON ms.restaurant_id = r.id WHERE r.slug = 'test-rest';"
       - name: Smoke test deployed Preview API
         run: |
           node --input-type=module <<'NODE'
@@ -63,10 +66,14 @@ jobs:
           if (!health.ok || health.database !== "connected" || health.media !== "configured") {
             throw new Error("Preview health check failed: " + JSON.stringify(health));
           }
-          const menuResponse = await get("/api/public/test-rest/menu");
-          const menu = await menuResponse.json();
+          const menu = await (await get("/api/public/test-rest/menu")).json();
           if (!menu.restaurant || !Array.isArray(menu.sections)) {
             throw new Error("Public menu response has an unexpected shape");
           }
-          console.log("Preview smoke test passed; public sections:", menu.sections.length);
+          const dishCount = menu.sections.reduce((total, section) => total + (Array.isArray(section.items) ? section.items.length : 0), 0);
+          console.log("Preview public menu:", JSON.stringify({
+            restaurant: menu.restaurant.name,
+            sections: menu.sections.map(section => ({ title: section.title, dishes: section.items?.length ?? 0 })),
+            totalDishes: dishCount
+          }));
           NODE
