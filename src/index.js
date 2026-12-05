@@ -43,7 +43,9 @@ async function serveAsset(env, pathname, request) {
 // Inject the tenant slug from the Worker route rather than making the page
 // infer it from a potentially rewritten/static asset URL such as /menu.
 async function serveRestaurantMenu(env, request, slug) {
-  const response = await serveAsset(env, "/menu.html", request);
+  // Cloudflare Assets canonicalizes /menu.html to /menu; request the
+  // canonical asset path internally so the browser stays on /<restaurant-slug>.
+  const response = await serveAsset(env, "/menu", request);
   if (!response.ok || request.method === "HEAD") return response;
 
   const html = await response.text();
