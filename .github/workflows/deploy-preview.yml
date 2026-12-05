@@ -24,6 +24,7 @@ jobs:
         with:
           node-version: 22
       - run: npm install
+      - run: npm run build
       - name: Check Cloudflare credentials
         run: |
           test -n "$CLOUDFLARE_API_TOKEN"
