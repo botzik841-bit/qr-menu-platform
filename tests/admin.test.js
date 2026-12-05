@@ -409,3 +409,40 @@ test("editor role can manage its restaurant but cannot access another tenant", a
   }), env);
   assert.equal(otherTenantWrite.status, 404, "editor cannot write to another tenant");
 });
+
+
+test("sessions: expired sessions and deactivated users lose access immediately", async () => {
+  const onboard = await call("POST", "/api/admin/onboard", {
+    slug: "session-check", name: "Session Check", email: "session-check@example.com",
+    password: "session-check-password-42", currency: "₺", timezone: "Europe/Istanbul"
+  });
+  assert.equal(onboard.status, 201);
+
+  const login = () => worker.fetch(new Request("https://example.test/api/auth/login", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ email: "SESSION-CHECK@example.com", password: "session-check-password-42" })
+  }), env);
+
+  const firstLogin = await login();
+  assert.equal(firstLogin.status, 200);
+  const firstCookie = firstLogin.headers.get("set-cookie").split(";")[0];
+  const firstToken = decodeURIComponent(firstCookie.slice("qr_session=".length));
+  const firstHash = [...new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(firstToken)))]
+    .map((b) => b.toString(16).padStart(2, "0")).join("");
+  await env.DB.prepare("UPDATE sessions SET expires_at = '2000-01-01T00:00:00.000Z' WHERE token_hash = ?1").bind(firstHash).run();
+  const expiredMe = await worker.fetch(new Request("https://example.test/api/auth/me", { headers: { cookie: firstCookie } }), env);
+  assert.equal(expiredMe.status, 401, "expired session cannot authenticate");
+  const expiredOwner = await worker.fetch(new Request("https://example.test/api/owner", { headers: { cookie: firstCookie } }), env);
+  assert.equal(expiredOwner.status, 401, "expired session cannot access owner APIs");
+
+  const secondLogin = await login();
+  assert.equal(secondLogin.status, 200, "user can establish a fresh session");
+  const secondCookie = secondLogin.headers.get("set-cookie").split(";")[0];
+  await env.DB.prepare("UPDATE users SET is_active = 0 WHERE email = 'session-check@example.com'").run();
+  const inactiveMe = await worker.fetch(new Request("https://example.test/api/auth/me", { headers: { cookie: secondCookie } }), env);
+  assert.equal(inactiveMe.status, 401, "deactivated user loses an existing session");
+  const inactiveOwner = await worker.fetch(new Request("https://example.test/api/owner", { headers: { cookie: secondCookie } }), env);
+  assert.equal(inactiveOwner.status, 401, "deactivated user cannot access owner APIs");
+  assert.equal((await login()).status, 401, "deactivated user cannot log in again");
+});
