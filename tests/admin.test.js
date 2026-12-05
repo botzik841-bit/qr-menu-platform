@@ -242,13 +242,22 @@ test("owner account: provision, login, tenant-scoped menu editing and logout", a
   const savedMenu = (await ownerMenu.json()).menu;
   const dishId = savedMenu.sections[0].items[0][6];
   assert.ok(dishId, "owner API returns stable dish ids");
-  const update = await worker.fetch(new Request("https://example.test/api/owner/ownerplace/menu", {
+  const hide = await worker.fetch(new Request("https://example.test/api/owner/ownerplace/menu", {
     method: "PUT", headers: { cookie, "content-type": "application/json" },
-    body: JSON.stringify({ sections: [{ id: "mains", title: "Основное", group: "kitchen", items: [["Суп дня", 270, "300 мл", "Обновлённый", null, null, dishId]] }] })
+    body: JSON.stringify({ sections: [{ id: "mains", title: "Основное", group: "kitchen", visible: false, items: [["Суп дня", 270, "300 мл", "Обновлённый", null, null, dishId, false]] }] })
   }), env);
-  assert.equal(update.status, 200);
+  assert.equal(hide.status, 200);
   const ownerMenuAfter = await worker.fetch(new Request("https://example.test/api/owner/ownerplace", { headers: { cookie } }), env);
-  assert.equal((await ownerMenuAfter.json()).menu.sections[0].items[0][6], dishId, "editing a dish preserves its id");
+  const editable = (await ownerMenuAfter.json()).menu.sections[0];
+  assert.equal(editable.items[0][6], dishId, "editing a dish preserves its id");
+  assert.equal(editable.visible, false, "hidden categories remain editable");
+  assert.equal(editable.items[0][7], false, "unavailable dishes remain editable");
+  assert.deepEqual((await publicMenu("ownerplace")).body.sections, [], "hidden categories are omitted from public menu");
+  const restore = await worker.fetch(new Request("https://example.test/api/owner/ownerplace/menu", {
+    method: "PUT", headers: { cookie, "content-type": "application/json" },
+    body: JSON.stringify({ sections: [{ id: "mains", title: "Основное", group: "kitchen", visible: true, items: [["Суп дня", 270, "300 мл", "Обновлённый", null, null, dishId, true]] }] })
+  }), env);
+  assert.equal(restore.status, 200);
   const publicResult = await publicMenu("ownerplace");
   assert.equal(publicResult.body.sections[0].items[0][0], "Суп дня");
 
