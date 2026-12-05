@@ -12,6 +12,7 @@ function cleanText(value, max, required = false) {
   if (v.length > max || /[\u0000-\u0008\u000b-\u001f\u007f]/.test(v) || (required && !v)) return undefined;
   return v || (required ? undefined : null);
 }
+function canManageRestaurant(restaurant) { return restaurant.role === "owner" || restaurant.role === "editor"; }
 async function ownedRestaurant(env, userId, slug) {
   return env.DB.prepare(`
     SELECT r.id, r.slug, r.name, r.currency, ru.role
@@ -110,8 +111,12 @@ export async function handleOwner(request, env, path) {
   if (!slugValid(slug)) return json({ error: "not_found" }, 404);
   const restaurant = await ownedRestaurant(env, user.id, slug);
   if (!restaurant) return json({ error: "not_found" }, 404);
-  if (parts.length === 2 && parts[1] === "media" && request.method === "POST") return uploadDishPhoto(request, env, restaurant);
+  if (parts.length === 2 && parts[1] === "media" && request.method === "POST") {
+    if (!canManageRestaurant(restaurant)) return json({ error: "forbidden" }, 403);
+    return uploadDishPhoto(request, env, restaurant);
+  }
   if (parts.length === 3 && parts[1] === "media" && request.method === "DELETE") {
+    if (!canManageRestaurant(restaurant)) return json({ error: "forbidden" }, 403);
     const mediaId = parts[2];
     if (!/^[a-f0-9]{24}$/.test(mediaId)) return json({ error: "not_found" }, 404);
     const media = await env.DB.prepare("SELECT r2_key FROM media WHERE restaurant_id = ?1 AND id = ?2").bind(restaurant.id, mediaId).first();
@@ -125,7 +130,7 @@ export async function handleOwner(request, env, path) {
   }
   if ((parts.length === 1 || (parts.length === 2 && parts[1] === "menu")) && request.method === "GET") return json({ menu: await readMenu(env, restaurant) });
   if ((parts.length === 1 || (parts.length === 2 && parts[1] === "menu")) && request.method === "PUT") {
-    if (restaurant.role !== "owner" && restaurant.role !== "editor") return json({ error: "forbidden" }, 403);
+    if (!canManageRestaurant(restaurant)) return json({ error: "forbidden" }, 403);
     let body;
     try {
       const raw = await request.text();
