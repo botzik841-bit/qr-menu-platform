@@ -255,7 +255,7 @@ test("owner account: provision, login, tenant-scoped menu editing and logout", a
   }), env);
   assert.equal(uploaded.status, 201);
   const imageUrl = (await publicMenu("ownerplace")).body.sections[0].items[0][5];
-  assert.match(imageUrl, /^\\/media\\/ownerplace\\//);
+  assert.ok(imageUrl.startsWith("/media/ownerplace/"));
   const imageResponse = await worker.fetch(new Request("https://example.test" + imageUrl), env);
   assert.equal(imageResponse.status, 200);
   assert.equal(imageResponse.headers.get("content-type"), "image/png");
