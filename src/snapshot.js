@@ -15,12 +15,24 @@ SELECT r.id, 1,
           'group', c.group_key,
           'items', COALESCE((
             SELECT json_group_array(json(itm)) FROM (
-              SELECT json_array(
+              SELECT CASE WHEN EXISTS (
+                SELECT 1 FROM media m WHERE m.restaurant_id = d.restaurant_id AND m.dish_id = d.id
+              ) THEN json_array(
                 d.name,
                 CASE WHEN d.price IS NULL OR trim(d.price) = '' THEN NULL
                      WHEN d.price GLOB '*[^0-9]*' THEN d.price
                      ELSE CAST(d.price AS INTEGER) END,
-                d.weight, d.description, d.tag) AS itm
+                d.weight, d.description, d.tag,
+                (SELECT '/media/' || r.slug || '/' || m.id FROM media m
+                 WHERE m.restaurant_id = d.restaurant_id AND m.dish_id = d.id
+                 ORDER BY m.created_at DESC LIMIT 1)
+              ) ELSE json_array(
+                d.name,
+                CASE WHEN d.price IS NULL OR trim(d.price) = '' THEN NULL
+                     WHEN d.price GLOB '*[^0-9]*' THEN d.price
+                     ELSE CAST(d.price AS INTEGER) END,
+                d.weight, d.description, d.tag
+              ) END AS itm
               FROM dishes d
               WHERE d.restaurant_id = r.id AND d.category_id = c.id AND d.is_available = 1
               ORDER BY d.sort_order, d.id)
