@@ -1,5 +1,5 @@
 const SESSION_DAYS = 7;
-const PASSWORD_ITERATIONS = 210000;
+const PASSWORD_ITERATIONS = 100000; // Cloudflare Workers rejects PBKDF2 iteration counts above 100,000.
 const encoder = new TextEncoder();
 
 function hex(bytes) {
