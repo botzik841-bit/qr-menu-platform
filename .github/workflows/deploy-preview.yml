@@ -7,7 +7,7 @@ on:
       - feature/platform-v2
 
 concurrency:
-  group: qr-menu-preview-deploy
+  group: qr-menu-preview-deploy-local-qr
   cancel-in-progress: true
 
 jobs:
