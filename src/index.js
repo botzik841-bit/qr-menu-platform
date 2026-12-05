@@ -60,7 +60,12 @@ export default {
     }
 
     if (path === "/api/health") {
-      return json({ ok: true, service: "qr-menu-platform", version: 1 });
+      let database = "unavailable";
+      if (env.DB) {
+        try { await env.DB.prepare("SELECT 1 AS ok").first(); database = "connected"; } catch { database = "error"; }
+      }
+      const ok = database === "connected";
+      return json({ ok, service: "qr-menu-platform", version: 2, database, media: env.MEDIA ? "configured" : "unavailable" }, ok ? 200 : 503);
     }
 
     const parts = path.split("/").filter(Boolean);
