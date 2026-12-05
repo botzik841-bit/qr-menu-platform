@@ -32,6 +32,7 @@ async function readMenu(env, restaurant) {
 function validateMenu(body) {
   if (!body || !Array.isArray(body.sections) || body.sections.length > 50) return null;
   const seen = new Set();
+  const seenDishIds = new Set();
   let total = 0;
   const sections = [];
   for (const [i, section] of body.sections.entries()) {
@@ -51,7 +52,8 @@ function validateMenu(body) {
       else if (price != null && price !== "") { if (typeof price !== "string" || price.length > 40) return null; price = price.trim() || null; }
       else price = null;
             const id = d.id;
-      if (id != null && (typeof id !== "string" || !/^[a-zA-Z0-9_-]{1,64}$/.test(id))) return null;
+      if (id != null && (typeof id !== "string" || !/^[a-zA-Z0-9_-]{1,64}$/.test(id) || seenDishIds.has(id))) return null;
+      if (id) seenDishIds.add(id);
       items.push({ id: id || null, name, price, weight, description, tag, available: d.available !== false });
     }
     sections.push({ id: section.id, title, group: section.group || "kitchen", visible: section.visible !== false, items });
