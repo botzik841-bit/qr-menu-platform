@@ -68,8 +68,8 @@ export async function handleOwner(request, env, path) {
   if (!slugValid(slug)) return json({ error: "not_found" }, 404);
   const restaurant = await ownedRestaurant(env, user.id, slug);
   if (!restaurant) return json({ error: "not_found" }, 404);
-  if (parts.length === 1 && request.method === "GET") return json({ menu: await readMenu(env, restaurant) });
-  if (parts.length === 1 && request.method === "PUT") {
+  if ((parts.length === 1 || (parts.length === 2 && parts[1] === "menu")) && request.method === "GET") return json({ menu: await readMenu(env, restaurant) });
+  if ((parts.length === 1 || (parts.length === 2 && parts[1] === "menu")) && request.method === "PUT") {
     if (restaurant.role !== "owner" && restaurant.role !== "editor") return json({ error: "forbidden" }, 403);
     let body;
     try { body = await request.json(); } catch { return json({ error: "invalid_json" }, 400); }
