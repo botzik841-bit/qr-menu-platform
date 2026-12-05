@@ -15,6 +15,29 @@
     .dish{display:flex;justify-content:space-between;gap:16px;background:white;border:1px solid #e7e5e4;border-radius:14px;padding:15px;margin:9px 0}
     .dish h3{font-size:16px;margin:0 0 3px}.desc,.weight{font-size:13px;color:#78716c}.price{font-weight:700;white-space:nowrap}.dish-photo{width:92px;height:92px;object-fit:cover;border-radius:10px;flex:none}.dish-info{min-width:0;flex:1}
     .error{padding:40px 0;text-align:center;color:#78716c}
+    a:focus-visible{outline:3px solid #2563eb;outline-offset:3px}
+    @media(max-width:520px){
+      main{padding:16px 12px 36px}
+      .head{padding:18px 2px 16px}
+      h1{font-size:25px;overflow-wrap:anywhere}
+      nav{top:0;margin:0 -12px;padding:12px;background:rgba(245,245,244,.96);backdrop-filter:blur(10px);scrollbar-width:none}
+      nav::-webkit-scrollbar{display:none}
+      nav a{padding:9px 13px;min-height:40px}
+      section{padding-top:12px;scroll-margin-top:68px}
+      h2{font-size:19px}
+      .dish{gap:10px;padding:12px;align-items:flex-start}
+      .dish-photo{width:76px;height:76px;border-radius:9px}
+      .dish-info{flex-basis:calc(100% - 100px)}
+      .dish h3{font-size:15px;line-height:1.35;overflow-wrap:anywhere}
+      .desc,.weight{overflow-wrap:anywhere}
+      .price{margin-left:auto;font-size:14px;align-self:flex-end}
+    }
+    @media(max-width:360px){
+      .dish{flex-wrap:wrap}
+      .dish-info{flex:1 1 calc(100% - 92px)}
+      .price{margin-left:auto}
+    }
+    @media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;transition:none!important}}
   </style>
 </head>
 <body>
