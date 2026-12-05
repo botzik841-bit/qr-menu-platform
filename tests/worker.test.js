@@ -42,16 +42,19 @@ function makeDatabase(rows) {
   };
 }
 
-test("health endpoint responds with service status", async () => {
+test("health endpoint reports database and media bindings", async () => {
+  const database = { prepare() { return { async first() { return { ok: 1 }; } }; } };
   const response = await worker.fetch(
     new Request("https://example.test/api/health"),
-    makeEnv()
+    makeEnv({ database })
   );
   assert.equal(response.status, 200);
   assert.deepEqual(await response.json(), {
     ok: true,
     service: "qr-menu-platform",
-    version: 1
+    version: 2,
+    database: "connected",
+    media: "unavailable"
   });
 });
 
