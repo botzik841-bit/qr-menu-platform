@@ -76,8 +76,17 @@ jobs:
           }
           const publicPage = await get("/test-rest");
           const markup = await publicPage.text();
-          if (!markup.includes('id="content"') || !markup.includes('id="categories"') ||
-              !markup.includes('window.__QR_MENU_SLUG__="test-rest"')) {
+          const pageDiagnostics = {
+            status: publicPage.status,
+            finalUrl: publicPage.url,
+            redirected: publicPage.redirected,
+            hasContentRoot: markup.includes('id="content"'),
+            hasCategoriesNav: markup.includes('id="categories"'),
+            hasTenantSlug: markup.includes('window.__QR_MENU_SLUG__="test-rest"'),
+            htmlStart: markup.slice(0, 900)
+          };
+          console.log("Preview page diagnostics:", JSON.stringify(pageDiagnostics));
+          if (!pageDiagnostics.hasContentRoot || !pageDiagnostics.hasCategoriesNav || !pageDiagnostics.hasTenantSlug) {
             throw new Error("Restaurant public page did not serve the menu template with its tenant slug");
           }
           console.log("Preview public menu:", JSON.stringify({
