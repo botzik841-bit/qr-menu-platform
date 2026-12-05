@@ -21,8 +21,12 @@ async function ownedRestaurant(env, userId, slug) {
 }
 async function readMenu(env, restaurant) {
   const row = await env.DB.prepare("SELECT menu_json FROM menu_snapshots WHERE restaurant_id = ?1").bind(restaurant.id).first();
-  if (!row) return { restaurant: { id: restaurant.slug, name: restaurant.name, currency: restaurant.currency }, sections: [] };
-  return JSON.parse(row.menu_json);
+  const menu = row ? JSON.parse(row.menu_json) : { restaurant: { id: restaurant.slug, name: restaurant.name, currency: restaurant.currency }, sections: [] };
+  const dishes = await env.DB.prepare("SELECT id, category_id FROM dishes WHERE restaurant_id = ?1 ORDER BY sort_order, id").bind(restaurant.id).all();
+  const byCategory = new Map();
+  for (const dish of dishes.results || []) { if (!byCategory.has(dish.category_id)) byCategory.set(dish.category_id, []); byCategory.get(dish.category_id).push(dish.id); }
+  for (const section of menu.sections) { const ids = byCategory.get(section.id) || []; section.items = (section.items || []).map((item, index) => [...item, ids[index] || null]); }
+  return menu;
 }
 function validateMenu(body) {
   if (!body || !Array.isArray(body.sections) || body.sections.length > 50) return null;
@@ -45,7 +49,9 @@ function validateMenu(body) {
       if (typeof price === "number") { if (!Number.isInteger(price) || price < 0 || price > 1000000) return null; }
       else if (price != null && price !== "") { if (typeof price !== "string" || price.length > 40) return null; price = price.trim() || null; }
       else price = null;
-      items.push([name, price, weight, description, tag]);
+            const id = Array.isArray(item) ? item[5] : d.id;
+      if (id != null && (typeof id !== "string" || !/^[a-zA-Z0-9_-]{1,64}$/.test(id))) return null;
+      items.push({ id: id || null, name, price, weight, description, tag });
     }
     sections.push({ id: section.id, title, group: section.group || "kitchen", items });
   }
@@ -75,16 +81,22 @@ export async function handleOwner(request, env, path) {
     try { body = await request.json(); } catch { return json({ error: "invalid_json" }, 400); }
     const sections = validateMenu(body);
     if (!sections) return json({ error: "validation_failed" }, 422);
-    const statements = [
-      env.DB.prepare("DELETE FROM categories WHERE restaurant_id = ?1").bind(restaurant.id)
-    ];
+    const existing = await env.DB.prepare("SELECT id FROM dishes WHERE restaurant_id = ?1").bind(restaurant.id).all();
+    const existingIds = new Set((existing.results || []).map((row) => row.id));
+    const retainedIds = new Set();
+    const statements = [];
     sections.forEach((section, i) => {
-      statements.push(env.DB.prepare("INSERT INTO categories (id, restaurant_id, title, group_key, sort_order) VALUES (?1, ?2, ?3, ?4, ?5)")
-        .bind(section.id, restaurant.id, section.title, section.group, i));
-      section.items.forEach((item, j) => statements.push(env.DB.prepare(
-        "INSERT INTO dishes (id, restaurant_id, category_id, name, price, weight, description, tag, sort_order) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9)"
-      ).bind("d_" + crypto.randomUUID().replaceAll("-", "").slice(0, 12), restaurant.id, section.id, ...item, j)));
+      statements.push(env.DB.prepare("INSERT INTO categories (id, restaurant_id, title, group_key, sort_order) VALUES (?1, ?2, ?3, ?4, ?5) ON CONFLICT(restaurant_id, id) DO UPDATE SET title = excluded.title, group_key = excluded.group_key, sort_order = excluded.sort_order, is_visible = 1").bind(section.id, restaurant.id, section.title, section.group, i));
+      section.items.forEach((item, j) => {
+        const id = item.id && existingIds.has(item.id) ? item.id : "d_" + crypto.randomUUID().replaceAll("-", "").slice(0, 12);
+        retainedIds.add(id);
+        statements.push(env.DB.prepare("INSERT INTO dishes (id, restaurant_id, category_id, name, price, weight, description, tag, sort_order) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9) ON CONFLICT(restaurant_id, id) DO UPDATE SET category_id = excluded.category_id, name = excluded.name, price = excluded.price, weight = excluded.weight, description = excluded.description, tag = excluded.tag, sort_order = excluded.sort_order, is_available = 1").bind(id, restaurant.id, section.id, item.name, item.price, item.weight, item.description, item.tag, j));
+      });
     });
+    for (const id of existingIds) if (!retainedIds.has(id)) statements.push(env.DB.prepare("DELETE FROM dishes WHERE restaurant_id = ?1 AND id = ?2").bind(restaurant.id, id));
+    const existingCategories = await env.DB.prepare("SELECT id FROM categories WHERE restaurant_id = ?1").bind(restaurant.id).all();
+    const retainedCategories = new Set(sections.map((section) => section.id));
+    for (const row of existingCategories.results || []) if (!retainedCategories.has(row.id)) statements.push(env.DB.prepare("DELETE FROM categories WHERE restaurant_id = ?1 AND id = ?2").bind(restaurant.id, row.id));
     statements.push(snapshotStatement(env.DB, restaurant.id));
     await env.DB.batch(statements);
     return json({ ok: true, sections: sections.length, public_url: "/" + slug });
