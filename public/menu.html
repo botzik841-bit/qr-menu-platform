@@ -7,20 +7,20 @@
   <title>Меню</title>
   <style>
     *{box-sizing:border-box}body{margin:0;background:#f5f5f4;color:#1c1917;font:16px/1.5 system-ui,-apple-system,Segoe UI,sans-serif}
-    main{max-width:760px;margin:auto;padding:28px 18px 60px}.head{padding:24px 0 20px;border-bottom:1px solid #e7e5e4}
-    h1{font-size:30px;line-height:1.15;margin:0 0 8px;font-weight:750;letter-spacing:-.6px}.muted{color:#78716c}
-    nav{display:flex;gap:8px;overflow:auto;padding:16px 0;position:sticky;top:0;background:#f5f5f4}
-    nav a{white-space:nowrap;text-decoration:none;color:#44403c;background:white;border:1px solid #e7e5e4;border-radius:999px;padding:8px 13px;font-size:14px}
+    main{max-width:760px;margin:auto;padding:28px 18px 60px}.head{padding:24px 0 20px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;gap:14px}#theme-toggle{border:1px solid var(--line);border-radius:999px;padding:8px 12px;background:var(--surface);color:var(--ink);font:inherit;font-size:13px;cursor:pointer;white-space:nowrap}#theme-toggle:hover{background:var(--soft)}
+    h1{font-size:30px;line-height:1.15;margin:0 0 8px;font-weight:750;letter-spacing:-.6px}.muted{color:var(--muted)}
+    nav{display:flex;gap:8px;overflow:auto;padding:16px 0;position:sticky;top:0;background:var(--page)}
+    nav a{white-space:nowrap;text-decoration:none;color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:999px;padding:8px 13px;font-size:14px}
     section{padding-top:18px;scroll-margin-top:76px}h2{font-size:20px;margin:8px 0 12px}
-    .dish{display:flex;justify-content:space-between;gap:16px;background:white;border:1px solid #e7e5e4;border-radius:14px;padding:15px;margin:9px 0}
+    .dish{display:flex;justify-content:space-between;gap:16px;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:15px;margin:9px 0}
     .dish h3{font-size:16px;margin:0 0 3px}.desc,.weight{font-size:13px;color:#78716c}.price{font-weight:700;white-space:nowrap}.dish-photo{width:92px;height:92px;object-fit:cover;border-radius:10px;flex:none}.dish-info{min-width:0;flex:1}
     .error{padding:40px 0;text-align:center;color:#78716c}
     a:focus-visible{outline:3px solid #2563eb;outline-offset:3px}
-    @media(max-width:520px){
+    a:focus-visible,button:focus-visible{outline:3px solid var(--accent);outline-offset:3px}\n    @media(max-width:520px){
       main{padding:16px 12px 36px}
-      .head{padding:18px 2px 16px}
+      .head{padding:18px 2px 16px}#theme-toggle{font-size:12px;padding:8px 10px}
       h1{font-size:25px;overflow-wrap:anywhere}
-      nav{top:0;margin:0 -12px;padding:12px;background:rgba(245,245,244,.96);backdrop-filter:blur(10px);scrollbar-width:none}
+      nav{top:0;margin:0 -12px;padding:12px;background:color-mix(in srgb,var(--page) 94%,transparent);backdrop-filter:blur(10px);scrollbar-width:none}
       nav::-webkit-scrollbar{display:none}
       nav a{padding:9px 13px;min-height:40px}
       section{padding-top:12px;scroll-margin-top:68px}
@@ -42,12 +42,12 @@
 </head>
 <body>
 <main>
-  <header class="head"><h1 id="restaurant">Меню</h1><div class="muted">Электронное меню</div></header>
+  <header class="head"><div><h1 id="restaurant">Меню</h1><div class="muted">Электронное меню</div></div><button id="theme-toggle" type="button" aria-label="Переключить тему">Тёмная тема</button></header>
   <nav id="categories" aria-label="Категории"></nav>
   <div id="content" aria-live="polite"><p class="error">Загружаем меню…</p></div>
 </main>
 <script>(async()=>{
-  const pathSlug=location.pathname.split("/").filter(Boolean)[0]||"";
+  const themeKey="qr-menu-theme";function applyTheme(theme){document.documentElement.dataset.theme=theme;const button=document.getElementById("theme-toggle");if(button){button.textContent=theme==="dark"?"Светлая тема":"Тёмная тема";button.setAttribute("aria-label",theme==="dark"?"Включить светлую тему":"Включить тёмную тему")}}const savedTheme=localStorage.getItem(themeKey);applyTheme(savedTheme||(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light"));document.getElementById("theme-toggle").addEventListener("click",()=>{const next=document.documentElement.dataset.theme==="dark"?"light":"dark";localStorage.setItem(themeKey,next);applyTheme(next)});\n  const pathSlug=location.pathname.split("/").filter(Boolean)[0]||"";
   const slug=window.__QR_MENU_SLUG__||pathSlug;
   const content=document.getElementById("content");
   const nav=document.getElementById("categories");
