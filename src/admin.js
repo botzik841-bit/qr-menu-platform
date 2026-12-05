@@ -1,4 +1,5 @@
 import { snapshotStatement } from "./snapshot.js";
+import { hashPassword } from "./auth.js";
 
 // ---------- Settings ----------
 const MAX_BODY_BYTES = 256 * 1024;
@@ -198,6 +199,35 @@ async function createRestaurant(request, env) {
   }, 201, { location: `/api/admin/restaurants/${slug}` });
 }
 
+async function createOwner(request, env, slug) {
+  const restaurant = await env.DB.prepare("SELECT id, slug FROM restaurants WHERE slug = ?1 AND is_active = 1 LIMIT 1").bind(slug).first();
+  if (!restaurant) throw new HttpError(404, "restaurant_not_found", "Restaurant not found");
+  const body = await readJsonObject(request);
+  const email = typeof body.email === "string" ? body.email.trim().toLowerCase() : "";
+  const password = typeof body.password === "string" ? body.password : "";
+  if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email) || email.length > 254) throw invalid("email", "A valid email is required");
+  if (password.length < 12 || password.length > 200) throw invalid("password", "Password must be 12-200 characters");
+  const existing = await env.DB.prepare("SELECT id FROM users WHERE email = ?1").bind(email).first();
+  let userId;
+  if (existing) {
+    userId = existing.id;
+  } else {
+    userId = crypto.randomUUID();
+    const passwordData = await hashPassword(password);
+    await env.DB.prepare(
+      "INSERT INTO users (id, email, password_hash, password_salt, password_iterations) VALUES (?1, ?2, ?3, ?4, ?5)"
+    ).bind(userId, email, passwordData.password_hash, passwordData.password_salt, passwordData.password_iterations).run();
+  }
+  try {
+    await env.DB.prepare("INSERT INTO restaurant_users (restaurant_id, user_id, role) VALUES (?1, ?2, 'owner')")
+      .bind(restaurant.id, userId).run();
+  } catch (err) {
+    if (!isUnique(err)) throw err;
+    throw new HttpError(409, "owner_already_assigned", "This user already has access to this restaurant");
+  }
+  return json({ ok: true, restaurant: slug, email, role: "owner" }, 201);
+}
+
 async function createCategory(request, env, slug) {
   const restaurant = await findRestaurant(env, slug);
   const category = categoryInput(await readJsonObject(request), 0);
@@ -280,6 +310,10 @@ export async function handleAdmin(request, env, path) {
       }
       const slug = parts[1];
       if (!SLUG_RE.test(slug)) throw new HttpError(404, "not_found", "Not found");
+      if (parts.length === 3 && parts[2] === "owner") {
+        if (method !== "POST") throw new HttpError(405, "method_not_allowed", "Use POST", { headers: { allow: "POST" } });
+        return await createOwner(request, env, slug);
+      }
       if (parts.length === 3 && parts[2] === "categories") {
         if (method !== "POST") throw new HttpError(405, "method_not_allowed", "Use POST", { headers: { allow: "POST" } });
         return await createCategory(request, env, slug);
