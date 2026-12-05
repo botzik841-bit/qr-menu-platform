@@ -7,16 +7,16 @@
 <label class="field">Адрес меню (slug)<input id="slug" required maxlength="48" pattern="[a-z0-9][a-z0-9-]{0,46}[a-z0-9]" placeholder="luna"></label>
 <label class="field">Почта владельца<input id="email" type="email" required autocomplete="off"></label>
 <label class="field">Временный пароль владельца<input id="password" type="password" required minlength="12" maxlength="200" autocomplete="new-password"></label>
-<div class="field"><label for="currency">Валюта</label><input id="currency" value="₽" maxlength="8"></div>
+<div class="field"><label for="currency">Валюта</label><input id="currency" value="₺" maxlength="8"></div>
 <button id="submit">Создать ресторан и владельца</button><div id="status" role="status"></div>
 <div class="result" id="result"><strong>Ресторан создан</strong><p><a id="menuLink" target="_blank" rel="noopener"></a></p><p><a href="/login">Вход владельца</a></p><img id="qr" alt="QR-код меню" width="180" height="180"></div>
 </form></section><p class="warning">ADMIN_TOKEN имеет полный доступ к управлению платформой. Используйте эту страницу только по HTTPS на доверенном устройстве. Токен не сохраняется в браузере.</p></main>
 <script>
 const form=document.getElementById("form"),status=document.getElementById("status"),submit=document.getElementById("submit");
 form.addEventListener("submit",async event=>{event.preventDefault();submit.disabled=true;status.textContent="Создаём ресторан…";document.getElementById("result").style.display="none";
-const token=document.getElementById("token").value,slug=document.getElementById("slug").value.trim(),name=document.getElementById("name").value.trim(),email=document.getElementById("email").value.trim(),password=document.getElementById("password").value,currency=document.getElementById("currency").value.trim();
+const token=document.getElementById("token").value,slug=document.getElementById("slug").value.trim(),name=document.getElementById("name").value.trim(),email=document.getElementById("email").value.trim(),password=document.getElementById("password").value,currency=document.getElementById("currency").value.trim(),timezone=document.getElementById("timezone").value.trim();
 const call=async(path,method,body)=>{const r=await fetch(path,{method,headers:{"authorization":"Bearer "+token,"content-type":"application/json"},body:JSON.stringify(body)});const data=await r.json();if(!r.ok)throw Error(data.message||data.error||"Ошибка API");return data};
-try{const created=await call("/api/admin/restaurants","POST",{slug,name,currency});status.textContent="Ресторан создан. Назначаем владельца…";const owner=await call("/api/admin/restaurants/"+encodeURIComponent(slug)+"/owner","POST",{email,password});
+try{const created=await call("/api/admin/restaurants","POST",{slug,name,currency,timezone});status.textContent="Ресторан создан. Назначаем владельца…";const owner=await call("/api/admin/restaurants/"+encodeURIComponent(slug)+"/owner","POST",{email,password});
 const url=location.origin+created.public_menu_url,link=document.getElementById("menuLink");link.href=url;link.textContent=url;document.getElementById("qr").src="https://api.qrserver.com/v1/create-qr-code/?size=180x180&data="+encodeURIComponent(url);document.getElementById("result").style.display="block";status.textContent=owner.account_existing?"Готово. Этот пользователь уже имел аккаунт: он должен войти со своим прежним паролем.":"Готово. Передайте владельцу почту и временный пароль по безопасному каналу.";document.getElementById("password").value="";document.getElementById("token").value="";
 }catch(error){status.textContent="Ошибка: "+error.message+"\nЕсли ресторан уже создан, проверьте его перед повторной отправкой."}finally{submit.disabled=false}});
 </script></body></html>
