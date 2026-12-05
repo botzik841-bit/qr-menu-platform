@@ -86,9 +86,15 @@ export default {
       return serveAsset(env, "/demo/index.html", request);
     }
 
-    // Cartel is the only registered restaurant during this migration stage.
-    // Unknown slugs must never receive the Cartel page or a misleading SPA fallback.
-    if (parts.length === 1 && /^[a-z0-9-]+$/.test(parts[0])) return notFound();
+    // Every active non-Cartel restaurant gets the shared public menu template.
+    if (parts.length === 1 && /^[a-z0-9][a-z0-9-]{0,46}[a-z0-9]$/.test(parts[0])) {
+      if (!env.DB) return notFound();
+      const restaurant = await env.DB.prepare(
+        "SELECT id FROM restaurants WHERE slug = ?1 AND is_active = 1 LIMIT 1"
+      ).bind(parts[0]).first();
+      if (!restaurant) return notFound();
+      return serveAsset(env, "/menu.html", request);
+    }
 
     return notFound();
   }
