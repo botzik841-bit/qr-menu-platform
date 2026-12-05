@@ -32,7 +32,8 @@ async function verifyPassword(password, user) {
 function cookieToken(request) {
   const raw = request.headers.get("cookie") || "";
   const item = raw.split(";").map((x) => x.trim()).find((x) => x.startsWith("qr_session="));
-  return item ? decodeURIComponent(item.slice("qr_session=".length)) : "";
+  if (!item) return "";
+  try { return decodeURIComponent(item.slice("qr_session=".length)); } catch { return ""; }
 }
 export function sessionCookie(token, maxAge = SESSION_DAYS * 86400) {
   return `qr_session=${encodeURIComponent(token)}; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=${maxAge}`;
@@ -52,8 +53,14 @@ export async function getSessionUser(request, env) {
 export async function handleAuth(request, env, path) {
   if (!env.DB) return Response.json({ error: "database_unavailable" }, { status: 503 });
   if (path === "/api/auth/login" && request.method === "POST") {
+    const requestSize = Number(request.headers.get("content-length") || 0);
+    if (requestSize > 8192) return Response.json({ error: "payload_too_large" }, { status: 413 });
     let body;
-    try { body = await request.json(); } catch { return Response.json({ error: "invalid_json" }, { status: 400 }); }
+    try {
+      const raw = await request.text();
+      if (new TextEncoder().encode(raw).length > 8192) return Response.json({ error: "payload_too_large" }, { status: 413 });
+      body = JSON.parse(raw);
+    } catch { return Response.json({ error: "invalid_json" }, { status: 400 }); }
     const email = typeof body.email === "string" ? body.email.trim().toLowerCase() : "";
     const password = typeof body.password === "string" ? body.password : "";
     if (email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || password.length < 1 || password.length > 200) {
