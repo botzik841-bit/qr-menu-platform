@@ -25,7 +25,7 @@ async function readMenu(env, restaurant) {
   const dishes = await env.DB.prepare("SELECT id, category_id FROM dishes WHERE restaurant_id = ?1 ORDER BY sort_order, id").bind(restaurant.id).all();
   const byCategory = new Map();
   for (const dish of dishes.results || []) { if (!byCategory.has(dish.category_id)) byCategory.set(dish.category_id, []); byCategory.get(dish.category_id).push(dish.id); }
-  for (const section of menu.sections) { const ids = byCategory.get(section.id) || []; section.items = (section.items || []).map((item, index) => [...item, ids[index] || null]); }
+  for (const section of menu.sections) { const ids = byCategory.get(section.id) || []; section.items = (section.items || []).map((item, index) => { const value = [...item]; if (value.length < 6) value.push(null); value[6] = ids[index] || null; return value; }); }
   return menu;
 }
 function validateMenu(body) {
@@ -41,7 +41,7 @@ function validateMenu(body) {
     const items = [];
     for (const item of section.items) {
       if (++total > 1000) return null;
-      const d = Array.isArray(item) ? { name:item[0], price:item[1], weight:item[2], description:item[3], tag:item[4] } : item;
+      const d = Array.isArray(item) ? { name:item[0], price:item[1], weight:item[2], description:item[3], tag:item[4], id:item[6] } : item;
       if (!d || typeof d !== "object" || typeof d.name !== "string") return null;
       const name = cleanText(d.name, 120, true), weight = cleanText(d.weight, 40), description = cleanText(d.description, 500), tag = cleanText(d.tag, 30);
       if ([name, weight, description, tag].includes(undefined)) return null;
@@ -49,7 +49,7 @@ function validateMenu(body) {
       if (typeof price === "number") { if (!Number.isInteger(price) || price < 0 || price > 1000000) return null; }
       else if (price != null && price !== "") { if (typeof price !== "string" || price.length > 40) return null; price = price.trim() || null; }
       else price = null;
-            const id = Array.isArray(item) ? item[5] : d.id;
+            const id = d.id;
       if (id != null && (typeof id !== "string" || !/^[a-zA-Z0-9_-]{1,64}$/.test(id))) return null;
       items.push({ id: id || null, name, price, weight, description, tag });
     }
@@ -57,6 +57,37 @@ function validateMenu(body) {
   }
   return sections;
 }
+async function uploadDishPhoto(request, env, restaurant) {
+  if (!env.MEDIA) return json({ error: "media_storage_unavailable" }, 503);
+  let form;
+  try { form = await request.formData(); } catch { return json({ error: "invalid_form_data" }, 400); }
+  const file = form.get("file"), dishId = form.get("dish_id");
+  if (!file || typeof file.arrayBuffer !== "function" || typeof dishId !== "string") return json({ error: "file_and_dish_id_required" }, 422);
+  if (file.size < 1 || file.size > 5 * 1024 * 1024) return json({ error: "image_must_be_under_5mb" }, 413);
+  const dish = await env.DB.prepare("SELECT id FROM dishes WHERE restaurant_id = ?1 AND id = ?2").bind(restaurant.id, dishId).first();
+  if (!dish) return json({ error: "dish_not_found" }, 404);
+  const buffer = await file.arrayBuffer(), bytes = new Uint8Array(buffer);
+  let mime = "", ext = "";
+  if (bytes[0] === 0x89 && bytes[1] === 0x50 && bytes[2] === 0x4e && bytes[3] === 0x47) { mime = "image/png"; ext = "png"; }
+  else if (bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff) { mime = "image/jpeg"; ext = "jpg"; }
+  else if (bytes.length > 12 && String.fromCharCode(...bytes.slice(0,4)) === "RIFF" && String.fromCharCode(...bytes.slice(8,12)) === "WEBP") { mime = "image/webp"; ext = "webp"; }
+  else return json({ error: "unsupported_image_format" }, 415);
+  const mediaId = crypto.randomUUID().replaceAll("-", "").slice(0, 24);
+  const key = restaurant.slug + "/" + mediaId + "." + ext;
+  const alt = cleanText(form.get("alt_text") || "", 120) || null;
+  const previous = await env.DB.prepare("SELECT r2_key FROM media WHERE restaurant_id = ?1 AND dish_id = ?2").bind(restaurant.id, dishId).all();
+  await env.MEDIA.put(key, buffer, { httpMetadata: { contentType: mime, cacheControl: "public, max-age=31536000, immutable" } });
+  try {
+    await env.DB.batch([
+      env.DB.prepare("DELETE FROM media WHERE restaurant_id = ?1 AND dish_id = ?2").bind(restaurant.id, dishId),
+      env.DB.prepare("INSERT INTO media (id, restaurant_id, dish_id, r2_key, mime_type, byte_size, alt_text) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)").bind(mediaId, restaurant.id, dishId, key, mime, file.size, alt),
+      snapshotStatement(env.DB, restaurant.id)
+    ]);
+  } catch (error) { await env.MEDIA.delete(key); throw error; }
+  for (const old of previous.results || []) await env.MEDIA.delete(old.r2_key);
+  return json({ ok: true, image_url: "/media/" + restaurant.slug + "/" + mediaId }, 201);
+}
+
 export async function handleOwner(request, env, path) {
   if (!env.DB) return json({ error: "database_unavailable" }, 503);
   const user = await getSessionUser(request, env);
@@ -74,6 +105,7 @@ export async function handleOwner(request, env, path) {
   if (!slugValid(slug)) return json({ error: "not_found" }, 404);
   const restaurant = await ownedRestaurant(env, user.id, slug);
   if (!restaurant) return json({ error: "not_found" }, 404);
+  if (parts.length === 2 && parts[1] === "media" && request.method === "POST") return uploadDishPhoto(request, env, restaurant);
   if ((parts.length === 1 || (parts.length === 2 && parts[1] === "menu")) && request.method === "GET") return json({ menu: await readMenu(env, restaurant) });
   if ((parts.length === 1 || (parts.length === 2 && parts[1] === "menu")) && request.method === "PUT") {
     if (restaurant.role !== "owner" && restaurant.role !== "editor") return json({ error: "forbidden" }, 403);
