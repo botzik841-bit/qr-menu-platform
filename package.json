@@ -6,9 +6,15 @@
     "dev": "wrangler dev",
     "deploy:preview": "wrangler deploy --config wrangler.preview.jsonc",
     "deploy": "wrangler deploy",
-    "test": "node --test"
+    "test": "node --test",
+    "build": "esbuild src/qr-client.js --bundle --minify --format=iife --outfile=public/qr-code.js",
+    "pretest": "npm run build"
   },
   "devDependencies": {
-    "wrangler": "^4.50.0"
+    "wrangler": "^4.50.0",
+    "esbuild": "^0.25.12"
+  },
+  "dependencies": {
+    "qrcode": "^1.5.4"
   }
 }
