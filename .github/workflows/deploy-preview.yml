@@ -86,8 +86,9 @@ jobs:
             htmlStart: markup.slice(0, 900)
           };
           console.log("Preview page diagnostics:", JSON.stringify(pageDiagnostics));
-          if (!pageDiagnostics.hasContentRoot || !pageDiagnostics.hasCategoriesNav || !pageDiagnostics.hasTenantSlug) {
-            throw new Error("Restaurant public page did not serve the menu template with its tenant slug");
+          if (publicPage.redirected || publicPage.url !== base + "/test-rest" ||
+              !pageDiagnostics.hasContentRoot || !pageDiagnostics.hasCategoriesNav || !pageDiagnostics.hasTenantSlug) {
+            throw new Error("Restaurant public page did not stay on its tenant URL or include its tenant slug");
           }
           console.log("Preview public menu:", JSON.stringify({
             restaurant: menu.restaurant.name,
