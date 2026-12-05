@@ -111,6 +111,18 @@ export async function handleOwner(request, env, path) {
   const restaurant = await ownedRestaurant(env, user.id, slug);
   if (!restaurant) return json({ error: "not_found" }, 404);
   if (parts.length === 2 && parts[1] === "media" && request.method === "POST") return uploadDishPhoto(request, env, restaurant);
+  if (parts.length === 3 && parts[1] === "media" && request.method === "DELETE") {
+    const mediaId = parts[2];
+    if (!/^[a-f0-9]{24}$/.test(mediaId)) return json({ error: "not_found" }, 404);
+    const media = await env.DB.prepare("SELECT r2_key FROM media WHERE restaurant_id = ?1 AND id = ?2").bind(restaurant.id, mediaId).first();
+    if (!media) return json({ error: "not_found" }, 404);
+    await env.DB.batch([
+      env.DB.prepare("DELETE FROM media WHERE restaurant_id = ?1 AND id = ?2").bind(restaurant.id, mediaId),
+      snapshotStatement(env.DB, restaurant.id)
+    ]);
+    if (env.MEDIA) await env.MEDIA.delete(media.r2_key);
+    return json({ ok: true });
+  }
   if ((parts.length === 1 || (parts.length === 2 && parts[1] === "menu")) && request.method === "GET") return json({ menu: await readMenu(env, restaurant) });
   if ((parts.length === 1 || (parts.length === 2 && parts[1] === "menu")) && request.method === "PUT") {
     if (restaurant.role !== "owner" && restaurant.role !== "editor") return json({ error: "forbidden" }, 403);
