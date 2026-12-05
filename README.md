@@ -51,3 +51,9 @@
 ## CI
 
 GitHub Actions выполняет `npm install` и `npm test` на Node.js 22. Локальная установка Node.js для пользователя не требуется.
+Для автоматической Preview-публикации в GitHub Repository Settings добавьте:
+- Repository variable `CLOUDFLARE_PREVIEW_DEPLOY=true`.
+- Secrets `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`, `PREVIEW_ADMIN_TOKEN` (последний — не короче 32 символов).
+- Cloudflare API token должен иметь права Workers Scripts:Edit, D1:Edit и R2:Edit для dev-аккаунта.
+
+После этого каждый push в `feature/platform-v2` создаёт/проверяет dev R2 bucket, применяет только ожидающие миграции к `qr-menu-platform-dev`, устанавливает Preview `ADMIN_TOKEN` и выкладывает отдельный Worker `dev-qr-menu-platform`. Production Worker `qr-menu-platform` workflow не затрагивает.
