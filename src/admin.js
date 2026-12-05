@@ -282,7 +282,9 @@ async function replaceMenu(request, env, slug) {
   });
   if (dishCount > 1000) throw invalid("sections", "at most 1000 dishes per import");
 
+  const oldMedia = await env.DB.prepare("SELECT r2_key FROM media WHERE restaurant_id = ?1").bind(restaurant.id).all();
   const statements = [
+    env.DB.prepare("DELETE FROM media WHERE restaurant_id = ?1").bind(restaurant.id),
     // ON DELETE CASCADE removes dishes of this restaurant's categories; other restaurants are untouched (restaurant_id filter).
     env.DB.prepare("DELETE FROM categories WHERE restaurant_id = ?1").bind(restaurant.id)
   ];
@@ -292,6 +294,7 @@ async function replaceMenu(request, env, slug) {
   });
   statements.push(snapshotStatement(env.DB, restaurant.id));
   await env.DB.batch(statements); // one transaction: on any error nothing changes
+  if (env.MEDIA && oldMedia.results?.length) await Promise.allSettled(oldMedia.results.map((row) => env.MEDIA.delete(row.r2_key)));
   return json({ restaurant: slug, sections: sections.length, dishes: dishCount, public_menu_url: `/api/public/${slug}/menu` });
 }
 
