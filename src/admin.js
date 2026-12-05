@@ -207,9 +207,11 @@ async function createOwner(request, env, slug) {
   const password = typeof body.password === "string" ? body.password : "";
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 254) throw invalid("email", "A valid email is required");
   if (password.length < 12 || password.length > 200) throw invalid("password", "Password must be 12-200 characters");
-  const existing = await env.DB.prepare("SELECT id FROM users WHERE email = ?1").bind(email).first();
+  const existing = await env.DB.prepare("SELECT id, is_active FROM users WHERE email = ?1").bind(email).first();
   let userId;
+  const accountExisting = Boolean(existing);
   if (existing) {
+    if (!existing.is_active) throw new HttpError(409, "account_inactive", "This user account is inactive");
     userId = existing.id;
   } else {
     userId = crypto.randomUUID();
@@ -225,7 +227,7 @@ async function createOwner(request, env, slug) {
     if (!isUnique(err)) throw err;
     throw new HttpError(409, "owner_already_assigned", "This user already has access to this restaurant");
   }
-  return json({ ok: true, restaurant: slug, email, role: "owner" }, 201);
+  return json({ ok: true, restaurant: slug, email, role: "owner", account_existing: accountExisting }, 201);
 }
 
 async function createCategory(request, env, slug) {
