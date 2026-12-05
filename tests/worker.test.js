@@ -58,6 +58,21 @@ test("health endpoint reports database and media bindings", async () => {
   });
 });
 
+test("baseline security headers are present on API, static, and error responses", async () => {
+  const requests = [
+    new Request("https://example.test/api/health"),
+    new Request("https://example.test/cartel"),
+    new Request("https://example.test/not-a-route")
+  ];
+  for (const request of requests) {
+    const response = await worker.fetch(request, makeEnv());
+    assert.equal(response.headers.get("x-content-type-options"), "nosniff");
+    assert.equal(response.headers.get("x-frame-options"), "DENY");
+    assert.equal(response.headers.get("referrer-policy"), "strict-origin-when-cross-origin");
+    assert.equal(response.headers.get("permissions-policy"), "camera=(), microphone=(), geolocation=()");
+  }
+});
+
 test("Cartel route serves the existing menu template", async () => {
   const response = await worker.fetch(
     new Request("https://example.test/cartel"),
