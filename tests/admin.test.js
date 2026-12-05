@@ -73,7 +73,7 @@ test("create restaurant: validation, slug uniqueness, reserved slugs", async () 
   assert.equal(ok.status, 201);
   const created = await ok.json();
   assert.equal(created.restaurant.slug, "luna");
-  assert.equal(created.public_menu_url, "/api/public/luna/menu");
+  assert.equal(created.public_menu_url, "/luna");
   // exact duplicate, and case-insensitive duplicate (slug column is COLLATE NOCASE; uppercase is also rejected by validation)
   assert.equal((await call("POST", "/api/admin/restaurants", { slug: "luna", name: "Again" })).status, 409);
   assert.equal((await call("POST", "/api/admin/restaurants", { slug: "cartel", name: "Fake Cartel" })).status, 409);
