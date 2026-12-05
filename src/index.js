@@ -67,7 +67,7 @@ async function routeRequest(request, env) {
     const url = new URL(request.url);
     const path = url.pathname.replace(/\/+$/, "") || "/";
 
-    if (path === "/api/auth/login" || path === "/api/auth/logout" || path === "/api/auth/me") {
+    if (path === "/api/auth/login" || path === "/api/auth/logout" || path === "/api/auth/me" || path === "/api/auth/password") {
       return handleAuth(request, env, path);
     }
     if (path === "/api/owner" || path.startsWith("/api/owner/")) {
