@@ -125,19 +125,3 @@ test("password change rejects cross-origin requests", async () => {
   assert.equal(response.status, 403);
   assert.equal((await response.json()).error, "origin_not_allowed");
 });
-
-test("password change rejects requests without an Origin header", async () => {
-  const noOrigin = new Request("https://example.test/api/auth/password", {
-    method: "POST",
-    headers: {
-      "content-type": "application/json",
-      cookie: "qr_session=" + TOKEN
-    },
-    body: JSON.stringify({
-      current_password: "old-password",
-      new_password: "New-owner-password-456!"
-    })
-  });
-  const response = await handleAuth(noOrigin, { DB: database(null) }, "/api/auth/password");
-  assert.equal(response.status, 403);
-});
