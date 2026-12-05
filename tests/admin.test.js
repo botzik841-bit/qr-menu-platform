@@ -446,3 +446,31 @@ test("sessions: expired sessions and deactivated users lose access immediately",
   assert.equal(inactiveOwner.status, 401, "deactivated user cannot access owner APIs");
   assert.equal((await login()).status, 401, "deactivated user cannot log in again");
 });
+
+
+test("login rate limit blocks repeated failures by IP and email, then allows a fresh IP", async () => {
+  const created = await call("POST", "/api/admin/restaurants", { slug: "ratelimit-place", name: "Rate Limit Place" });
+  assert.equal(created.status, 201);
+  const provision = await call("POST", "/api/admin/restaurants/ratelimit-place/owner", {
+    email: "ratelimit@example.com", password: "rate-limit-password-42"
+  });
+  assert.equal(provision.status, 201);
+
+  const attempt = (password, ip) => worker.fetch(new Request("https://example.test/api/auth/login", {
+    method: "POST",
+    headers: { "content-type": "application/json", "cf-connecting-ip": ip },
+    body: JSON.stringify({ email: "ratelimit@example.com", password })
+  }), env);
+
+  for (let i = 0; i < 5; i++) {
+    const response = await attempt("wrong-password-" + i, "192.0.2.44");
+    assert.equal(response.status, 401, "failed credentials remain indistinguishable before the threshold");
+  }
+  const limited = await attempt("rate-limit-password-42", "192.0.2.44");
+  assert.equal(limited.status, 429, "correct credentials are blocked after repeated failures from the same IP");
+  assert.equal(limited.headers.get("retry-after"), "900");
+  assert.equal((await limited.json()).error, "too_many_attempts");
+
+  const freshIp = await attempt("rate-limit-password-42", "192.0.2.45");
+  assert.equal(freshIp.status, 200, "a separate legitimate IP is not locked out");
+});
