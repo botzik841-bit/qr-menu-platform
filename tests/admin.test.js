@@ -269,11 +269,18 @@ test("owner account: provision, login, tenant-scoped menu editing and logout", a
     method: "POST", headers: { cookie }, body: form
   }), env);
   assert.equal(uploaded.status, 201);
-  const imageUrl = (await publicMenu("ownerplace")).body.sections[0].items[0][5];
+  let imageUrl = (await publicMenu("ownerplace")).body.sections[0].items[0][5];
   assert.ok(imageUrl.startsWith("/media/ownerplace/"));
   const imageResponse = await worker.fetch(new Request("https://example.test" + imageUrl), env);
   assert.equal(imageResponse.status, 200);
   assert.equal(imageResponse.headers.get("content-type"), "image/png");
+  const mediaId = imageUrl.split("/").pop();
+  const removePhoto = await worker.fetch(new Request("https://example.test/api/owner/ownerplace/media/" + mediaId, { method: "DELETE", headers: { cookie } }), env);
+  assert.equal(removePhoto.status, 200);
+  assert.equal(mediaStore.size, 0, "owner can remove a dish photo");
+  const reupload = await worker.fetch(new Request("https://example.test/api/owner/ownerplace/media", { method: "POST", headers: { cookie }, body: form }), env);
+  assert.equal(reupload.status, 201);
+  imageUrl = (await publicMenu("ownerplace")).body.sections[0].items[0][5];
   const removeDish = await worker.fetch(new Request("https://example.test/api/owner/ownerplace/menu", {
     method: "PUT", headers: { cookie, "content-type": "application/json" },
     body: JSON.stringify({ sections: [{ id: "mains", title: "Основное", group: "kitchen", items: [] }] })
