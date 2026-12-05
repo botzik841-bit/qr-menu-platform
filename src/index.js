@@ -63,8 +63,7 @@ async function serveRestaurantMenu(env, request, slug) {
   return new Response(body, { status: response.status, headers });
 }
 
-export default {
-  async fetch(request, env) {
+async function routeRequest(request, env) {
     const url = new URL(request.url);
     const path = url.pathname.replace(/\/+$/, "") || "/";
 
@@ -194,5 +193,20 @@ export default {
     }
 
     return notFound();
+}
+
+export default {
+  async fetch(request, env) {
+    const response = await routeRequest(request, env);
+    const headers = new Headers(response.headers);
+    headers.set("x-content-type-options", "nosniff");
+    headers.set("x-frame-options", "DENY");
+    headers.set("referrer-policy", "strict-origin-when-cross-origin");
+    headers.set("permissions-policy", "camera=(), microphone=(), geolocation=()");
+    return new Response(response.body, {
+      status: response.status,
+      statusText: response.statusText,
+      headers
+    });
   }
 };
