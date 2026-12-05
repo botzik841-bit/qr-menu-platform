@@ -60,3 +60,5 @@ GitHub Actions выполняет `npm install` и `npm test` на Node.js 22. �
 - Cloudflare API token должен иметь права Workers Scripts:Edit, D1:Edit и R2:Edit для dev-аккаунта.
 
 После этого каждый push в `feature/platform-v2` создаёт/проверяет dev R2 bucket, применяет только ожидающие миграции к `qr-menu-platform-dev`, устанавливает Preview `ADMIN_TOKEN` и выкладывает отдельный Worker `dev-qr-menu-platform`. Production Worker `qr-menu-platform` workflow не затрагивает.
+
+Если Preview workflow был пропущен до добавления variable/secrets, достаточно нового push в `feature/platform-v2`, чтобы запустить его повторно. Этот коммит используется для такого повторного запуска.
