@@ -449,6 +449,52 @@ test("sessions: expired sessions and deactivated users lose access immediately",
 
 
 
+
+test("owner provisioning is atomic and reuses an existing account without changing its password", async () => {
+  const first = await call("POST", "/api/admin/restaurants", { slug: "atomic-owner-one", name: "Atomic Owner One" });
+  assert.equal(first.status, 201);
+  const second = await call("POST", "/api/admin/restaurants", { slug: "atomic-owner-two", name: "Atomic Owner Two" });
+  assert.equal(second.status, 201);
+
+  // Force the membership insert to fail. The user insert must roll back with it.
+  await env.DB.prepare(`
+    CREATE TRIGGER fail_atomic_owner_membership
+    BEFORE INSERT ON restaurant_users
+    WHEN NEW.restaurant_id = (SELECT id FROM restaurants WHERE slug = 'atomic-owner-one')
+    BEGIN SELECT RAISE(ABORT, 'forced membership failure'); END
+  `).run();
+  const failed = await call("POST", "/api/admin/restaurants/atomic-owner-one/owner", {
+    email: "atomic-owner@example.com", password: "initial-password-strong-42"
+  });
+  assert.equal(failed.status, 500);
+  const orphan = await env.DB.prepare("SELECT id FROM users WHERE email = 'atomic-owner@example.com'").first();
+  assert.equal(orphan, null, "failed membership creation must not leave an orphan user");
+  await env.DB.prepare("DROP TRIGGER fail_atomic_owner_membership").run();
+
+  const created = await call("POST", "/api/admin/restaurants/atomic-owner-one/owner", {
+    email: "atomic-owner@example.com", password: "initial-password-strong-42"
+  });
+  assert.equal(created.status, 201);
+  const assigned = await call("POST", "/api/admin/restaurants/atomic-owner-two/owner", {
+    email: "atomic-owner@example.com", password: "must-not-replace-existing-password-42"
+  });
+  assert.equal(assigned.status, 201);
+  assert.equal((await assigned.json()).account_existing, true);
+
+  const login = async (password) => worker.fetch(new Request("https://example.test/api/auth/login", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ email: "atomic-owner@example.com", password })
+  }), env);
+  assert.equal((await login("initial-password-strong-42")).status, 200, "existing account password remains unchanged");
+  assert.equal((await login("must-not-replace-existing-password-42")).status, 401, "provisioning another restaurant never silently resets a password");
+
+  const membershipCount = await env.DB.prepare(
+    "SELECT count(*) AS n FROM restaurant_users ru JOIN users u ON u.id = ru.user_id WHERE u.email = 'atomic-owner@example.com'"
+  ).first();
+  assert.equal(membershipCount.n, 2, "one user can own multiple restaurants without duplicate accounts");
+});
+
 test("admin password reset is owner-scoped and revokes every existing session", async () => {
   const created = await call("POST", "/api/admin/restaurants", { slug: "password-reset-place", name: "Password Reset Place" });
   assert.equal(created.status, 201);
