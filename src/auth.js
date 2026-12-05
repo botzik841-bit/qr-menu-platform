@@ -21,7 +21,7 @@ export async function hashPassword(password) {
   const salt = hex(crypto.getRandomValues(new Uint8Array(16)));
   return { password_hash: await derive(password, salt), password_salt: salt, password_iterations: PASSWORD_ITERATIONS };
 }
-async function verifyPassword(password, user) {
+export async function verifyPassword(password, user) {
   const actual = await derive(password, user.password_salt, user.password_iterations);
   const a = fromHex(actual), b = fromHex(user.password_hash);
   if (a.length !== b.length || !a.length) return false;
@@ -141,6 +141,40 @@ export async function handleAuth(request, env, path) {
     await env.DB.prepare("INSERT INTO sessions (token_hash, user_id, expires_at) VALUES (?1, ?2, ?3)")
       .bind(await digest(token), user.id, expires).run();
     return Response.json({ ok: true, email: user.email }, { headers: { "set-cookie": sessionCookie(token) } });
+  }
+  if (path === "/api/auth/password" && request.method === "POST") {
+    const token = cookieToken(request);
+    const sessionUser = await getSessionUser(request, env);
+    if (!sessionUser || !token) return Response.json({ error: "unauthorized" }, { status: 401, headers: { "cache-control": "no-store" } });
+    const requestSize = Number(request.headers.get("content-length") || 0);
+    if (requestSize > 8192) return Response.json({ error: "payload_too_large" }, { status: 413 });
+    let body;
+    try {
+      const raw = await request.text();
+      if (new TextEncoder().encode(raw).length > 8192) return Response.json({ error: "payload_too_large" }, { status: 413 });
+      body = JSON.parse(raw);
+    } catch { return Response.json({ error: "invalid_json" }, { status: 400 }); }
+    if (!body || typeof body !== "object" || Array.isArray(body)) return Response.json({ error: "validation_failed" }, { status: 422 });
+    const currentPassword = typeof body.current_password === "string" ? body.current_password : "";
+    const newPassword = typeof body.new_password === "string" ? body.new_password : "";
+    if (currentPassword.length < 1 || currentPassword.length > 200) return Response.json({ error: "current_password_required" }, { status: 422 });
+    if (newPassword.length < 12 || newPassword.length > 200) return Response.json({ error: "password_must_be_12_to_200_characters" }, { status: 422 });
+    if (currentPassword === newPassword) return Response.json({ error: "new_password_must_be_different" }, { status: 422 });
+    const account = await env.DB.prepare("SELECT * FROM users WHERE id = ?1 AND is_active = 1 LIMIT 1").bind(sessionUser.id).first();
+    if (!account || !(await verifyPassword(currentPassword, account))) {
+      return Response.json({ error: "current_password_incorrect" }, { status: 403, headers: { "cache-control": "no-store" } });
+    }
+    const passwordData = await hashPassword(newPassword);
+    const newToken = hex(crypto.getRandomValues(new Uint8Array(32)));
+    const expires = new Date(Date.now() + SESSION_DAYS * 86400000).toISOString();
+    await env.DB.batch([
+      env.DB.prepare("UPDATE users SET password_hash = ?1, password_salt = ?2, password_iterations = ?3 WHERE id = ?4 AND is_active = 1")
+        .bind(passwordData.password_hash, passwordData.password_salt, passwordData.password_iterations, sessionUser.id),
+      env.DB.prepare("DELETE FROM sessions WHERE user_id = ?1").bind(sessionUser.id),
+      env.DB.prepare("INSERT INTO sessions (token_hash, user_id, expires_at) VALUES (?1, ?2, ?3)")
+        .bind(await digest(newToken), sessionUser.id, expires)
+    ]);
+    return Response.json({ ok: true }, { headers: { "set-cookie": sessionCookie(newToken), "cache-control": "no-store" } });
   }
   if (path === "/api/auth/logout" && request.method === "POST") {
     const token = cookieToken(request);
