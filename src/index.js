@@ -1,4 +1,6 @@
 import { handleAdmin } from "./admin.js";
+import { handleAuth } from "./auth.js";
+import { handleOwner } from "./owner.js";
 
 const JSON_HEADERS = {
   "content-type": "application/json; charset=utf-8",
@@ -27,6 +29,13 @@ export default {
   async fetch(request, env) {
     const url = new URL(request.url);
     const path = url.pathname.replace(/\/+$/, "") || "/";
+
+    if (path === "/api/auth/login" || path === "/api/auth/logout" || path === "/api/auth/me") {
+      return handleAuth(request, env, path);
+    }
+    if (path === "/api/owner" || path.startsWith("/api/owner/")) {
+      return handleOwner(request, env, path);
+    }
 
     if (path === "/api/admin" || path.startsWith("/api/admin/")) {
       return handleAdmin(request, env, path);
@@ -81,6 +90,9 @@ export default {
     if (path === "/" || path === "/cartel") {
       return serveAsset(env, "/index.html", request);
     }
+
+    if (path === "/login") return serveAsset(env, "/login.html", request);
+    if (path === "/dashboard") return serveAsset(env, "/dashboard.html", request);
 
     if (path === "/demo") {
       return serveAsset(env, "/demo/index.html", request);
