@@ -1,8 +1,8 @@
 import { getSessionUser } from "./auth.js";
 import { snapshotStatement } from "./snapshot.js";
 
-function json(data, status = 200) {
-  return Response.json(data, { status, headers: { "cache-control": "no-store", "x-content-type-options": "nosniff" } });
+function json(data, status = 200, extraHeaders = {}) {
+  return Response.json(data, { status, headers: { "cache-control": "no-store", "x-content-type-options": "nosniff", ...extraHeaders } });
 }
 function slugValid(slug) { return /^[a-z0-9][a-z0-9-]{0,46}[a-z0-9]$/.test(slug); }
 function cleanText(value, max, required = false) {
