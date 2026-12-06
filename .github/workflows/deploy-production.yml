@@ -33,7 +33,7 @@ jobs:
           node-version: 22
 
       - name: Install dependencies
-        run: npm install
+        run: npm ci
 
       - name: Build QR assets
         run: npm run build
@@ -44,7 +44,7 @@ jobs:
           test -n "$CLOUDFLARE_ACCOUNT_ID"
 
       - name: Apply Production D1 migrations
-        run: npx wrangler d1 migrations apply DB --remote --config wrangler.production.jsonc --force
+        run: npx wrangler d1 migrations apply qr-menu-platform-prod --remote --config wrangler.production.jsonc --force
 
       - name: Deploy Production Worker
         run: npx wrangler deploy --config wrangler.production.jsonc
