@@ -858,3 +858,16 @@ test("admin API returns retryable database errors without leaking internals", as
   assert.equal(body.message, "Database temporarily unavailable");
   assert.equal(JSON.stringify(body).includes("simulated admin database outage"), false);
 });
+
+
+test("authentication API returns retryable database errors without exposing internals", async () => {
+  const brokenDb = { ...env, DB: { prepare() { throw new Error("D1_ERROR: simulated auth database outage"); } } };
+  const response = await worker.fetch(new Request("https://example.test/api/auth/login", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ email: "any@example.com", password: "irrelevant-password" })
+  }), brokenDb);
+  assert.equal(response.status, 503);
+  assert.equal(response.headers.get("retry-after"), "5");
+  assert.equal((await response.json()).error, "database_unavailable");
+});
