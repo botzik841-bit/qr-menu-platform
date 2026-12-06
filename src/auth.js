@@ -115,9 +115,10 @@ async function recordPasswordChangeFailure(env, key) {
   // Keep password-change buckets bounded just like login buckets.
   await env.DB.prepare(`
     DELETE FROM login_rate_limits
-    WHERE window_started_at <= datetime('now', '-1 day')
+    WHERE bucket_key <> ?1
+      AND window_started_at <= datetime('now', '-1 day')
       AND (blocked_until IS NULL OR blocked_until <= CURRENT_TIMESTAMP)
-  `).run();
+  `).bind(key).run();
   await env.DB.prepare(`
     INSERT INTO login_rate_limits (bucket_key, attempts, window_started_at, blocked_until)
     VALUES (?1, 1, CURRENT_TIMESTAMP, NULL)
