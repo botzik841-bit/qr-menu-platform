@@ -166,7 +166,7 @@ async function handleOwnerRequest(request, env, path) {
     try { sameOrigin = Boolean(origin) && new URL(origin).origin === new URL(request.url).origin; } catch {}
     if (origin && !sameOrigin) return json({ error: "origin_not_allowed" }, 403);
   }
-  if (!env.DB) return json({ error: "database_unavailable" }, 503);
+  if (!env.DB) return json({ error: "database_unavailable" }, 503, { "retry-after": "5" });
   const user = await getSessionUser(request, env);
   if (!user) return json({ error: "unauthorized" }, 401);
   const parts = path.split("/").filter(Boolean).slice(2);
