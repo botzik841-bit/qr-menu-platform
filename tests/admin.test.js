@@ -435,15 +435,14 @@ test("owner account: provision, login, tenant-scoped menu editing and logout", a
   `).run();
   let uploadFailure;
   try {
-    await worker.fetch(new Request("https://example.test/api/owner/ownerplace/media", {
+    uploadFailure = await worker.fetch(new Request("https://example.test/api/owner/ownerplace/media", {
       method: "POST", headers: { cookie }, body: form
     }), env);
-  } catch (error) {
-    uploadFailure = error;
   } finally {
     await env.DB.prepare("DROP TRIGGER fail_owner_media_insert").run();
   }
-  assert.ok(uploadFailure, "D1 metadata failure is surfaced to the caller");
+  assert.equal(uploadFailure.status, 503, "D1 metadata failure returns a retryable service error");
+  assert.equal((await uploadFailure.json()).error, "database_unavailable");
   assert.equal(mediaStore.size, 1, "failed metadata write removes the unreferenced R2 object");
   assert.equal((await publicMenu("ownerplace")).body.sections[0].items[0][5], imageUrl,
     "failed replacement keeps the previous photo published");
