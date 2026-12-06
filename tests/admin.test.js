@@ -844,3 +844,17 @@ test("admin API fails closed when authentication rate limiting is not configured
   assert.equal(response.status, 503);
   assert.equal((await response.json()).error, "admin_rate_limit_unavailable");
 });
+
+
+test("admin API returns retryable database errors without leaking internals", async () => {
+  const brokenDb = { ...env, DB: { prepare() { throw new Error("D1_ERROR: simulated admin database outage"); } } };
+  const response = await call("POST", "/api/admin/restaurants", {
+    slug: "admin-db-outage", name: "Unavailable"
+  }, { e: brokenDb });
+  assert.equal(response.status, 503);
+  assert.equal(response.headers.get("retry-after"), "5");
+  const body = await response.json();
+  assert.equal(body.error, "database_unavailable");
+  assert.equal(body.message, "Database temporarily unavailable");
+  assert.equal(JSON.stringify(body).includes("simulated admin database outage"), false);
+});
