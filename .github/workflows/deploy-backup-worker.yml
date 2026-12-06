@@ -13,6 +13,14 @@ on:
         options:
           - "no"
           - "yes"
+      run_initial_backup:
+        description: "Run the first one-time backup against Production R2"
+        required: true
+        type: choice
+        default: "no"
+        options:
+          - "no"
+          - "yes"
 
 concurrency:
   group: qr-menu-r2-backup-worker
@@ -57,7 +65,7 @@ jobs:
 
 
   run-initial-backup:
-    if: ${{ github.event_name == 'push' && contains(github.event.head_commit.message, '[run-initial-backup]') }}
+    if: ${{ (github.event_name == 'workflow_dispatch' && inputs.run_initial_backup == 'yes') || (github.event_name == 'push' && contains(github.event.head_commit.message, '[run-initial-backup]')) }}
     runs-on: ubuntu-latest
     environment: production
     env:
