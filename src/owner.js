@@ -152,7 +152,11 @@ async function uploadDishPhoto(request, env, restaurant) {
       env.DB.prepare("INSERT INTO media (id, restaurant_id, dish_id, r2_key, mime_type, byte_size, alt_text) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)").bind(mediaId, restaurant.id, dishId, key, mime, file.size, alt),
       snapshotStatement(env.DB, restaurant.id)
     ]);
-  } catch (error) { await env.MEDIA.delete(key); throw error; }
+  } catch (error) {
+    try { await env.MEDIA.delete(key); }
+    catch (cleanupError) { console.error("owner media rollback failed", cleanupError && cleanupError.message); }
+    throw error;
+  }
   if (previous.results?.length) await Promise.allSettled(previous.results.map((old) => env.MEDIA.delete(old.r2_key)));
   return json({ ok: true, image_url: "/media/" + restaurant.slug + "/" + mediaId }, 201);
 }
