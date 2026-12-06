@@ -775,6 +775,13 @@ test("owner API returns retryable infrastructure errors without masking unrelate
   assert.equal(dbFailure.headers.get("retry-after"), "5");
   assert.equal((await dbFailure.json()).error, "database_unavailable");
 
+  const brokenCodePath = { ...env, DB: { prepare() { throw new Error("unexpected programming failure"); } } };
+  await assert.rejects(
+    worker.fetch(new Request("https://example.test/api/owner", { headers: { cookie } }), brokenCodePath),
+    /unexpected programming failure/,
+    "unexpected programming errors are not mislabeled as database outages"
+  );
+
   const save = await worker.fetch(new Request("https://example.test/api/owner/owner-errors/menu", {
     method: "PUT", headers: { cookie, "content-type": "application/json" },
     body: JSON.stringify({ sections: [{ id: "mains", title: "Основное", items: [["Суп", 250]] }] })
