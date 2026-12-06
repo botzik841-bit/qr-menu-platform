@@ -97,6 +97,7 @@ jobs:
           WRANGLER_PID=$!
           trap 'kill "$WRANGLER_PID" 2>/dev/null || true' EXIT
 
+          # Remote preview can take over 90 seconds to become ready on GitHub-hosted runners.
           READY=0
           for attempt in $(seq 1 120); do
             if grep -q "Ready on http://127.0.0.1:8787" /tmp/wrangler-backup.log; then
