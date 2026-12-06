@@ -246,17 +246,28 @@ async function handleOwnerRequest(request, env, path) {
 }
 
 
-function isD1Unavailable(error) {
-  const message = String(error && error.message || error || "");
-  return /\bD1_(?:ERROR|EXEC_ERROR|BINDING_ERROR)\b|SQLITE_BUSY|SQLITE_LOCKED|database is locked|database is busy/i.test(message);
+function d1ErrorMessage(error) {
+  return String(error && error.message || error || "");
+}
+function isRetryableD1Error(error) {
+  return /Network connection lost|Replica disconnected from primary|D1 DB reset because its code was updated|Internal error while starting up D1 DB storage caused object to be reset|Internal error in D1 DB storage caused object to be reset|Cannot resolve D1 DB due to transient issue on remote node|D1 DB is overloaded\. (?:Requests queued for too long|Too many requests queued)|D1 DB is overloaded\. Too many resources consumed within a 10 second window|D1 DB's isolate exceeded its memory limit and was reset|SQLITE_BUSY|SQLITE_LOCKED|database is locked|database is busy|\b7429\b/i.test(d1ErrorMessage(error));
+}
+function isD1Error(error) {
+  return /\bD1_(?:ERROR|EXEC_ERROR|TYPE_ERROR|COLUMN_NOTFOUND|BINDING_ERROR)\b|SQLITE_[A-Z_]+|database is locked|database is busy/i.test(d1ErrorMessage(error));
 }
 
 export async function handleOwner(request, env, path) {
   try {
     return await handleOwnerRequest(request, env, path);
   } catch (error) {
-    if (!isD1Unavailable(error)) throw error;
-    console.error("owner database operation failed", error && error.message);
-    return json({ error: "database_unavailable" }, 503, { "retry-after": "5" });
+    if (isRetryableD1Error(error)) {
+      console.error("owner database temporarily unavailable", error && error.message);
+      return json({ error: "database_unavailable" }, 503, { "retry-after": "5" });
+    }
+    if (isD1Error(error)) {
+      console.error("owner database operation failed", error && error.message);
+      return json({ error: "internal_error" }, 500);
+    }
+    throw error;
   }
 }
