@@ -23,9 +23,13 @@ async function digest(object) {
 
 export default {
   async fetch(request, env) {
-    const prefix = new URL(request.url).searchParams.get("prefix");
-    if (!prefix || !prefix.startsWith("snapshots/")) {
-      return Response.json({ ok: false, error: "A snapshot prefix is required" }, { status: 400 });
+    const allBackupObjects = await listAll(env.BACKUP_MEDIA);
+    const prefixes = [...new Set(allBackupObjects
+      .map((object) => object.key.split("/").slice(0, 2).join("/") + "/")
+      .filter((value) => value.startsWith("snapshots/")))].sort().reverse();
+    const prefix = prefixes[0];
+    if (!prefix) {
+      return Response.json({ ok: false, error: "No snapshot found in backup bucket" }, { status: 409 });
     }
 
     const [sourceObjects, backupObjects] = await Promise.all([
