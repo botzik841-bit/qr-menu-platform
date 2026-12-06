@@ -467,6 +467,10 @@ export async function handleAdmin(request, env, path) {
       const { headers, ...rest } = err.extra;
       return json({ error: err.code, message: err.message, ...rest }, err.status, headers || {});
     }
+    if (/\\bD1_(?:ERROR|EXEC_ERROR|BINDING_ERROR)\\b|SQLITE_BUSY|SQLITE_LOCKED|database is locked|database is busy/i.test(String(err && err.message || err || ""))) {
+      console.error("admin database operation failed", err && err.message);
+      return json({ error: "database_unavailable", message: "Database temporarily unavailable" }, 503, { "retry-after": "5" });
+    }
     console.error("admin api error", err && err.message);
     return json({ error: "internal_error", message: "Unexpected error" }, 500);
   }
