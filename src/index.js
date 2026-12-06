@@ -201,10 +201,16 @@ async function routeRequest(request, env) {
 
     // Every active non-Cartel restaurant gets the shared public menu template.
     if (parts.length === 1 && /^[a-z0-9][a-z0-9-]{0,46}[a-z0-9]$/.test(parts[0])) {
-      if (!env.DB) return notFound();
-      const restaurant = await env.DB.prepare(
-        "SELECT id FROM restaurants WHERE slug = ?1 AND is_active = 1 LIMIT 1"
-      ).bind(parts[0]).first();
+      if (!env.DB) return json({ error: "database_unavailable" }, 503, { "retry-after": "5" });
+      let restaurant;
+      try {
+        restaurant = await env.DB.prepare(
+          "SELECT id FROM restaurants WHERE slug = ?1 AND is_active = 1 LIMIT 1"
+        ).bind(parts[0]).first();
+      } catch (error) {
+        console.error("restaurant page lookup failed", error && error.message);
+        return json({ error: "database_unavailable" }, 503, { "retry-after": "5" });
+      }
       if (!restaurant) return notFound();
       return serveRestaurantMenu(env, request, parts[0]);
     }
