@@ -98,6 +98,7 @@ test("rejects missing or identical bucket bindings", async () => {
 
 test("fails the run if a source object cannot be read", async () => {
   const source = makeBucket([{ key: "missing.webp" }]);
+  source.get = async () => null;
   const backup = makeBucket([]);
   await assert.rejects(
     runBackup(
