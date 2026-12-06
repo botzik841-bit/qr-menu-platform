@@ -255,7 +255,7 @@ export async function handleAuth(request, env, path) {
     return await handleAuthRequest(request, env, path);
   } catch (error) {
     const message = String(error && error.message || error || "");
-    if (!/\\bD1_(?:ERROR|EXEC_ERROR|BINDING_ERROR)\\b|SQLITE_BUSY|SQLITE_LOCKED|database is locked|database is busy/i.test(message)) throw error;
+    if (!/\bD1_(?:ERROR|EXEC_ERROR|BINDING_ERROR)\b|SQLITE_BUSY|SQLITE_LOCKED|database is locked|database is busy/i.test(message)) throw error;
     console.error("authentication database operation failed", error && error.message);
     return Response.json({ error: "database_unavailable" }, {
       status: 503,
