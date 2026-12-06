@@ -119,7 +119,7 @@ function imageDimensionsValid(dimensions) {
 }
 
 async function uploadDishPhoto(request, env, restaurant) {
-  if (!env.MEDIA) return json({ error: "media_storage_unavailable" }, 503);
+  if (!env.MEDIA) return json({ error: "media_storage_unavailable" }, 503, { "retry-after": "5" });
   const requestSize = Number(request.headers.get("content-length") || 0);
   if (requestSize > 5 * 1024 * 1024 + 65536) return json({ error: "upload_too_large" }, 413);
   let form;
