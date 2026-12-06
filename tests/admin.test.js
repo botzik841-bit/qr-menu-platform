@@ -232,10 +232,41 @@ test("Cartel is protected: API writes are refused and its snapshot is unchanged"
   assert.equal(m.sections.flatMap((s) => s.items).filter((i) => !Array.isArray(i)).length, 3, "subheadings still present");
 });
 
-test("deactivated restaurant disappears from public and admin APIs", async () => {
+test("deactivated restaurant is hidden from public, owner and media routes while its data is preserved", async () => {
+  const provision = await call("POST", "/api/admin/restaurants/bistro/owner", {
+    email: "bistro-owner@example.com", password: "bistro-owner-password-42"
+  });
+  assert.equal(provision.status, 201);
+  const login = await worker.fetch(new Request("https://example.test/api/auth/login", {
+    method: "POST", headers: { "content-type": "application/json" },
+    body: JSON.stringify({ email: "bistro-owner@example.com", password: "bistro-owner-password-42" })
+  }), env);
+  assert.equal(login.status, 200);
+  const cookie = login.headers.get("set-cookie").split(";")[0];
+
+  const ownerMenu = await worker.fetch(new Request("https://example.test/api/owner/bistro", { headers: { cookie } }), env);
+  assert.equal(ownerMenu.status, 200);
+  const dishId = (await ownerMenu.json()).menu.sections[0].items[0][6];
+  const form = new FormData();
+  form.append("dish_id", dishId);
+  form.append("file", new Blob([Uint8Array.from([0x89,0x50,0x4e,0x47,0x0d,0x0a,0x1a,0x0a,0,0,0,13,0x49,0x48,0x44,0x52,0,0,0,1,0,0,0,1,8,6,0,0,0])], { type: "image/png" }), "dish.png");
+  const uploaded = await worker.fetch(new Request("https://example.test/api/owner/bistro/media", {
+    method: "POST", headers: { cookie }, body: form
+  }), env);
+  assert.equal(uploaded.status, 201);
+  const imageUrl = (await uploaded.json()).image_url;
+  assert.equal(mediaStore.size, 1);
+
   await env.DB.prepare("UPDATE restaurants SET is_active = 0 WHERE slug = 'bistro'").run();
   assert.equal((await publicMenu("bistro")).status, 404);
   assert.equal((await call("PUT", "/api/admin/restaurants/bistro/menu", { sections: [{ id: "a-b", title: "x", items: [] }] })).status, 404);
+  assert.equal((await worker.fetch(new Request("https://example.test/api/owner/bistro", { headers: { cookie } }), env)).status, 404,
+    "an existing owner session cannot access an inactive restaurant");
+  const ownerList = await worker.fetch(new Request("https://example.test/api/owner", { headers: { cookie } }), env);
+  assert.deepEqual((await ownerList.json()).restaurants, [], "inactive restaurant is removed from the owner's active restaurant list");
+  assert.equal((await worker.fetch(new Request("https://example.test" + imageUrl), env)).status, 404,
+    "media URL is inaccessible while the restaurant is inactive");
+  assert.equal(mediaStore.size, 1, "deactivation preserves the R2 object instead of irreversibly deleting the photo");
 });
 
 test("method and path handling in the admin API", async () => {
