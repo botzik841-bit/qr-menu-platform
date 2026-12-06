@@ -19,13 +19,13 @@ test("owner dashboard warns before losing unsaved menu changes", () => {
   assert.ok(html.includes("Переключиться и потерять их"));
 });
 
-test("owner dashboard has separate sections and a non-sticky header", () => {
+test("owner dashboard has separate sections, a sticky theme toggle, and a simplified editor", () => {
   const html = readFileSync(new URL("../public/dashboard.html", import.meta.url), "utf8");
   assert.match(html, /section-nav/);
   assert.match(html, /Редактор меню/);
   assert.match(html, /QR-код/);
   assert.match(html, /Настройки/);
-  assert.doesNotMatch(html, /header\{position:sticky/);
+  assert.match(html, /header\{position:sticky/);\n  assert.match(html, /id="theme-toggle"/);\n  assert.match(html, /category-card/);\n  assert.match(html, /<details/);
   assert.match(html, /method:"HEAD"/);
   assert.match(html, /Фото загружено и проверено/);
 });
