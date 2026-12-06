@@ -269,6 +269,12 @@ test("owner account: provision, login, tenant-scoped menu editing and logout", a
   assert.equal(owned.status, 200);
   assert.equal((await owned.json()).restaurants[0].slug, "ownerplace");
 
+  const csrfAttempt = await worker.fetch(new Request("https://example.test/api/owner/ownerplace/menu", {
+    method: "PUT", headers: { cookie, "content-type": "application/json", origin: "https://attacker.workers.dev" },
+    body: JSON.stringify({ sections: [{ id: "pwned", title: "Неавторизованное изменение", items: [] }] })
+  }), env);
+  assert.equal(csrfAttempt.status, 403, "cross-origin cookie-authenticated writes are rejected");
+
   const save = await worker.fetch(new Request("https://example.test/api/owner/ownerplace/menu", {
     method: "PUT", headers: { cookie, "content-type": "application/json" },
     body: JSON.stringify({ sections: [{ id: "mains", title: "Основное", group: "kitchen", items: [["Суп", 250, "300 мл", "Домашний", null]] }] })
