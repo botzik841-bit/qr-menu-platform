@@ -245,6 +245,26 @@ async function createRestaurant(request, env) {
   }, 201, { location: `/api/admin/restaurants/${slug}` });
 }
 
+async function setRestaurantStatus(request, env, slug) {
+  const body = await readJsonObject(request);
+  if (typeof body.is_active !== "boolean") {
+    throw invalid("is_active", "is_active must be a boolean");
+  }
+  const restaurant = await env.DB.prepare(
+    "SELECT id, is_active FROM restaurants WHERE slug = ?1 LIMIT 1"
+  ).bind(slug).first();
+  if (!restaurant) throw new HttpError(404, "restaurant_not_found", "Restaurant not found");
+
+  // Deactivation is reversible: retain tenant records, media objects, memberships and sessions.
+  // Existing owner sessions cannot access the tenant while inactive because owner routes
+  // consistently require restaurants.is_active = 1.
+  if (Boolean(restaurant.is_active) !== body.is_active) {
+    await env.DB.prepare("UPDATE restaurants SET is_active = ?1 WHERE id = ?2")
+      .bind(body.is_active ? 1 : 0, restaurant.id).run();
+  }
+  return json({ ok: true, restaurant: slug, is_active: body.is_active });
+}
+
 async function createOwner(request, env, slug) {
   const restaurant = await env.DB.prepare("SELECT id, slug FROM restaurants WHERE slug = ?1 AND is_active = 1 LIMIT 1").bind(slug).first();
   if (!restaurant) throw new HttpError(404, "restaurant_not_found", "Restaurant not found");
@@ -402,6 +422,10 @@ export async function handleAdmin(request, env, path) {
       if (parts.length === 3 && parts[2] === "owner") {
         if (method !== "POST") throw new HttpError(405, "method_not_allowed", "Use POST", { headers: { allow: "POST" } });
         return await createOwner(request, env, slug);
+      }
+      if (parts.length === 3 && parts[2] === "status") {
+        if (method !== "PUT") throw new HttpError(405, "method_not_allowed", "Use PUT", { headers: { allow: "PUT" } });
+        return await setRestaurantStatus(request, env, slug);
       }
       if (parts.length === 4 && parts[2] === "owner" && parts[3] === "password") {
         if (method !== "POST") throw new HttpError(405, "method_not_allowed", "Use POST", { headers: { allow: "POST" } });
