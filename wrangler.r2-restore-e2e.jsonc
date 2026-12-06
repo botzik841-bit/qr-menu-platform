@@ -1,0 +1,11 @@
+{
+  "name": "qr-menu-r2-restore-e2e",
+  "main": "./backup-worker/restore-e2e.js",
+  "compatibility_date": "2026-12-06",
+  "workers_dev": false,
+  "r2_buckets": [
+    { "binding": "SOURCE_MEDIA", "bucket_name": "qr-menu-platform-restore-source-dev" },
+    { "binding": "BACKUP_MEDIA", "bucket_name": "qr-menu-platform-restore-backup-dev" },
+    { "binding": "RESTORE_MEDIA", "bucket_name": "qr-menu-platform-restore-target-dev" }
+  ]
+}

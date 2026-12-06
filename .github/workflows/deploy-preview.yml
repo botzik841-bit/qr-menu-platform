@@ -99,10 +99,58 @@ jobs:
             publicPage: "ok"
           }));
           NODE
+      - name: Inspect Preview D1 version and Time Travel availability
+        continue-on-error: true
+        run: |
+          echo "D1 backend information:"
+          npx wrangler d1 info DB --config wrangler.preview.jsonc
+          echo "Current Time Travel bookmark (read-only):"
+          npx wrangler d1 time-travel info DB --config wrangler.preview.jsonc
       - name: End-to-end restaurant onboarding and owner journey
         env:
           E2E_SLUG: e2e-${{ github.run_id }}
         run: node scripts/preview-e2e.mjs
+      - name: Ensure isolated R2 restore test buckets exist
+        run: |
+          for bucket in qr-menu-platform-restore-source-dev qr-menu-platform-restore-backup-dev qr-menu-platform-restore-target-dev; do
+            if ! npx wrangler r2 bucket list | grep -Fq "$bucket"; then
+              npx wrangler r2 bucket create "$bucket"
+            fi
+          done
+      - name: Verify R2 backup and restore in isolated Preview buckets
+        shell: bash
+        run: |
+          set -euo pipefail
+          npx wrangler dev --remote --config wrangler.r2-restore-e2e.jsonc --ip 127.0.0.1 --port 8789 > /tmp/wrangler-r2-restore-e2e.log 2>&1 &
+          WORKER_PID=$!
+          cleanup() {
+            kill "$WORKER_PID" 2>/dev/null || true
+          }
+          trap cleanup EXIT
+
+          READY=0
+          for attempt in $(seq 1 120); do
+            if curl -fsS "http://127.0.0.1:8789/__health" >/dev/null 2>&1; then
+              READY=1
+              break
+            fi
+            if ! kill -0 "$WORKER_PID" 2>/dev/null; then
+              cat /tmp/wrangler-r2-restore-e2e.log
+              echo "R2 restore E2E Worker exited before becoming ready"
+              exit 1
+            fi
+            sleep 1
+          done
+          if [ "$READY" -ne 1 ]; then
+            cat /tmp/wrangler-r2-restore-e2e.log
+            echo "R2 restore E2E Worker did not become ready"
+            exit 1
+          fi
+
+          RESULT=$(curl -fsS -X POST "http://127.0.0.1:8789/__run")
+          echo "$RESULT"
+          echo "$RESULT" | jq -e '.ok == true and .sourceDeleted == true and .restored == true and .bytesMatch == true and .metadataMatch == true'
+          cat /tmp/wrangler-r2-restore-e2e.log
       - name: Clean up Preview E2E restaurant and owner
         if: always()
         env:
