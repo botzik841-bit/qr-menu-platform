@@ -20,5 +20,15 @@
       "binding": "MEDIA",
       "bucket_name": "qr-menu-platform-media-dev"
     }
+  ],
+  "ratelimits": [
+    {
+      "name": "ADMIN_AUTH_RATE_LIMITER",
+      "namespace_id": "98261001",
+      "simple": {
+        "limit": 10,
+        "period": 60
+      }
+    }
   ]
 }
