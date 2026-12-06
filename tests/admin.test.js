@@ -798,5 +798,6 @@ test("owner API returns retryable infrastructure errors without masking unrelate
     method: "POST", headers: { cookie }, body: form
   }), brokenMedia);
   assert.equal(mediaFailure.status, 503);
+  assert.equal(mediaFailure.headers.get("retry-after"), "5");
   assert.equal((await mediaFailure.json()).error, "media_storage_unavailable");
 });
