@@ -83,6 +83,9 @@ jobs:
       - name: Install dependencies
         run: npm install
 
+      - name: Build QR assets
+        run: npm run build
+
       - name: Run backup-worker tests
         run: npm test
 
