@@ -90,7 +90,7 @@ async function uploadDishPhoto(request, env, restaurant) {
       snapshotStatement(env.DB, restaurant.id)
     ]);
   } catch (error) { await env.MEDIA.delete(key); throw error; }
-  for (const old of previous.results || []) await env.MEDIA.delete(old.r2_key);
+  if (previous.results?.length) await Promise.allSettled(previous.results.map((old) => env.MEDIA.delete(old.r2_key)));
   return json({ ok: true, image_url: "/media/" + restaurant.slug + "/" + mediaId }, 201);
 }
 
