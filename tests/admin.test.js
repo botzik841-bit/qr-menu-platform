@@ -441,8 +441,8 @@ test("owner account: provision, login, tenant-scoped menu editing and logout", a
   } finally {
     await env.DB.prepare("DROP TRIGGER fail_owner_media_insert").run();
   }
-  assert.equal(uploadFailure.status, 503, "D1 metadata failure returns a retryable service error");
-  assert.equal((await uploadFailure.json()).error, "database_unavailable");
+  assert.equal(uploadFailure.status, 500, "D1 constraint failures are not mislabeled as transient outages");
+  assert.equal((await uploadFailure.json()).error, "internal_error");
   assert.equal(mediaStore.size, 1, "failed metadata write removes the unreferenced R2 object");
   assert.equal((await publicMenu("ownerplace")).body.sections[0].items[0][5], imageUrl,
     "failed replacement keeps the previous photo published");
@@ -769,7 +769,7 @@ test("owner API returns retryable infrastructure errors without masking unrelate
   assert.equal(login.status, 200);
   const cookie = login.headers.get("set-cookie").split(";")[0];
 
-  const brokenDb = { ...env, DB: { prepare() { throw new Error("D1_ERROR: simulated database outage"); } } };
+  const brokenDb = { ...env, DB: { prepare() { throw new Error("D1_ERROR: Network connection lost."); } } };
   const dbFailure = await worker.fetch(new Request("https://example.test/api/owner", { headers: { cookie } }), brokenDb);
   assert.equal(dbFailure.status, 503);
   assert.equal(dbFailure.headers.get("retry-after"), "5");
@@ -847,7 +847,7 @@ test("admin API fails closed when authentication rate limiting is not configured
 
 
 test("admin API returns retryable database errors without leaking internals", async () => {
-  const brokenDb = { ...env, DB: { prepare() { throw new Error("D1_ERROR: simulated admin database outage"); } } };
+  const brokenDb = { ...env, DB: { prepare() { throw new Error("D1_ERROR: Network connection lost."); } } };
   const response = await call("POST", "/api/admin/restaurants", {
     slug: "admin-db-outage", name: "Unavailable"
   }, { e: brokenDb });
@@ -861,7 +861,7 @@ test("admin API returns retryable database errors without leaking internals", as
 
 
 test("authentication API returns retryable database errors without exposing internals", async () => {
-  const brokenDb = { ...env, DB: { prepare() { throw new Error("D1_ERROR: simulated auth database outage"); } } };
+  const brokenDb = { ...env, DB: { prepare() { throw new Error("D1_ERROR: Network connection lost."); } } };
   const response = await worker.fetch(new Request("https://example.test/api/auth/login", {
     method: "POST",
     headers: { "content-type": "application/json" },
