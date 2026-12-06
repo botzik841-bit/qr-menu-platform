@@ -145,6 +145,7 @@
           photo.src=item[5];
           photo.alt=item[0]||"Фото блюда";
           photo.loading="lazy";
+          photo.onerror=()=>{photo.remove();info.append(el("div","desc","Фотография временно недоступна."));};
           card.append(photo);
         }
         info.append(name);
