@@ -76,3 +76,4 @@ export default {
   },
 };
 // Keep this backup Worker isolated from the application Worker.
+// Scheduled test endpoint aligned with Wrangler CLI.
