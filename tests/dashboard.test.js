@@ -28,7 +28,7 @@ test("owner dashboard has separate sections, a sticky theme toggle, and a simpli
   assert.match(html, /header\{position:sticky/);
   assert.match(html, /id="theme-toggle"/);
   assert.match(html, /category-card/);
-  assert.match(html, /<details/);
+  assert.match(html, /el\("details","category-card"\)/);
   assert.match(html, /method:"HEAD"/);
   assert.match(html, /Фото загружено и проверено/);
 });
