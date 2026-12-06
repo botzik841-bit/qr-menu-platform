@@ -140,7 +140,12 @@ async function uploadDishPhoto(request, env, restaurant) {
   const key = restaurant.slug + "/" + mediaId + "." + ext;
   const alt = cleanText(form.get("alt_text") || "", 120) || null;
   const previous = await env.DB.prepare("SELECT r2_key FROM media WHERE restaurant_id = ?1 AND dish_id = ?2").bind(restaurant.id, dishId).all();
-  await env.MEDIA.put(key, buffer, { httpMetadata: { contentType: mime, cacheControl: "public, max-age=31536000, immutable" } });
+  try {
+    await env.MEDIA.put(key, buffer, { httpMetadata: { contentType: mime, cacheControl: "public, max-age=31536000, immutable" } });
+  } catch (error) {
+    console.error("owner media upload failed", error && error.message);
+    return json({ error: "media_storage_unavailable" }, 503);
+  }
   try {
     await env.DB.batch([
       env.DB.prepare("DELETE FROM media WHERE restaurant_id = ?1 AND dish_id = ?2").bind(restaurant.id, dishId),
@@ -152,7 +157,7 @@ async function uploadDishPhoto(request, env, restaurant) {
   return json({ ok: true, image_url: "/media/" + restaurant.slug + "/" + mediaId }, 201);
 }
 
-export async function handleOwner(request, env, path) {
+async function handleOwnerRequest(request, env, path) {
   // Cookie-authenticated writes must originate from this exact origin.
   // SameSite=Lax alone is insufficient for sibling subdomains on the same site.
   if (["POST", "PUT", "DELETE"].includes(request.method)) {
@@ -234,4 +239,20 @@ export async function handleOwner(request, env, path) {
     return json({ ok: true, sections: sections.length, public_url: "/" + slug });
   }
   return json({ error: "not_found" }, 404);
+}
+
+
+function isD1Unavailable(error) {
+  const message = String(error && error.message || error || "");
+  return /\bD1_(?:ERROR|EXEC_ERROR|BINDING_ERROR)\b|SQLITE_BUSY|SQLITE_LOCKED|database is locked|database is busy/i.test(message);
+}
+
+export async function handleOwner(request, env, path) {
+  try {
+    return await handleOwnerRequest(request, env, path);
+  } catch (error) {
+    if (!isD1Unavailable(error)) throw error;
+    console.error("owner database operation failed", error && error.message);
+    return json({ error: "database_unavailable" }, 503);
+  }
 }
