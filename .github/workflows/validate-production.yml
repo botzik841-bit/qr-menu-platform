@@ -11,6 +11,7 @@ on:
       - "package.json"
       - "package-lock.json"
       - ".github/workflows/validate-production.yml"
+      - ".github/workflows/deploy-production.yml"
   workflow_dispatch:
 
 jobs:
