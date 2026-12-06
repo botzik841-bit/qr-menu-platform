@@ -1,0 +1,10 @@
+{
+  "name": "qr-menu-backup-verifier",
+  "main": "./backup-worker/verify.js",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": true,
+  "r2_buckets": [
+    { "binding": "SOURCE_MEDIA", "bucket_name": "qr-menu-platform-media-prod" },
+    { "binding": "BACKUP_MEDIA", "bucket_name": "qr-menu-platform-media-backup-prod" }
+  ]
+}
