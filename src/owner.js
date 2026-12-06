@@ -253,6 +253,6 @@ export async function handleOwner(request, env, path) {
   } catch (error) {
     if (!isD1Unavailable(error)) throw error;
     console.error("owner database operation failed", error && error.message);
-    return json({ error: "database_unavailable" }, 503);
+    return json({ error: "database_unavailable" }, 503, { "retry-after": "5" });
   }
 }
