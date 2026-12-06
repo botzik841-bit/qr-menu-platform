@@ -153,7 +153,7 @@ async function clearLoginRateLimit(env, email, request) {
   ]);
 }
 
-export async function handleAuth(request, env, path) {
+async function handleAuthRequest(request, env, path) {
   if (!env.DB) return Response.json({ error: "database_unavailable" }, { status: 503 });
   if (path === "/api/auth/login" && request.method === "POST") {
     const requestSize = Number(request.headers.get("content-length") || 0);
@@ -247,4 +247,19 @@ export async function handleAuth(request, env, path) {
     return user ? Response.json({ user: { id: user.id, email: user.email } }) : Response.json({ error: "unauthorized" }, { status: 401 });
   }
   return Response.json({ error: "not_found" }, { status: 404 });
+}
+
+
+export async function handleAuth(request, env, path) {
+  try {
+    return await handleAuthRequest(request, env, path);
+  } catch (error) {
+    const message = String(error && error.message || error || "");
+    if (!/\\bD1_(?:ERROR|EXEC_ERROR|BINDING_ERROR)\\b|SQLITE_BUSY|SQLITE_LOCKED|database is locked|database is busy/i.test(message)) throw error;
+    console.error("authentication database operation failed", error && error.message);
+    return Response.json({ error: "database_unavailable" }, {
+      status: 503,
+      headers: { "cache-control": "no-store", "retry-after": "5" }
+    });
+  }
 }
