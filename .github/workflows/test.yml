@@ -20,3 +20,70 @@ jobs:
       - run: npm run build
       - run: npm test
       - run: npx wrangler deploy --dry-run --config wrangler.preview.jsonc
+
+
+  detect-initial-backup-request:
+    if: ${{ github.event_name == 'pull_request' }}
+    runs-on: ubuntu-latest
+    outputs:
+      run_backup: ${{ steps.marker.outputs.run_backup }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+      - id: marker
+        name: Check latest commit message
+        shell: bash
+        run: |
+          if git log -1 --format=%B | grep -Fq '[run-initial-backup]'; then
+            echo "run_backup=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "run_backup=false" >> "$GITHUB_OUTPUT"
+          fi
+
+  run-initial-backup:
+    needs: detect-initial-backup-request
+    if: ${{ needs.detect-initial-backup-request.outputs.run_backup == 'true' }}
+    runs-on: ubuntu-latest
+    environment: production
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install dependencies
+        run: npm install
+      - name: Run backup-worker tests
+        run: npm test
+      - name: Run one-time backup against Production R2 bindings
+        shell: bash
+        run: |
+          set -euo pipefail
+          npx wrangler dev --remote --test-scheduled --config wrangler.backup.jsonc --ip 127.0.0.1 > /tmp/wrangler-backup.log 2>&1 &
+          WRANGLER_PID=$!
+          trap 'kill "$WRANGLER_PID" 2>/dev/null || true' EXIT
+
+          READY=0
+          for attempt in $(seq 1 45); do
+            if curl -sS "http://127.0.0.1:8787/cdn-cgi/local/scheduled?format=json" -o /tmp/backup-result.json -w '%{http_code}' | grep -qE '^(200|500)$'; then
+              READY=1
+              break
+            fi
+            sleep 2
+          done
+
+          if [ "$READY" -ne 1 ]; then
+            cat /tmp/wrangler-backup.log
+            echo "Wrangler scheduled test endpoint did not become ready"
+            exit 1
+          fi
+
+          cat /tmp/backup-result.json
+          cat /tmp/wrangler-backup.log
+          grep -q 'R2 backup completed' /tmp/wrangler-backup.log
+          grep -Eq '"objectsCopied":[1-9][0-9]*' /tmp/wrangler-backup.log
