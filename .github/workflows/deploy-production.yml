@@ -38,6 +38,9 @@ jobs:
       - name: Build QR assets
         run: npm run build
 
+      - name: Run test suite
+        run: npm test
+
       - name: Check Cloudflare credentials
         run: |
           test -n "$CLOUDFLARE_API_TOKEN"
