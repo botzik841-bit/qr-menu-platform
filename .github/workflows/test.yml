@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - feature/platform-v2
+      - feature/r2-backup-worker
   pull_request:
     branches:
       - feature/platform-v2
