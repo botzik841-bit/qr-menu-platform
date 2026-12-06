@@ -95,6 +95,47 @@ async function checkLoginRateLimit(env, email, request) {
   return rows.results?.[0]?.blocked_until || null;
 }
 
+const PASSWORD_CHANGE_LIMIT = 5;
+
+async function passwordChangeRateKey(userId, request) {
+  const ip = request.headers.get("cf-connecting-ip") || "unknown";
+  return rateKey("password-change:" + userId + ":" + ip);
+}
+
+async function isPasswordChangeBlocked(env, key) {
+  const row = await env.DB.prepare(`
+    SELECT blocked_until FROM login_rate_limits
+    WHERE bucket_key = ?1 AND blocked_until > CURRENT_TIMESTAMP
+    LIMIT 1
+  `).bind(key).first();
+  return Boolean(row?.blocked_until);
+}
+
+async function recordPasswordChangeFailure(env, key) {
+  await env.DB.prepare(`
+    INSERT INTO login_rate_limits (bucket_key, attempts, window_started_at, blocked_until)
+    VALUES (?1, 1, CURRENT_TIMESTAMP, NULL)
+    ON CONFLICT(bucket_key) DO UPDATE SET
+      attempts = CASE
+        WHEN window_started_at <= datetime('now', '-${LOGIN_WINDOW_MINUTES} minutes') THEN 1
+        ELSE attempts + 1
+      END,
+      window_started_at = CASE
+        WHEN window_started_at <= datetime('now', '-${LOGIN_WINDOW_MINUTES} minutes') THEN CURRENT_TIMESTAMP
+        ELSE window_started_at
+      END,
+      blocked_until = CASE
+        WHEN window_started_at <= datetime('now', '-${LOGIN_WINDOW_MINUTES} minutes') THEN NULL
+        WHEN attempts >= ${PASSWORD_CHANGE_LIMIT - 1} THEN datetime('now', '+${LOGIN_WINDOW_MINUTES} minutes')
+        ELSE blocked_until
+      END
+  `).bind(key).run();
+}
+
+async function clearPasswordChangeFailures(env, key) {
+  await env.DB.prepare("DELETE FROM login_rate_limits WHERE bucket_key = ?1").bind(key).run();
+}
+
 async function clearLoginRateLimit(env, email, request) {
   const ip = request.headers.get("cf-connecting-ip") || "unknown";
   const pairKey = await rateKey("login-pair:" + ip + ":" + email);
@@ -164,10 +205,19 @@ export async function handleAuth(request, env, path) {
     if (currentPassword.length < 1 || currentPassword.length > 200) return Response.json({ error: "current_password_required" }, { status: 422 });
     if (newPassword.length < 12 || newPassword.length > 200) return Response.json({ error: "password_must_be_12_to_200_characters" }, { status: 422 });
     if (currentPassword === newPassword) return Response.json({ error: "new_password_must_be_different" }, { status: 422 });
+    const passwordRateKey = await passwordChangeRateKey(sessionUser.id, request);
+    if (await isPasswordChangeBlocked(env, passwordRateKey)) {
+      return Response.json({ error: "too_many_attempts" }, {
+        status: 429,
+        headers: { "retry-after": String(LOGIN_WINDOW_MINUTES * 60), "cache-control": "no-store" }
+      });
+    }
     const account = await env.DB.prepare("SELECT * FROM users WHERE id = ?1 AND is_active = 1 LIMIT 1").bind(sessionUser.id).first();
     if (!account || !(await verifyPassword(currentPassword, account))) {
+      await recordPasswordChangeFailure(env, passwordRateKey);
       return Response.json({ error: "current_password_incorrect" }, { status: 403, headers: { "cache-control": "no-store" } });
     }
+    await clearPasswordChangeFailures(env, passwordRateKey);
     const passwordData = await hashPassword(newPassword);
     const newToken = hex(crypto.getRandomValues(new Uint8Array(32)));
     const expires = new Date(Date.now() + SESSION_DAYS * 86400000).toISOString();
