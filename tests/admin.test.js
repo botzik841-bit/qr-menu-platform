@@ -755,3 +755,42 @@ test("login rate limit blocks repeated failures by IP and email, then allows a f
   const freshIp = await attempt("rate-limit-password-42", "192.0.2.45");
   assert.equal(freshIp.status, 200, "a separate legitimate IP is not locked out");
 });
+
+
+test("owner API returns retryable infrastructure errors without masking unrelated exceptions", async () => {
+  const onboard = await call("POST", "/api/admin/onboard", {
+    slug: "owner-errors", name: "Owner Errors", email: "owner-errors@example.com",
+    password: "owner-errors-password-42"
+  });
+  assert.equal(onboard.status, 201);
+  const login = await worker.fetch(new Request("https://example.test/api/auth/login", {
+    method: "POST", headers: { "content-type": "application/json" },
+    body: JSON.stringify({ email: "owner-errors@example.com", password: "owner-errors-password-42" })
+  }), env);
+  assert.equal(login.status, 200);
+  const cookie = login.headers.get("set-cookie").split(";")[0];
+
+  const brokenDb = { ...env, DB: { prepare() { throw new Error("D1_ERROR: simulated database outage"); } } };
+  const dbFailure = await worker.fetch(new Request("https://example.test/api/owner", { headers: { cookie } }), brokenDb);
+  assert.equal(dbFailure.status, 503);
+  assert.equal(dbFailure.headers.get("retry-after"), "5");
+  assert.equal((await dbFailure.json()).error, "database_unavailable");
+
+  const save = await worker.fetch(new Request("https://example.test/api/owner/owner-errors/menu", {
+    method: "PUT", headers: { cookie, "content-type": "application/json" },
+    body: JSON.stringify({ sections: [{ id: "mains", title: "Основное", items: [["Суп", 250]] }] })
+  }), env);
+  assert.equal(save.status, 200);
+  const menu = await worker.fetch(new Request("https://example.test/api/owner/owner-errors", { headers: { cookie } }), env);
+  const dishId = (await menu.json()).menu.sections[0].items[0][6];
+  const validPng = Uint8Array.from([0x89,0x50,0x4e,0x47,0x0d,0x0a,0x1a,0x0a,0,0,0,13,0x49,0x48,0x44,0x52,0,0,0,1,0,0,0,1,8,6,0,0,0]);
+  const form = new FormData();
+  form.append("dish_id", dishId);
+  form.append("file", new Blob([validPng], { type: "image/png" }), "dish.png");
+  const brokenMedia = { ...env, MEDIA: { ...env.MEDIA, put: async () => { throw new Error("simulated R2 outage"); } } };
+  const mediaFailure = await worker.fetch(new Request("https://example.test/api/owner/owner-errors/media", {
+    method: "POST", headers: { cookie }, body: form
+  }), brokenMedia);
+  assert.equal(mediaFailure.status, 503);
+  assert.equal((await mediaFailure.json()).error, "media_storage_unavailable");
+});
