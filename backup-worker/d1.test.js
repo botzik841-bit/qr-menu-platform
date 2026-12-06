@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { runD1Backup } from "./d1-index.js";
+import { requestD1Export, downloadAndStoreD1Export } from "./d1-index.js";
 
 function mockBucket() {
   const objects = new Map();
@@ -17,89 +17,70 @@ function mockBucket() {
   };
 }
 
-function baseEnv(bucket) {
-  return {
-    D1_EXPORT_TOKEN: "test-token",
-    CLOUDFLARE_ACCOUNT_ID: "test-account",
-    D1_DATABASE_ID: "00000000-0000-0000-0000-000000000001",
-    D1_BACKUPS: bucket
-  };
-}
+const env = {
+  D1_EXPORT_TOKEN: "test-token",
+  CLOUDFLARE_ACCOUNT_ID: "test-account",
+  D1_DATABASE_ID: "00000000-0000-0000-0000-000000000001"
+};
 
-test("D1 backup downloads a completed export, stores SQL and a manifest", async () => {
-  const bucket = mockBucket();
-  const calls = [];
-  const fetchImpl = async (url, init) => {
-    calls.push({ url, init });
-    if (url.endsWith("/export")) {
-      return Response.json({
-        success: true,
-        result: {
-          status: "complete",
-          at_bookmark: "bookmark-123",
-          result: { signed_url: "https://download.example/backup.sql" }
-        }
-      });
-    }
-    return new Response("CREATE TABLE example (id INTEGER);");
-  };
-
-  const result = await runD1Backup(
-    baseEnv(bucket),
-    fetchImpl,
-    async () => {},
-    () => new Date("2026-12-06T00:30:00.000Z")
-  );
-
-  assert.equal(result.size, 35);
-  assert.equal(bucket.objects.get(result.key).body, "CREATE TABLE example (id INTEGER);");
-  assert.equal(JSON.parse(bucket.objects.get(`${result.key}.json`).body).atBookmark, "bookmark-123");
-  assert.equal(calls.length, 2);
-  assert.equal(calls[0].init.headers.authorization, "Bearer test-token");
-});
-
-test("D1 backup polls using the returned bookmark until export completes", async () => {
-  const bucket = mockBucket();
-  const requests = [];
-  let waits = 0;
-  const fetchImpl = async (url, init) => {
-    if (url.endsWith("/export")) {
-      const body = JSON.parse(init.body);
-      requests.push(body);
-      if (requests.length === 1) {
-        return Response.json({ success: true, result: { status: "running", at_bookmark: "bookmark-1" } });
-      }
-      return Response.json({
-        success: true,
-        result: { status: "complete", at_bookmark: "bookmark-1", result: { signed_url: "https://download.example/backup.sql" } }
-      });
-    }
-    return new Response("SQL");
-  };
-
-  const result = await runD1Backup(baseEnv(bucket), fetchImpl, async () => { waits++; }, () => new Date("2026-12-06T00:30:00.000Z"));
-  assert.equal(waits, 1);
-  assert.equal(requests[1].current_bookmark, "bookmark-1");
-  assert.equal(result.size, 3);
-});
-
-test("D1 backup refuses an export API error and does not write to R2", async () => {
-  const bucket = mockBucket();
-  const fetchImpl = async () => Response.json({
-    success: true,
-    result: { status: "error", error: "export unavailable" }
+test("D1 export request authenticates and returns a polling bookmark", async () => {
+  let request;
+  const result = await requestD1Export(env, { output_format: "polling" }, async (url, init) => {
+    request = { url, init };
+    return Response.json({ success: true, result: { status: "running", at_bookmark: "bookmark-123" } });
   });
+  assert.equal(result.at_bookmark, "bookmark-123");
+  assert.equal(request.init.headers.authorization, "Bearer test-token");
+  assert.equal(JSON.parse(request.init.body).output_format, "polling");
+});
 
+test("D1 export request rejects API errors", async () => {
   await assert.rejects(
-    runD1Backup(baseEnv(bucket), fetchImpl, async () => {}, () => new Date()),
+    requestD1Export(env, {}, async () => Response.json({
+      success: false,
+      errors: [{ message: "permission denied" }]
+    }, { status: 403 })),
+    /permission denied/
+  );
+});
+
+test("D1 export request rejects an export job error", async () => {
+  await assert.rejects(
+    requestD1Export(env, {}, async () => Response.json({
+      success: true,
+      result: { status: "error", error: "export unavailable" }
+    })),
     /export unavailable/
   );
-  assert.equal(bucket.objects.size, 0);
 });
 
-test("D1 backup fails closed when required configuration is missing", async () => {
+test("D1 SQL export is streamed to R2 and verified with a manifest", async () => {
+  const bucket = mockBucket();
+  const sql = "CREATE TABLE example (id INTEGER);";
+  const manifest = await downloadAndStoreD1Export(
+    { ...env, D1_BACKUPS: bucket },
+    "https://download.example/backup.sql",
+    { timestamp: new Date("2026-12-06T00:30:00.000Z"), instanceId: "workflow-123" },
+    async () => new Response(sql)
+  );
+  assert.equal(manifest.size, new TextEncoder().encode(sql).length);
+  assert.equal(bucket.objects.get(manifest.key).body, sql);
+  assert.equal(JSON.parse(bucket.objects.get(`${manifest.key}.json`).body).workflowInstanceId, "workflow-123");
+  assert.equal(bucket.objects.get(manifest.key).options.httpMetadata.contentType, "application/sql");
+});
+
+test("D1 export download rejects invalid URLs and empty R2 storage", async () => {
   await assert.rejects(
-    runD1Backup({}),
-    /configuration is incomplete/
+    downloadAndStoreD1Export({ ...env, D1_BACKUPS: mockBucket() }, "http://bad.example/file.sql", {
+      timestamp: new Date(), instanceId: "id"
+    }),
+    /invalid/
+  );
+  const bucket = mockBucket();
+  await assert.rejects(
+    downloadAndStoreD1Export({ ...env, D1_BACKUPS: bucket }, "https://download.example/empty.sql", {
+      timestamp: new Date(), instanceId: "id"
+    }, async () => new Response("")),
+    /not found or is empty/
   );
 });
