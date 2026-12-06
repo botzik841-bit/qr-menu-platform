@@ -1,3 +1,4 @@
+// One-time backup execution remains isolated to the backup Worker.
 const PAGE_SIZE = 1000;
 const COPY_CONCURRENCY = 10;
 
