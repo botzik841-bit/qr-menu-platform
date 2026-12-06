@@ -10,7 +10,10 @@ export class D1BackupWorkflow extends WorkflowEntrypoint {
         output_format: "polling",
         dump_options: { compatibility: "d1" }
       });
-      if (!result.at_bookmark && result.status !== "complete") {
+      if (result.status === "complete" && !result.result?.signed_url) {
+        throw new Error("Completed D1 export did not include a download URL");
+      }
+      if (result.status !== "complete" && !result.at_bookmark) {
         throw new Error("D1 export API did not return a polling bookmark");
       }
       return {
