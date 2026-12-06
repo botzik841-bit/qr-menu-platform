@@ -1,4 +1,5 @@
 {
+  // Isolated monthly Production media backup Worker.
   "name": "qr-menu-backup-prod",
   "main": "./backup-worker/src/index.js",
   "compatibility_date": "2026-12-01",
