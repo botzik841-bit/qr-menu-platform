@@ -1,0 +1,20 @@
+{
+  // Dedicated scheduled D1 export Worker. The export token is stored as a Worker secret.
+  "name": "qr-menu-d1-backup-prod",
+  "main": "./backup-worker/d1-index.js",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": false,
+  "triggers": {
+    "crons": ["30 0 * * *"]
+  },
+  "vars": {
+    "CLOUDFLARE_ACCOUNT_ID": "9cb1b2c4392761496f7974eff973b0e6",
+    "D1_DATABASE_ID": "96dacfe1-798f-43c8-8813-2061bd5a20de"
+  },
+  "r2_buckets": [
+    {
+      "binding": "D1_BACKUPS",
+      "bucket_name": "qr-menu-platform-media-backup-prod"
+    }
+  ]
+}
