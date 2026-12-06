@@ -1,16 +1,26 @@
 {
-  // Dedicated scheduled D1 export Worker. The export token is stored as a Worker secret.
+  // Dedicated scheduled D1 export Workflow. Its token can export D1 only; R2 access is provided by this binding.
   "name": "qr-menu-d1-backup-prod",
-  "main": "./backup-worker/d1-index.js",
+  "main": "./backup-worker/d1-workflow.js",
   "compatibility_date": "2026-12-01",
   "workers_dev": false,
-  "triggers": {
-    "crons": ["30 0 * * *"]
-  },
   "vars": {
     "CLOUDFLARE_ACCOUNT_ID": "9cb1b2c4392761496f7974eff973b0e6",
     "D1_DATABASE_ID": "96dacfe1-798f-43c8-8813-2061bd5a20de"
   },
+  "workflows": [
+    {
+      "name": "qr-menu-d1-backup-workflow",
+      "binding": "D1_BACKUP_WORKFLOW",
+      "class_name": "D1BackupWorkflow",
+      "schedules": ["30 0 * * 0"],
+      "concurrency": { "limit": 1 },
+      "default_retention": {
+        "success_retention": "3 days",
+        "error_retention": "7 days"
+      }
+    }
+  ],
   "r2_buckets": [
     {
       "binding": "D1_BACKUPS",
