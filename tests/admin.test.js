@@ -548,7 +548,7 @@ test("two independent restaurant owners cannot read, replace, or delete each oth
   const upload = async (slug, cookie, dishId, byte) => {
     const form = new FormData();
     form.append("dish_id", dishId);
-    form.append("file", new Blob([Uint8Array.from([0x89,0x50,0x4e,0x47,0x0d,0x0a,0x1a,0x0a,byte])], { type: "image/png" }), "dish.png");
+    form.append("file", new Blob([Uint8Array.from([0x89,0x50,0x4e,0x47,0x0d,0x0a,0x1a,0x0a,0,0,0,13,0x49,0x48,0x44,0x52,0,0,0,1,0,0,0,1,8,6,0,0,0])], { type: "image/png" }), "dish.png");
     const response = await worker.fetch(new Request(`https://example.test/api/owner/${slug}/media`, {
       method: "POST", headers: { cookie }, body: form
     }), env);
