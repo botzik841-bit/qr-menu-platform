@@ -21,7 +21,7 @@ before(async () => {
     put: async (key, value, options) => mediaStore.set(key, { bytes: new Uint8Array(value), mime: options.httpMetadata.contentType }),
     get: async (key) => { const item = mediaStore.get(key); return item ? { body: new Response(item.bytes).body, httpEtag: '"mock"', httpMetadata: { contentType: item.mime } } : null; },
     delete: async (key) => mediaStore.delete(key)
-  } };
+  }, ADMIN_AUTH_RATE_LIMITER: { limit: async () => ({ success: true }) } };
 });
 after(async () => {
   await proxy?.dispose();
@@ -800,4 +800,47 @@ test("owner API returns retryable infrastructure errors without masking unrelate
   assert.equal(mediaFailure.status, 503);
   assert.equal(mediaFailure.headers.get("retry-after"), "5");
   assert.equal((await mediaFailure.json()).error, "media_storage_unavailable");
+});
+
+
+test("platform admin authentication failures are rate limited by client IP", async () => {
+  let attempts = 0;
+  const limitedEnv = {
+    ...env,
+    ADMIN_AUTH_RATE_LIMITER: {
+      limit: async ({ key }) => {
+        assert.equal(key, "192.0.2.90");
+        attempts++;
+        return { success: attempts <= 2 };
+      }
+    }
+  };
+
+  const authorized = await call("GET", "/api/admin/unknown", undefined, {
+    e: limitedEnv, headers: { "cf-connecting-ip": "192.0.2.90" }
+  });
+  assert.equal(authorized.status, 404, "valid admin credentials do not consume the failed-authentication budget");
+  assert.equal(attempts, 0);
+
+  for (let i = 0; i < 2; i++) {
+    const denied = await call("GET", "/api/admin/unknown", undefined, {
+      token: "wrong-token-" + i, e: limitedEnv, headers: { "cf-connecting-ip": "192.0.2.90" }
+    });
+    assert.equal(denied.status, 401);
+  }
+  const blocked = await call("GET", "/api/admin/unknown", undefined, {
+    token: "another-wrong-token", e: limitedEnv, headers: { "cf-connecting-ip": "192.0.2.90" }
+  });
+  assert.equal(blocked.status, 429);
+  assert.equal(blocked.headers.get("retry-after"), "60");
+  assert.equal((await blocked.json()).error, "too_many_attempts");
+});
+
+test("admin API fails closed when authentication rate limiting is not configured", async () => {
+  const missingLimiter = { ...env, ADMIN_AUTH_RATE_LIMITER: undefined };
+  const response = await call("GET", "/api/admin/unknown", undefined, {
+    token: "wrong-token", e: missingLimiter
+  });
+  assert.equal(response.status, 503);
+  assert.equal((await response.json()).error, "admin_rate_limit_unavailable");
 });
