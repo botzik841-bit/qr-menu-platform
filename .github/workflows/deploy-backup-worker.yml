@@ -89,6 +89,9 @@ jobs:
       - name: Run backup-worker tests
         run: npm test
 
+      - name: Read-only check of Production media records
+        run: npx wrangler d1 execute qr-menu-platform-prod --remote --config wrangler.production.jsonc --command "SELECT COUNT(*) AS media_records FROM media;"
+
       - name: Run one-time backup against Production R2 bindings
         shell: bash
         run: |
