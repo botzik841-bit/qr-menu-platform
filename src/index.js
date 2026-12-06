@@ -201,7 +201,7 @@ async function routeRequest(request, env) {
 
     // Every active non-Cartel restaurant gets the shared public menu template.
     if (parts.length === 1 && /^[a-z0-9][a-z0-9-]{0,46}[a-z0-9]$/.test(parts[0])) {
-      if (!env.DB) return json({ error: "database_unavailable" }, 503, { "retry-after": "5" });
+      if (!env.DB) return notFound();
       let restaurant;
       try {
         restaurant = await env.DB.prepare(
