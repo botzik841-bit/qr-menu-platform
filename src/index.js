@@ -21,9 +21,21 @@ function notFound() {
 
 async function serveMedia(request, env, slug, mediaId) {
   if (!env.DB || !env.MEDIA || !/^[a-z0-9][a-z0-9-]{0,46}[a-z0-9]$/.test(slug) || !/^[a-f0-9]{24}$/.test(mediaId)) return notFound();
-  const row = await env.DB.prepare("SELECT m.r2_key, m.mime_type FROM media m JOIN restaurants r ON r.id = m.restaurant_id WHERE r.slug = ?1 AND r.is_active = 1 AND m.id = ?2 LIMIT 1").bind(slug, mediaId).first();
+  let row;
+  try {
+    row = await env.DB.prepare("SELECT m.r2_key, m.mime_type FROM media m JOIN restaurants r ON r.id = m.restaurant_id WHERE r.slug = ?1 AND r.is_active = 1 AND m.id = ?2 LIMIT 1").bind(slug, mediaId).first();
+  } catch (error) {
+    console.error("media metadata lookup failed", error && error.message);
+    return json({ error: "database_unavailable" }, 503, { "retry-after": "5" });
+  }
   if (!row) return notFound();
-  const object = await env.MEDIA.get(row.r2_key);
+  let object;
+  try {
+    object = await env.MEDIA.get(row.r2_key);
+  } catch (error) {
+    console.error("media object read failed", error && error.message);
+    return json({ error: "media_storage_unavailable" }, 503, { "retry-after": "5" });
+  }
   if (!object) return notFound();
   return new Response(request.method === "HEAD" ? null : object.body, { headers: {
     "content-type": row.mime_type,
@@ -97,6 +109,7 @@ async function routeRequest(request, env) {
       const slug = parts[2];
 
       if (env.DB) {
+        try {
         let row = await env.DB.prepare(
           "SELECT ms.menu_json FROM menu_snapshots ms INNER JOIN restaurants r ON r.id = ms.restaurant_id WHERE r.slug = ? AND r.is_active = 1 LIMIT 1"
         ).bind(slug).first();
@@ -149,6 +162,10 @@ async function routeRequest(request, env) {
             "x-content-type-options": "nosniff"
           }
         });
+        } catch (error) {
+          console.error("public menu read failed", error && error.message);
+          return json({ error: "database_unavailable" }, 503, { "retry-after": "5" });
+        }
       }
 
       // Temporary static fallback until the D1 database is provisioned.
