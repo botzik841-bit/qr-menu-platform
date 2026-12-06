@@ -46,5 +46,8 @@ jobs:
           test -n "$CLOUDFLARE_API_TOKEN"
           test -n "$CLOUDFLARE_ACCOUNT_ID"
 
+      - name: Validate isolated backup Worker configuration
+        run: npx wrangler deploy --dry-run --config wrangler.backup.jsonc
+
       - name: Deploy isolated backup Worker
         run: npx wrangler deploy --config wrangler.backup.jsonc
