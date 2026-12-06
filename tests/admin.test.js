@@ -282,6 +282,12 @@ test("deactivated restaurant is hidden from public, owner and media routes while
   assert.equal((await worker.fetch(new Request("https://example.test/api/owner/bistro", { headers: { cookie } }), env)).status, 200,
     "the owner's still-valid session works again after reactivation");
   assert.equal(mediaStore.size, 1, "reactivation does not duplicate or delete media");
+
+  const cleanup = await worker.fetch(new Request("https://example.test/api/owner/bistro/media/" + imageUrl.split("/").pop(), {
+    method: "DELETE", headers: { cookie }
+  }), env);
+  assert.equal(cleanup.status, 200, "test removes its own uploaded media through the owner API");
+  assert.equal(mediaStore.size, 0, "test cleanup leaves the shared media store unchanged");
 });
 
 test("method and path handling in the admin API", async () => {
