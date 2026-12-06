@@ -467,9 +467,14 @@ export async function handleAdmin(request, env, path) {
       const { headers, ...rest } = err.extra;
       return json({ error: err.code, message: err.message, ...rest }, err.status, headers || {});
     }
-    if (/\bD1_(?:ERROR|EXEC_ERROR|BINDING_ERROR)\b|SQLITE_BUSY|SQLITE_LOCKED|database is locked|database is busy/i.test(String(err && err.message || err || ""))) {
-      console.error("admin database operation failed", err && err.message);
+    const databaseMessage = String(err && err.message || err || "");
+    if (/Network connection lost|Replica disconnected from primary|D1 DB reset because its code was updated|Internal error while starting up D1 DB storage caused object to be reset|Internal error in D1 DB storage caused object to be reset|Cannot resolve D1 DB due to transient issue on remote node|D1 DB is overloaded\. (?:Requests queued for too long|Too many requests queued)|D1 DB is overloaded\. Too many resources consumed within a 10 second window|D1 DB's isolate exceeded its memory limit and was reset|SQLITE_BUSY|SQLITE_LOCKED|database is locked|database is busy|\b7429\b/i.test(databaseMessage)) {
+      console.error("admin database temporarily unavailable", err && err.message);
       return json({ error: "database_unavailable", message: "Database temporarily unavailable" }, 503, { "retry-after": "5" });
+    }
+    if (/\bD1_(?:ERROR|EXEC_ERROR|TYPE_ERROR|COLUMN_NOTFOUND|BINDING_ERROR)\b|SQLITE_[A-Z_]+|database is locked|database is busy/i.test(databaseMessage)) {
+      console.error("admin database operation failed", err && err.message);
+      return json({ error: "internal_error", message: "Unexpected error" }, 500);
     }
     console.error("admin api error", err && err.message);
     return json({ error: "internal_error", message: "Unexpected error" }, 500);
