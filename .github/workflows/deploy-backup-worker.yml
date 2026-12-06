@@ -1,0 +1,115 @@
+name: Deploy R2 Backup Worker
+
+on:
+  push:
+    branches:
+      - feature/r2-backup-worker
+  workflow_dispatch:
+    inputs:
+      confirm_backup_deploy:
+        description: "Set to yes to deploy only the isolated R2 backup Worker"
+        required: true
+        type: choice
+        options:
+          - "no"
+          - "yes"
+      run_initial_backup:
+        description: "Run the first one-time backup against Production R2"
+        required: true
+        type: choice
+        default: "no"
+        options:
+          - "no"
+          - "yes"
+
+concurrency:
+  group: qr-menu-r2-backup-worker
+  cancel-in-progress: false
+
+jobs:
+  deploy-backup-worker:
+    if: ${{ (github.event_name == 'workflow_dispatch' && inputs.confirm_backup_deploy == 'yes') || (github.event_name == 'push' && contains(github.event.head_commit.message, '[deploy-backup-worker]')) }}
+    runs-on: ubuntu-latest
+    environment: production
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: feature/r2-backup-worker
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install dependencies
+        run: npm install
+
+      - name: Build QR assets
+        run: npm run build
+
+      - name: Run project and backup-worker tests
+        run: npm test
+
+      - name: Check Cloudflare credentials
+        run: |
+          test -n "$CLOUDFLARE_API_TOKEN"
+          test -n "$CLOUDFLARE_ACCOUNT_ID"
+
+      - name: Validate isolated backup Worker configuration
+        run: npx wrangler deploy --dry-run --config wrangler.backup.jsonc
+
+      - name: Deploy isolated backup Worker
+        run: npx wrangler deploy --config wrangler.backup.jsonc
+
+
+  run-initial-backup:
+    if: ${{ (github.event_name == 'workflow_dispatch' && inputs.run_initial_backup == 'yes') || (github.event_name == 'push' && contains(github.event.head_commit.message, '[run-initial-backup]')) }}
+    runs-on: ubuntu-latest
+    environment: production
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: feature/r2-backup-worker
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install dependencies
+        run: npm install
+
+      - name: Run backup-worker tests
+        run: npm test
+
+      - name: Run one-time backup against Production R2 bindings
+        shell: bash
+        run: |
+          set -euo pipefail
+          npx wrangler dev --remote --test-scheduled --config wrangler.backup.jsonc --ip 127.0.0.1 > /tmp/wrangler-backup.log 2>&1 &
+          WRANGLER_PID=$!
+          trap 'kill "$WRANGLER_PID" 2>/dev/null || true' EXIT
+
+          READY=0
+          for attempt in $(seq 1 45); do
+            if curl -sS "http://127.0.0.1:8787/cdn-cgi/local/scheduled?format=json" -o /tmp/backup-result.json -w '%{http_code}' | grep -qE '^(200|500)$'; then
+              READY=1
+              break
+            fi
+            sleep 2
+          done
+
+          if [ "$READY" -ne 1 ]; then
+            cat /tmp/wrangler-backup.log
+            echo "Wrangler scheduled test endpoint did not become ready"
+            exit 1
+          fi
+
+          cat /tmp/backup-result.json
+          cat /tmp/wrangler-backup.log
+          grep -q 'R2 backup completed' /tmp/wrangler-backup.log
+          grep -Eq '"objectsCopied":[1-9][0-9]*' /tmp/wrangler-backup.log

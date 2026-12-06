@@ -1,0 +1,20 @@
+{
+  // Isolated monthly Production media backup Worker; initial backup is invoked by the gated Actions workflow.
+  "name": "qr-menu-backup-prod",
+  "main": "./backup-worker/src/index.js",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": true,
+  "triggers": {
+    "crons": ["0 3 1 * *"]
+  },
+  "r2_buckets": [
+    {
+      "binding": "SOURCE_MEDIA",
+      "bucket_name": "qr-menu-platform-media-prod"
+    },
+    {
+      "binding": "BACKUP_MEDIA",
+      "bucket_name": "qr-menu-platform-media-backup-prod"
+    }
+  ]
+}
