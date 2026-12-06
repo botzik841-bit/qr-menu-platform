@@ -257,7 +257,13 @@ test("deactivated restaurant is hidden from public, owner and media routes while
   const imageUrl = (await uploaded.json()).image_url;
   assert.equal(mediaStore.size, 1);
 
-  await env.DB.prepare("UPDATE restaurants SET is_active = 0 WHERE slug = 'bistro'").run();
+  assert.equal((await call("PUT", "/api/admin/restaurants/bistro/status", { is_active: "false" })).status, 422,
+    "status changes require an explicit boolean");
+  assert.equal((await call("PUT", "/api/admin/restaurants/bistro/status", { is_active: false }, { token: null })).status, 401,
+    "status changes require platform admin authentication");
+  const deactivated = await call("PUT", "/api/admin/restaurants/bistro/status", { is_active: false });
+  assert.equal(deactivated.status, 200);
+  assert.deepEqual(await deactivated.json(), { ok: true, restaurant: "bistro", is_active: false });
   assert.equal((await publicMenu("bistro")).status, 404);
   assert.equal((await call("PUT", "/api/admin/restaurants/bistro/menu", { sections: [{ id: "a-b", title: "x", items: [] }] })).status, 404);
   assert.equal((await worker.fetch(new Request("https://example.test/api/owner/bistro", { headers: { cookie } }), env)).status, 404,
@@ -267,6 +273,15 @@ test("deactivated restaurant is hidden from public, owner and media routes while
   assert.equal((await worker.fetch(new Request("https://example.test" + imageUrl), env)).status, 404,
     "media URL is inaccessible while the restaurant is inactive");
   assert.equal(mediaStore.size, 1, "deactivation preserves the R2 object instead of irreversibly deleting the photo");
+
+  const reactivated = await call("PUT", "/api/admin/restaurants/bistro/status", { is_active: true });
+  assert.equal(reactivated.status, 200);
+  assert.equal((await publicMenu("bistro")).status, 200, "reactivation republishes the preserved menu");
+  assert.equal((await worker.fetch(new Request("https://example.test" + imageUrl), env)).status, 200,
+    "reactivation restores access to the preserved photo");
+  assert.equal((await worker.fetch(new Request("https://example.test/api/owner/bistro", { headers: { cookie } }), env)).status, 200,
+    "the owner's still-valid session works again after reactivation");
+  assert.equal(mediaStore.size, 1, "reactivation does not duplicate or delete media");
 });
 
 test("method and path handling in the admin API", async () => {
