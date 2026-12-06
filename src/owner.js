@@ -144,7 +144,7 @@ async function uploadDishPhoto(request, env, restaurant) {
     await env.MEDIA.put(key, buffer, { httpMetadata: { contentType: mime, cacheControl: "public, max-age=31536000, immutable" } });
   } catch (error) {
     console.error("owner media upload failed", error && error.message);
-    return json({ error: "media_storage_unavailable" }, 503);
+    return json({ error: "media_storage_unavailable" }, 503, { "retry-after": "5" });
   }
   try {
     await env.DB.batch([
