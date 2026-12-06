@@ -871,3 +871,16 @@ test("authentication API returns retryable database errors without exposing inte
   assert.equal(response.headers.get("retry-after"), "5");
   assert.equal((await response.json()).error, "database_unavailable");
 });
+
+
+test("public restaurant page lookup returns a retryable error when D1 is unavailable", async () => {
+  const created = await call("POST", "/api/admin/restaurants", {
+    slug: "page-db-outage", name: "Page DB Outage"
+  });
+  assert.equal(created.status, 201);
+  const brokenDb = { ...env, DB: { prepare() { throw new Error("D1_ERROR: Network connection lost."); } } };
+  const response = await worker.fetch(new Request("https://example.test/page-db-outage"), brokenDb);
+  assert.equal(response.status, 503);
+  assert.equal(response.headers.get("retry-after"), "5");
+  assert.equal((await response.json()).error, "database_unavailable");
+});
