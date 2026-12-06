@@ -55,7 +55,7 @@ Cloudflare D1 Time Travel всегда включён для баз на нов�
 - Workflow: `qr-menu-d1-backup-workflow`.
 - Планируемое расписание: еженедельно, воскресенье 00:30 UTC (03:30 по времени Sakarya).
 - R2 destination: `qr-menu-platform-media-backup-prod`, префикс `snapshots/d1/`.
-- Для экспорта нужен отдельный Cloudflare API token с минимальным разрешением на экспорт выбранной D1 database. Токен хранится как Worker secret `D1_EXPORT_TOKEN`; его не помещать в код или логи.
+- Для экспорта нужен отдельный Cloudflare API token с разрешением `D1 Write` (D1 Read недостаточно для export endpoint), по возможности ограниченный целевой Production D1. Сам Worker вызывает только endpoint экспорта. Токен хранится как Worker secret `D1_EXPORT_TOKEN` и GitHub Environment secret с тем же именем; его не помещать в код или логи.
 - R2 доступ предоставляется через binding Worker; D1 API token не должен иметь R2 permissions.
 
 **Важное ограничение:** Cloudflare предупреждает, что во время D1 export база временно недоступна для запросов. Поэтому независимый экспорт поставлен на редкое ночное расписание; Time Travel остаётся основным средством point-in-time recovery. Перед первым пилотом нужно проверить фактическую длительность экспорта и выбрать подходящее окно.
