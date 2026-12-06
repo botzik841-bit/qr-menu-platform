@@ -111,4 +111,5 @@ jobs:
 
           cat /tmp/backup-result.json
           cat /tmp/wrangler-backup.log
-          grep -q '"ok":true' /tmp/backup-result.json
+          grep -q 'R2 backup completed' /tmp/wrangler-backup.log
+          grep -Eq '"objectsCopied":[1-9][0-9]*' /tmp/wrangler-backup.log
