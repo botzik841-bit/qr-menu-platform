@@ -75,3 +75,4 @@ export default {
     await runBackup(env, controller.scheduledTime);
   },
 };
+// Keep this backup Worker isolated from the application Worker.
