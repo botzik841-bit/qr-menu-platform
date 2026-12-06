@@ -325,7 +325,7 @@ test("owner account: provision, login, tenant-scoped menu editing and logout", a
   const form = new FormData();
   form.append("dish_id", dishId);
   form.append("alt_text", "Суп дня");
-  form.append("file", new Blob([Uint8Array.from([0x89,0x50,0x4e,0x47,0x0d,0x0a,0x1a,0x0a])], { type: "image/png" }), "soup.png");
+  form.append("file", new Blob([Uint8Array.from([0x89,0x50,0x4e,0x47,0x0d,0x0a,0x1a,0x0a,0,0,0,13,0x49,0x48,0x44,0x52,0,0,0,1,0,0,0,1,8,6,0,0,0])], { type: "image/png" }), "soup.png");
   const uploaded = await worker.fetch(new Request("https://example.test/api/owner/ownerplace/media", {
     method: "POST", headers: { cookie }, body: form
   }), env);
@@ -351,6 +351,15 @@ test("owner account: provision, login, tenant-scoped menu editing and logout", a
   }), env);
   assert.equal(invalidImage.status, 415, "upload validates actual image bytes, not just the filename or MIME header");
   assert.equal(mediaStore.size, 1, "rejected upload leaves the existing photo intact");
+
+  const oversizedImageForm = new FormData();
+  oversizedImageForm.append("dish_id", dishId);
+  oversizedImageForm.append("file", new Blob([Uint8Array.from([0x89,0x50,0x4e,0x47,0x0d,0x0a,0x1a,0x0a,0,0,0,13,0x49,0x48,0x44,0x52,0,0,0x80,0,0,0x80,0,8,6,0,0,0])], { type: "image/png" }), "huge.png");
+  const oversizedImage = await worker.fetch(new Request("https://example.test/api/owner/ownerplace/media", {
+    method: "POST", headers: { cookie }, body: oversizedImageForm
+  }), env);
+  assert.equal(oversizedImage.status, 422, "images with excessive declared dimensions are rejected");
+  assert.equal(mediaStore.size, 1, "oversized image rejection preserves the currently published photo");
 
   // If D1 rejects the metadata write after R2 accepted the object, the new
   // object must be rolled back and the currently published photo preserved.
