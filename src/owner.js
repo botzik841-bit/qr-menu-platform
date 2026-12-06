@@ -95,6 +95,14 @@ async function uploadDishPhoto(request, env, restaurant) {
 }
 
 export async function handleOwner(request, env, path) {
+  // Cookie-authenticated writes must originate from this exact origin.
+  // SameSite=Lax alone is insufficient for sibling subdomains on the same site.
+  if (["POST", "PUT", "DELETE"].includes(request.method)) {
+    const origin = request.headers.get("origin");
+    let sameOrigin = false;
+    try { sameOrigin = Boolean(origin) && new URL(origin).origin === new URL(request.url).origin; } catch {}
+    if (origin && !sameOrigin) return json({ error: "origin_not_allowed" }, 403);
+  }
   if (!env.DB) return json({ error: "database_unavailable" }, 503);
   const user = await getSessionUser(request, env);
   if (!user) return json({ error: "unauthorized" }, 401);
