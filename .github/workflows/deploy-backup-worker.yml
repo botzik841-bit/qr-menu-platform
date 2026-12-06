@@ -118,7 +118,7 @@ jobs:
             exit 1
           fi
 
-          HTTP_CODE=$(curl -sS "http://127.0.0.1:8788/__scheduled?cron=0+3+1+*+*&format=json" -o /tmp/backup-result.json -w '%{http_code}')
+          HTTP_CODE=$(curl -sS "http://127.0.0.1:8787/__scheduled?cron=0+3+1+*+*&format=json" -o /tmp/backup-result.json -w '%{http_code}')
           if [ "$HTTP_CODE" != "200" ]; then
             cat /tmp/backup-result.json
             cat /tmp/wrangler-backup.log
@@ -155,7 +155,7 @@ jobs:
             exit 1
           fi
 
-          VERIFY_CODE=$(curl -sS "http://127.0.0.1:8787/" -o /tmp/backup-verification.json -w '%{http_code}')
+          VERIFY_CODE=$(curl -sS "http://127.0.0.1:8788/" -o /tmp/backup-verification.json -w '%{http_code}')
           cat /tmp/backup-verification.json
           cat /tmp/wrangler-verify.log
           if [ "$VERIFY_CODE" != "200" ]; then
