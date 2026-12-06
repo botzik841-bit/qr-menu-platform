@@ -128,5 +128,38 @@ jobs:
 
           cat /tmp/backup-result.json
           cat /tmp/wrangler-backup.log
-          grep -q 'R2 backup completed' /tmp/wrangler-backup.log
-          grep -Eq '"objectsCopied":[1-9][0-9]*' /tmp/wrangler-backup.log
+
+          # Wrangler confirms the scheduled event was accepted, but remote console logs
+          # are not streamed into this process. Verify the actual R2 snapshot separately.
+          npx wrangler dev --remote --config wrangler.verify.jsonc --ip 127.0.0.1 > /tmp/wrangler-verify.log 2>&1 &
+          VERIFY_PID=$!
+          trap 'kill "$VERIFY_PID" 2>/dev/null || true' EXIT
+
+          VERIFY_READY=0
+          for attempt in $(seq 1 120); do
+            if grep -q "Ready on http://127.0.0.1:8787" /tmp/wrangler-verify.log; then
+              VERIFY_READY=1
+              break
+            fi
+            if ! kill -0 "$VERIFY_PID" 2>/dev/null; then
+              cat /tmp/wrangler-verify.log
+              echo "R2 verifier exited before becoming ready"
+              exit 1
+            fi
+            sleep 1
+          done
+
+          if [ "$VERIFY_READY" -ne 1 ]; then
+            cat /tmp/wrangler-verify.log
+            echo "R2 verifier did not become ready within 120 seconds"
+            exit 1
+          fi
+
+          VERIFY_CODE=$(curl -sS "http://127.0.0.1:8787/" -o /tmp/backup-verification.json -w '%{http_code}')
+          cat /tmp/backup-verification.json
+          cat /tmp/wrangler-verify.log
+          if [ "$VERIFY_CODE" != "200" ]; then
+            echo "R2 snapshot verification returned HTTP $VERIFY_CODE"
+            exit 1
+          fi
+          jq -e '.ok == true and .sourceObjects > 0 and .sourceObjects == .backupObjects and .verifiedObjects == .sourceObjects' /tmp/backup-verification.json
