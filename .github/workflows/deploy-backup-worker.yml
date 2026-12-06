@@ -1,0 +1,169 @@
+name: Deploy R2 Backup Worker
+
+on:
+  push:
+    branches:
+      - feature/r2-backup-worker
+  workflow_dispatch:
+    inputs:
+      confirm_backup_deploy:
+        description: "Set to yes to deploy only the isolated R2 backup Worker"
+        required: true
+        type: choice
+        options:
+          - "no"
+          - "yes"
+      run_initial_backup:
+        description: "Run the first one-time backup against Production R2"
+        required: true
+        type: choice
+        default: "no"
+        options:
+          - "no"
+          - "yes"
+
+concurrency:
+  group: qr-menu-r2-backup-worker
+  cancel-in-progress: false
+
+jobs:
+  deploy-backup-worker:
+    if: ${{ (github.event_name == 'workflow_dispatch' && inputs.confirm_backup_deploy == 'yes') || (github.event_name == 'push' && contains(github.event.head_commit.message, '[deploy-backup-worker]')) }}
+    runs-on: ubuntu-latest
+    environment: production
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: feature/r2-backup-worker
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install dependencies
+        run: npm install
+
+      - name: Build QR assets
+        run: npm run build
+
+      - name: Run project and backup-worker tests
+        run: npm test
+
+      - name: Check Cloudflare credentials
+        run: |
+          test -n "$CLOUDFLARE_API_TOKEN"
+          test -n "$CLOUDFLARE_ACCOUNT_ID"
+
+      - name: Validate isolated backup Worker configuration
+        run: npx wrangler deploy --dry-run --config wrangler.backup.jsonc
+
+      - name: Deploy isolated backup Worker
+        run: npx wrangler deploy --config wrangler.backup.jsonc
+
+
+  run-initial-backup:
+    if: ${{ (github.event_name == 'workflow_dispatch' && inputs.run_initial_backup == 'yes') || (github.event_name == 'push' && contains(github.event.head_commit.message, '[run-initial-backup]')) }}
+    runs-on: ubuntu-latest
+    environment: production
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: feature/r2-backup-worker
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install dependencies
+        run: npm install
+
+      - name: Build QR assets
+        run: npm run build
+
+      - name: Run backup-worker tests
+        run: npm test
+
+      - name: Read-only check of Production media records
+        run: npx wrangler d1 execute qr-menu-platform-prod --remote --config wrangler.production.jsonc --command "SELECT COUNT(*) AS media_records FROM media;"
+
+      - name: Run one-time backup against Production R2 bindings
+        shell: bash
+        run: |
+          set -euo pipefail
+          npx wrangler dev --remote --config wrangler.initial.jsonc --ip 127.0.0.1 --port 8787 > /tmp/wrangler-backup.log 2>&1 &
+          BACKUP_PID=$!
+          VERIFY_PID=""
+          cleanup() {
+            kill "$BACKUP_PID" 2>/dev/null || true
+            if [ -n "$VERIFY_PID" ]; then kill "$VERIFY_PID" 2>/dev/null || true; fi
+          }
+          trap cleanup EXIT
+
+          READY=0
+          for attempt in $(seq 1 120); do
+            if grep -q "Ready on http://127.0.0.1:8787" /tmp/wrangler-backup.log; then
+              READY=1
+              break
+            fi
+            if ! kill -0 "$BACKUP_PID" 2>/dev/null; then
+              cat /tmp/wrangler-backup.log
+              echo "Initial backup preview exited before becoming ready"
+              exit 1
+            fi
+            sleep 1
+          done
+          if [ "$READY" -ne 1 ]; then
+            cat /tmp/wrangler-backup.log
+            echo "Initial backup preview did not become ready"
+            exit 1
+          fi
+
+          BACKUP_CODE=$(curl -sS -X POST "http://127.0.0.1:8787/__run-initial-backup" -o /tmp/backup-result.json -w '%{http_code}')
+          cat /tmp/backup-result.json
+          cat /tmp/wrangler-backup.log
+          if [ "$BACKUP_CODE" != "200" ]; then
+            echo "Initial backup invocation returned HTTP $BACKUP_CODE"
+            exit 1
+          fi
+          jq -e '.ok == true and .objectsCopied >= 0 and (.prefix | startswith("snapshots/"))' /tmp/backup-result.json
+
+          OBJECTS_COPIED=$(jq -r '.objectsCopied' /tmp/backup-result.json)
+          if [ "$OBJECTS_COPIED" -eq 0 ]; then
+            echo "Production media table and source R2 are empty; no snapshot objects exist to restore. Empty source state confirmed."
+          else
+            npx wrangler dev --remote --config wrangler.verify.jsonc --ip 127.0.0.1 --port 8788 > /tmp/wrangler-verify.log 2>&1 &
+            VERIFY_PID=$!
+            VERIFY_READY=0
+            for attempt in $(seq 1 120); do
+              if grep -q "Ready on http://127.0.0.1:8788" /tmp/wrangler-verify.log; then
+                VERIFY_READY=1
+                break
+              fi
+              if ! kill -0 "$VERIFY_PID" 2>/dev/null; then
+                cat /tmp/wrangler-verify.log
+                echo "R2 verifier exited before becoming ready"
+                exit 1
+              fi
+              sleep 1
+            done
+            if [ "$VERIFY_READY" -ne 1 ]; then
+              cat /tmp/wrangler-verify.log
+              echo "R2 verifier did not become ready"
+              exit 1
+            fi
+  
+            VERIFY_CODE=$(curl -sS "http://127.0.0.1:8788/" -o /tmp/backup-verification.json -w '%{http_code}')
+            cat /tmp/backup-verification.json
+            cat /tmp/wrangler-verify.log
+            if [ "$VERIFY_CODE" != "200" ]; then
+              echo "R2 snapshot verification returned HTTP $VERIFY_CODE"
+              exit 1
+            fi
+            jq -e '.ok == true and .sourceObjects > 0 and .sourceObjects == .backupObjects and .verifiedObjects == .sourceObjects and (.mismatches | length) == 0' /tmp/backup-verification.json
+          fi

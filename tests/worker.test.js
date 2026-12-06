@@ -143,3 +143,36 @@ test("unsupported methods return 405", async () => {
   );
   assert.equal(response.status, 405);
 });
+
+test("media route serves an uploaded object and supports HEAD verification", async () => {
+  const database = {
+    prepare() {
+      return {
+        bind() {
+          return {
+            async first() {
+              return { r2_key: "luna/0123456789abcdef01234567.jpg", mime_type: "image/jpeg" };
+            }
+          };
+        }
+      };
+    }
+  };
+  const env = {
+    ...makeEnv({ database }),
+    MEDIA: {
+      async get(key) {
+        assert.equal(key, "luna/0123456789abcdef01234567.jpg");
+        return { body: new Response("image-data").body, httpEtag: '"test-etag"' };
+      }
+    }
+  };
+  const url = "https://example.test/media/luna/0123456789abcdef01234567";
+  const head = await worker.fetch(new Request(url, { method: "HEAD" }), env);
+  assert.equal(head.status, 200);
+  assert.equal(head.headers.get("content-type"), "image/jpeg");
+  assert.equal(await head.text(), "");
+  const get = await worker.fetch(new Request(url), env);
+  assert.equal(get.status, 200);
+  assert.equal(await get.text(), "image-data");
+});

@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - feature/platform-v2
+      - feature/r2-backup-worker
   pull_request:
     branches:
       - feature/platform-v2
@@ -20,6 +21,7 @@ jobs:
       - run: npm run build
       - run: npm test
       - run: npx wrangler deploy --dry-run --config wrangler.preview.jsonc
+      - run: npx wrangler deploy --dry-run --config wrangler.backup.jsonc
 
 
   detect-initial-backup-request:

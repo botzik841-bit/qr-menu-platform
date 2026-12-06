@@ -80,6 +80,36 @@ if (publicMenu.data.restaurant?.name !== "Preview E2E " + runId ||
     section.items[0][1] !== 290) {
   throw new Error("Saved owner menu was not published correctly to the public API");
 }
+const ownerMenuAfterSave = await request("/api/owner/" + slug, { headers: { cookie } });
+const savedDish = ownerMenuAfterSave.data.menu.sections.find(item => item.id === "e2e-menu")?.items?.[0];
+if (!savedDish?.[6]) throw new Error("Saved dish did not return its persistent dish ID");
+const pngBytes = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=", "base64");
+const photoForm = new FormData();
+photoForm.set("file", new Blob([pngBytes], { type: "image/png" }), "e2e-dish.png");
+photoForm.set("dish_id", savedDish[6]);
+photoForm.set("alt_text", "E2E test photo");
+const photoResponse = await fetch(base + "/api/owner/" + slug + "/media", {
+  method: "POST",
+  headers: { cookie, "cache-control": "no-store" },
+  body: photoForm
+});
+const photoResult = await photoResponse.json();
+if (!photoResponse.ok || photoResponse.status !== 201 || !photoResult.image_url) {
+  throw new Error("Dish photo upload failed: HTTP " + photoResponse.status + " " + JSON.stringify(photoResult));
+}
+const photoHead = await fetch(base + photoResult.image_url, { method: "HEAD", headers: { "cache-control": "no-store" } });
+if (!photoHead.ok || photoHead.headers.get("content-type") !== "image/png") {
+  throw new Error("Uploaded photo could not be retrieved from R2: HTTP " + photoHead.status);
+}
+const photoGet = await fetch(base + photoResult.image_url, { headers: { "cache-control": "no-store" } });
+if (!photoGet.ok || (await photoGet.arrayBuffer()).byteLength !== pngBytes.byteLength) {
+  throw new Error("Uploaded photo body did not match the stored image");
+}
+const publicMenuWithPhoto = await request("/api/public/" + slug + "/menu");
+const publicDishWithPhoto = publicMenuWithPhoto.data.sections.find(item => item.id === "e2e-menu")?.items?.[0];
+if (publicDishWithPhoto?.[5] !== photoResult.image_url) {
+  throw new Error("Uploaded photo URL was not published in the public menu snapshot");
+}
 const publicPage = await request("/" + slug);
 if (publicPage.response.url !== base + "/" + slug ||
     !publicPage.raw.includes('window.__QR_MENU_SLUG__="' + slug + '"')) {
@@ -129,6 +159,9 @@ console.log(JSON.stringify({
   ownerLogin: "ok",
   ownerDashboardApi: "ok",
   menuSave: "ok",
+  dishPhotoUpload: "ok",
+  photoRetrieval: "ok",
+  publicPhotoSnapshot: "ok",
   publicMenu: "ok",
   tenantUrl: "ok",
   localQrAsset: "ok",
