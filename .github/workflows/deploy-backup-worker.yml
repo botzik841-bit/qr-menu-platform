@@ -118,7 +118,7 @@ jobs:
             exit 1
           fi
 
-          HTTP_CODE=$(curl -sS "http://127.0.0.1:8787/__scheduled?cron=0+3+1+*+*&format=json" -o /tmp/backup-result.json -w '%{http_code}')
+          HTTP_CODE=$(curl -sS "http://127.0.0.1:8788/__scheduled?cron=0+3+1+*+*&format=json" -o /tmp/backup-result.json -w '%{http_code}')
           if [ "$HTTP_CODE" != "200" ]; then
             cat /tmp/backup-result.json
             cat /tmp/wrangler-backup.log
@@ -131,13 +131,13 @@ jobs:
 
           # Wrangler confirms the scheduled event was accepted, but remote console logs
           # are not streamed into this process. Verify the actual R2 snapshot separately.
-          npx wrangler dev --remote --config wrangler.verify.jsonc --ip 127.0.0.1 > /tmp/wrangler-verify.log 2>&1 &
+          npx wrangler dev --remote --config wrangler.verify.jsonc --ip 127.0.0.1 --port 8788 > /tmp/wrangler-verify.log 2>&1 &
           VERIFY_PID=$!
           trap 'kill "$VERIFY_PID" 2>/dev/null || true' EXIT
 
           VERIFY_READY=0
           for attempt in $(seq 1 120); do
-            if grep -q "Ready on http://127.0.0.1:8787" /tmp/wrangler-verify.log; then
+            if grep -q "Ready on http://127.0.0.1:8788" /tmp/wrangler-verify.log; then
               VERIFY_READY=1
               break
             fi
