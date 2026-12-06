@@ -46,6 +46,22 @@ npx wrangler d1 time-travel info DB --timestamp="2026-12-06T08:00:00Z" --config 
 npx wrangler d1 time-travel restore DB --timestamp="2026-12-06T08:00:00Z" --config wrangler.preview.jsonc
 ```
 
+## Независимая резервная копия D1
+
+Cloudflare D1 Time Travel всегда включён для баз на новом storage subsystem: точка восстановления доступна за последние 7 дней на Workers Free и 30 дней на Workers Paid. Перед тем как полагаться на Time Travel, проверить `wrangler d1 info`: требуется `version: production`. Восстановление перезаписывает базу целиком и должно выполняться только после отдельного согласования.
+
+Для более долгого хранения подготовлен отдельный Cloudflare Workflow, который экспортирует Production D1 в SQL и сохраняет его в приватный R2 bucket:
+- Worker: `qr-menu-d1-backup-prod`.
+- Workflow: `qr-menu-d1-backup-workflow`.
+- Планируемое расписание: еженедельно, воскресенье 00:30 UTC (03:30 по времени Sakarya).
+- R2 destination: `qr-menu-platform-media-backup-prod`, префикс `snapshots/d1/`.
+- Для экспорта нужен отдельный Cloudflare API token с минимальным разрешением на экспорт выбранной D1 database. Токен хранится как Worker secret `D1_EXPORT_TOKEN`; его не помещать в код или логи.
+- R2 доступ предоставляется через binding Worker; D1 API token не должен иметь R2 permissions.
+
+**Важное ограничение:** Cloudflare предупреждает, что во время D1 export база временно недоступна для запросов. Поэтому независимый экспорт поставлен на редкое ночное расписание; Time Travel остаётся основным средством point-in-time recovery. Перед первым пилотом нужно проверить фактическую длительность экспорта и выбрать подходящее окно.
+
+Статус: реализация подготовлена в отдельной ветке, но ещё не развёрнута. Для включения нужен отдельный D1 export token, добавленный в GitHub Environment `production` как secret `D1_EXPORT_TOKEN`, затем ручной запуск workflow `Deploy D1 Backup Worker`. После развёртывания нужно выполнить первый Workflow и проверить SQL-объект и manifest в R2. Restore на Production не запускать.
+
 ## R2: фотографии блюд
 
 D1 Time Travel не восстанавливает файлы в R2. Если запись `media` возвращена в прошлое, соответствующий объект R2 должен всё ещё существовать. Удалённые из R2 фотографии нельзя восстановить одним лишь откатом D1.
