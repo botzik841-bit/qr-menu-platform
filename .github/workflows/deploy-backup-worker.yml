@@ -98,17 +98,30 @@ jobs:
           trap 'kill "$WRANGLER_PID" 2>/dev/null || true' EXIT
 
           READY=0
-          for attempt in $(seq 1 45); do
-            if curl -sS "http://127.0.0.1:8787/cdn-cgi/local/scheduled?format=json" -o /tmp/backup-result.json -w '%{http_code}' | grep -qE '^(200|500)$'; then
+          for attempt in $(seq 1 120); do
+            if grep -q "Ready on http://127.0.0.1:8787" /tmp/wrangler-backup.log; then
               READY=1
               break
             fi
-            sleep 2
+            if ! kill -0 "$WRANGLER_PID" 2>/dev/null; then
+              cat /tmp/wrangler-backup.log
+              echo "Wrangler exited before becoming ready"
+              exit 1
+            fi
+            sleep 1
           done
 
           if [ "$READY" -ne 1 ]; then
             cat /tmp/wrangler-backup.log
-            echo "Wrangler scheduled test endpoint did not become ready"
+            echo "Wrangler scheduled test server did not become ready within 120 seconds"
+            exit 1
+          fi
+
+          HTTP_CODE=$(curl -sS "http://127.0.0.1:8787/cdn-cgi/local/scheduled?format=json" -o /tmp/backup-result.json -w '%{http_code}')
+          if [ "$HTTP_CODE" != "200" ]; then
+            cat /tmp/backup-result.json
+            cat /tmp/wrangler-backup.log
+            echo "Scheduled backup invocation returned HTTP $HTTP_CODE"
             exit 1
           fi
 
