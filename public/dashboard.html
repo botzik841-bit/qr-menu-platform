@@ -56,7 +56,65 @@ a:focus-visible,button:focus-visible{outline:3px solid var(--accent);outline-off
 }
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;animation:none!important}}
 @media print{body *{visibility:hidden}.qr,.qr *{visibility:visible}.qr{position:absolute;left:20px;top:20px}}
-</style></head><body><header><strong>QR Menu · Панель ресторана</strong><div class="toolbar"><button class="secondary" id="logout">Выйти</button></div></header><main><h1>Ваши рестораны</h1><p class="muted">Управляйте меню, фотографиями и QR-кодом вашего заведения.</p><div id="restaurants" class="panel">Загрузка…</div><div id="editor"></div><div id="status" role="status"></div></main><script src="/qr-code.js"></script><script>
+
+/* Refined restaurant workspace */
+:root{--accent:#246b57;--accent-dark:#1d5848;--soft:#eaf4ef;--surface-tint:#eff6f2;--page:#f4f6f5;--line:#e3e9e5;--ink:#1d2924;--muted:#748078;--surface:#fff;--shadow:0 8px 28px rgba(23,45,34,.045)}
+:root[data-theme="dark"]{--accent:#8dc9ad;--accent-dark:#a7ddc1;--soft:#263b31;--surface-tint:#263b31;--page:#151c18;--line:#303d35;--ink:#e9f1eb;--muted:#a0afa5;--surface:#1d2721;--shadow:0 8px 28px rgba(0,0,0,.18)}
+body{font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;background:var(--page);letter-spacing:-.01em}
+header{padding:17px max(28px,calc((100vw - 1280px)/2));background:var(--surface);border-bottom:1px solid var(--line);backdrop-filter:none}
+header strong{font-size:16px;letter-spacing:-.45px;font-weight:780}
+header strong:before{content:"";display:inline-block;width:9px;height:9px;border-radius:3px;background:var(--accent);margin-right:10px;box-shadow:0 0 0 4px var(--soft)}
+header .toolbar button{padding:9px 13px;border-radius:9px}
+main{max-width:1280px;margin:36px auto;padding:0 28px 70px}
+main>h1{font-size:28px;letter-spacing:-1.1px;font-weight:760;margin-bottom:6px}
+main>h1+.muted{font-size:14px;margin-bottom:25px}
+#restaurants{padding:13px 16px;border-radius:13px;background:var(--surface);box-shadow:none;margin-bottom:22px;gap:8px}
+#restaurants:before{content:"ЗАВЕДЕНИЕ";font-size:10px;letter-spacing:1px;font-weight:800;color:var(--muted);margin-right:6px}
+#restaurants button{border-radius:8px;padding:8px 12px;font-size:13px}
+#editor{display:grid;grid-template-columns:218px minmax(0,1fr);gap:28px;align-items:start}
+.section-nav{display:flex;flex-direction:column;gap:5px;padding:8px;background:var(--surface);border:1px solid var(--line);border-radius:14px;margin:0;overflow:visible}
+.section-nav:before{content:"УПРАВЛЕНИЕ";font-size:10px;letter-spacing:1px;font-weight:800;color:var(--muted);padding:8px 10px 10px}
+.section-nav button{width:100%;text-align:left;padding:11px 12px;border:0;border-radius:9px;background:transparent;color:var(--muted);font-weight:620;font-size:13px}
+.section-nav button:hover{background:var(--surface-soft);color:var(--ink)}
+.section-nav button[aria-current="page"]{background:var(--soft);color:var(--accent);font-weight:750}
+.view-panel{grid-column:2;grid-row:1;min-width:0}
+.view-panel.active{display:block}
+.view-panel>.panel:first-child{margin-top:0}
+.panel{border-radius:14px;padding:23px;margin:0 0 15px;box-shadow:none}
+h2{font-size:17px;letter-spacing:-.45px;font-weight:740;margin-bottom:14px}
+.view-panel>.panel>p.muted{font-size:13px;line-height:1.65}
+button{border-radius:9px;font-weight:680}
+button.secondary{background:var(--surface);border-color:var(--line)}
+button.secondary:hover{background:var(--soft);border-color:var(--accent)}
+.dish{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:18px;margin:12px 0}
+.dishhead{align-items:center}
+.dishhead .field{font-size:11px}
+.dish>.grid{margin-top:13px}
+input,select{border-radius:9px;padding:11px 12px}
+.field{font-size:11px;letter-spacing:.01em}
+#editor>button{margin:8px 8px 0 0}
+#editor>button:last-child{box-shadow:none}
+#status{border-radius:10px;box-shadow:0 12px 36px rgba(12,35,22,.13);font-weight:600}
+.qr{border-top:0;margin-top:12px;padding-top:0}
+.qr img{border-radius:10px}
+.theme-options button{min-width:112px}
+.theme-options button[aria-pressed="true"]{background:var(--soft);color:var(--accent);border-color:var(--accent)}
+@media(max-width:760px){
+ header{padding:13px 16px}
+ main{margin:25px auto;padding:0 15px 55px}
+ main>h1{font-size:24px}
+ #restaurants{align-items:flex-start}
+ #restaurants:before{width:100%;margin:0 0 4px}
+ #editor{grid-template-columns:minmax(0,1fr);gap:13px}
+ .section-nav{grid-column:1;grid-row:auto;flex-direction:row;overflow-x:auto;padding:6px;gap:4px}
+ .section-nav:before{display:none}
+ .section-nav button{width:auto;flex:0 0 auto;white-space:nowrap;padding:10px 12px}
+ .view-panel{grid-column:1;grid-row:auto}
+ .panel{padding:17px}
+ .dish{padding:13px}
+}
+@media(max-width:420px){.section-nav button{font-size:12px;padding:9px 10px}.panel{border-radius:12px}}
+</style></head><body><header><strong>QR Menu · Панель ресторана</strong><div class="toolbar"><button class="secondary" id="logout">Выйти</button></div></header><main><h1>Рабочее пространство</h1><p class="muted">Всё необходимое для управления меню вашего заведения — в одном месте.</p><div id="restaurants" class="panel">Загрузка…</div><div id="editor"></div><div id="status" role="status"></div></main><script src="/qr-code.js"></script><script>
 const restaurants=document.getElementById("restaurants"),editor=document.getElementById("editor"),status=document.getElementById("status");
 const themeKey="qr-menu-dashboard-theme";function applyTheme(theme){const resolved=theme==="system"?(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light"):theme;document.documentElement.dataset.theme=resolved;document.querySelectorAll("[data-theme-choice]").forEach(button=>button.setAttribute("aria-pressed",String(button.dataset.themeChoice===theme)));}let selectedTheme=localStorage.getItem(themeKey)||"system";applyTheme(selectedTheme);
 let current=null,menu=null,dirty=false;
@@ -69,7 +127,7 @@ async function api(path,options={}){const r=await fetch(path,{...options,headers
 function field(parent,label,value,placeholder){const wrap=el("label","field",label),input=el("input");input.value=value??"";input.placeholder=placeholder||"";wrap.append(input);parent.append(wrap);return input}
 function renderRestaurants(rows){restaurants.replaceChildren();if(!rows.length){restaurants.textContent="Пока нет назначенных ресторанов. Обратитесь к администратору платформы.";return}rows.forEach(r=>{const b=el("button","secondary",r.name+" · /"+r.slug);b.style.margin="4px";b.onclick=()=>loadMenu(r.slug);restaurants.append(b)})}
 async function loadMenu(slug){if(dirty&&slug!==current&&!window.confirm("Есть несохранённые изменения. Переключиться и потерять их?"))return;try{const data=await api("/api/owner/"+encodeURIComponent(slug));current=slug;menu=data.menu;dirty=false;renderEditor()}catch(e){status.textContent=e.message}}
-function renderEditor(){editor.replaceChildren();const nav=el("nav","section-nav");nav.setAttribute("aria-label","Разделы панели");const views={overview:el("section","view-panel active"),menu:el("section","view-panel"),qr:el("section","view-panel"),settings:el("section","view-panel")};Object.entries({overview:"Обзор",menu:"Редактор меню",qr:"QR-код",settings:"Настройки"}).forEach(([key,label])=>{const button=el("button","secondary",label);button.type="button";button.onclick=()=>showView(key);button.dataset.view=key;nav.append(button)});function showView(key){Object.entries(views).forEach(([name,node])=>node.classList.toggle("active",name===key));nav.querySelectorAll("button").forEach(button=>button.setAttribute("aria-current",String(button.dataset.view===key?"page":"false")));history.replaceState(null,"","#"+key)}editor.append(nav,...Object.values(views));const title=el("h2","",menu.restaurant.name);const top=el("div","panel");top.append(title,el("p","muted","Управляйте содержимым меню и настройками ресторана в отдельных разделах."));const link=el("a","", "Открыть публичное меню ↗");link.href="/"+current;link.target="_blank";top.append(link);views.overview.append(top);const qrPanel=el("div","panel");qrPanel.append(el("h2","","QR-код меню"));const qr=el("div","qr"),qrImg=el("img");const publicUrl=location.origin+"/"+current;qrImg.alt="QR-код меню "+current;qrImg.loading="lazy";const qrInfo=el("div");window.QRMenuCode.render(qrImg,publicUrl,{width:240,margin:2}).catch(()=>qrInfo.append(el("p","muted","Не удалось создать QR-код. Обновите страницу и попробуйте снова.")));qrInfo.append(el("strong","", "Ссылка для гостей"),el("p","muted",publicUrl));const print=el("button","secondary","Распечатать QR");print.onclick=()=>window.print();qrInfo.append(print);qr.append(qrImg,qrInfo);qrPanel.append(qr);views.qr.append(qrPanel);const themePanel=el("section","panel");themePanel.append(el("h2","","Оформление панели"),el("p","muted","Выберите светлую, тёмную или системную тему."));const themeOptions=el("div","theme-options");[["light","Светлая"],["dark","Тёмная"],["system","Как в системе"]].forEach(([value,label])=>{const button=el("button","secondary",label);button.type="button";button.dataset.themeChoice=value;button.onclick=()=>{selectedTheme=value;localStorage.setItem(themeKey,value);applyTheme(value)};themeOptions.append(button)});themePanel.append(themeOptions);views.settings.append(themePanel);
+function renderEditor(){editor.replaceChildren();const nav=el("nav","section-nav");nav.setAttribute("aria-label","Разделы панели");const views={overview:el("section","view-panel active"),menu:el("section","view-panel"),qr:el("section","view-panel"),settings:el("section","view-panel")};Object.entries({overview:"Обзор",menu:"Меню",qr:"QR-код",settings:"Настройки"}).forEach(([key,label])=>{const button=el("button","secondary",label);button.type="button";button.onclick=()=>showView(key);button.dataset.view=key;nav.append(button)});function showView(key){Object.entries(views).forEach(([name,node])=>node.classList.toggle("active",name===key));nav.querySelectorAll("button").forEach(button=>button.setAttribute("aria-current",String(button.dataset.view===key?"page":"false")));history.replaceState(null,"","#"+key)}editor.append(nav,...Object.values(views));const title=el("h2","",menu.restaurant.name);const top=el("div","panel");top.append(title,el("p","muted","Управляйте содержимым меню и настройками ресторана в отдельных разделах."));const link=el("a","", "Открыть публичное меню ↗");link.href="/"+current;link.target="_blank";top.append(link);views.overview.append(top);const stats=el("div","grid");stats.style.margin="0 0 15px";const dishCount=menu.sections.reduce((sum,section)=>sum+section.items.length,0);[[String(menu.sections.length),"Категории меню"],[String(dishCount),"Позиций в меню"]].forEach(([value,label])=>{const tile=el("div","panel");tile.style.margin="0";tile.style.padding="18px 20px";const number=el("div","",value);number.style.fontSize="26px";number.style.fontWeight="780";number.style.letterSpacing="-1px";const caption=el("div","muted",label);caption.style.fontSize="12px";tile.append(number,caption);stats.append(tile)});views.overview.append(stats);const quick=el("div","panel");quick.append(el("h2","","Быстрые действия"));const actions=el("div","toolbar");const editAction=el("button","","Открыть редактор меню");editAction.onclick=()=>showView("menu");const qrAction=el("button","secondary","Открыть QR-код");qrAction.onclick=()=>showView("qr");actions.append(editAction,qrAction);quick.append(actions);views.overview.append(quick);const qrPanel=el("div","panel");qrPanel.append(el("h2","","QR-код меню"));const qr=el("div","qr"),qrImg=el("img");const publicUrl=location.origin+"/"+current;qrImg.alt="QR-код меню "+current;qrImg.loading="lazy";const qrInfo=el("div");window.QRMenuCode.render(qrImg,publicUrl,{width:240,margin:2}).catch(()=>qrInfo.append(el("p","muted","Не удалось создать QR-код. Обновите страницу и попробуйте снова.")));qrInfo.append(el("strong","", "Ссылка для гостей"),el("p","muted",publicUrl));const print=el("button","secondary","Распечатать QR");print.onclick=()=>window.print();qrInfo.append(print);qr.append(qrImg,qrInfo);qrPanel.append(qr);views.qr.append(qrPanel);const themePanel=el("section","panel");themePanel.append(el("h2","","Оформление панели"),el("p","muted","Выберите светлую, тёмную или системную тему."));const themeOptions=el("div","theme-options");[["light","Светлая"],["dark","Тёмная"],["system","Как в системе"]].forEach(([value,label])=>{const button=el("button","secondary",label);button.type="button";button.dataset.themeChoice=value;button.onclick=()=>{selectedTheme=value;localStorage.setItem(themeKey,value);applyTheme(value)};themeOptions.append(button)});themePanel.append(themeOptions);views.settings.append(themePanel);
 const passwordPanel=el("section","panel"),passwordTitle=el("h2","","Безопасность аккаунта"),passwordNote=el("p","muted","После смены пароля все остальные активные сеансы будут завершены.");
 passwordPanel.append(passwordTitle,passwordNote);
 const passwordForm=el("form","");passwordForm.id="password-form";
