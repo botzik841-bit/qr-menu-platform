@@ -59,6 +59,22 @@ async function requireAdmin(request, env) {
   }
   const match = /^Bearer ([\x21-\x7e]{1,512})$/.exec(request.headers.get("authorization") || "");
   if (!match || !(await safeEqual(match[1], secret))) {
+    const limiter = env.ADMIN_AUTH_RATE_LIMITER;
+    if (!limiter || typeof limiter.limit !== "function") {
+      throw new HttpError(503, "admin_rate_limit_unavailable", "Admin authentication protection is not configured");
+    }
+    let allowed;
+    try {
+      const ip = request.headers.get("cf-connecting-ip") || "unknown";
+      allowed = await limiter.limit({ key: ip });
+    } catch {
+      throw new HttpError(503, "admin_rate_limit_unavailable", "Admin authentication protection is unavailable");
+    }
+    if (!allowed?.success) {
+      throw new HttpError(429, "too_many_attempts", "Too many failed admin authentication attempts", {
+        headers: { "retry-after": "60" }
+      });
+    }
     throw new HttpError(401, "unauthorized", "Missing or invalid credentials", {
       headers: { "www-authenticate": 'Bearer realm="admin"' }
     });
