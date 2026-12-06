@@ -257,6 +257,18 @@ test("deactivated restaurant is hidden from public, owner and media routes while
   const imageUrl = (await uploaded.json()).image_url;
   assert.equal(mediaStore.size, 1);
 
+  const brokenDatabase = { ...env, DB: { prepare() { throw new Error("simulated D1 outage"); } } };
+  const menuUnavailable = await worker.fetch(new Request("https://example.test/api/public/bistro/menu"), brokenDatabase);
+  assert.equal(menuUnavailable.status, 503);
+  assert.equal((await menuUnavailable.json()).error, "database_unavailable");
+  assert.equal(menuUnavailable.headers.get("retry-after"), "5");
+
+  const brokenMedia = { ...env, MEDIA: { ...env.MEDIA, get: async () => { throw new Error("simulated R2 outage"); } } };
+  const photoUnavailable = await worker.fetch(new Request("https://example.test" + imageUrl), brokenMedia);
+  assert.equal(photoUnavailable.status, 503);
+  assert.equal((await photoUnavailable.json()).error, "media_storage_unavailable");
+  assert.equal(photoUnavailable.headers.get("retry-after"), "5");
+
   assert.equal((await call("PUT", "/api/admin/restaurants/bistro/status", { is_active: "false" })).status, 422,
     "status changes require an explicit boolean");
   assert.equal((await call("PUT", "/api/admin/restaurants/bistro/status", { is_active: false }, { token: null })).status, 401,
