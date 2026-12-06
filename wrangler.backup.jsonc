@@ -4,7 +4,7 @@
   "compatibility_date": "2026-12-01",
   "workers_dev": true,
   "triggers": {
-    "crons": ["0 3 * * *"]
+    "crons": ["0 3 1 * *"]
   },
   "r2_buckets": [
     {
