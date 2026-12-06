@@ -61,6 +61,63 @@ function validateMenu(body) {
   }
   return sections;
 }
+
+function imageDimensions(bytes, mime) {
+  if (mime === "image/png") {
+    if (bytes.length < 29 || String.fromCharCode(...bytes.slice(0, 8)) !== "\x89PNG\r\n\x1a\n" ||
+        String.fromCharCode(...bytes.slice(12, 16)) !== "IHDR" ||
+        bytes[8] !== 0 || bytes[9] !== 0 || bytes[10] !== 0 || bytes[11] !== 13) return null;
+    return {
+      width: (bytes[16] * 0x1000000) + (bytes[17] << 16) + (bytes[18] << 8) + bytes[19],
+      height: (bytes[20] * 0x1000000) + (bytes[21] << 16) + (bytes[22] << 8) + bytes[23]
+    };
+  }
+  if (mime === "image/jpeg") {
+    let offset = 2;
+    while (offset + 4 <= bytes.length) {
+      if (bytes[offset] !== 0xff) return null;
+      while (offset < bytes.length && bytes[offset] === 0xff) offset++;
+      if (offset >= bytes.length) return null;
+      const marker = bytes[offset++];
+      if (marker === 0xd9 || marker === 0xda) break;
+      if (marker === 0x01 || (marker >= 0xd0 && marker <= 0xd7)) continue;
+      if (offset + 2 > bytes.length) return null;
+      const length = (bytes[offset] << 8) | bytes[offset + 1];
+      if (length < 2 || offset + length > bytes.length) return null;
+      if ([0xc0,0xc1,0xc2,0xc3,0xc5,0xc6,0xc7,0xc9,0xca,0xcb,0xcd,0xce,0xcf].includes(marker)) {
+        if (length < 7) return null;
+        return { height: (bytes[offset + 3] << 8) | bytes[offset + 4], width: (bytes[offset + 5] << 8) | bytes[offset + 6] };
+      }
+      offset += length;
+    }
+    return null;
+  }
+  if (mime === "image/webp") {
+    if (bytes.length < 30) return null;
+    const chunk = String.fromCharCode(...bytes.slice(12, 16));
+    if (chunk === "VP8X") {
+      return { width: 1 + bytes[24] + (bytes[25] << 8) + (bytes[26] << 16),
+        height: 1 + bytes[27] + (bytes[28] << 8) + (bytes[29] << 16) };
+    }
+    if (chunk === "VP8L" && bytes[20] === 0x2f) {
+      return { width: 1 + bytes[21] + ((bytes[22] & 0x3f) << 8),
+        height: 1 + ((bytes[22] >> 6) | (bytes[23] << 2) | ((bytes[24] & 0x0f) << 10)) };
+    }
+    if (chunk === "VP8 " && bytes[23] === 0x9d && bytes[24] === 0x01 && bytes[25] === 0x2a) {
+      return { width: (bytes[26] | (bytes[27] << 8)) & 0x3fff,
+        height: (bytes[28] | (bytes[29] << 8)) & 0x3fff };
+    }
+    return null;
+  }
+  return null;
+}
+
+function imageDimensionsValid(dimensions) {
+  return Boolean(dimensions && Number.isInteger(dimensions.width) && Number.isInteger(dimensions.height) &&
+    dimensions.width > 0 && dimensions.height > 0 && dimensions.width <= 10000 && dimensions.height <= 10000 &&
+    dimensions.width * dimensions.height <= 40000000);
+}
+
 async function uploadDishPhoto(request, env, restaurant) {
   if (!env.MEDIA) return json({ error: "media_storage_unavailable" }, 503);
   const requestSize = Number(request.headers.get("content-length") || 0);
@@ -78,6 +135,7 @@ async function uploadDishPhoto(request, env, restaurant) {
   else if (bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff) { mime = "image/jpeg"; ext = "jpg"; }
   else if (bytes.length > 12 && String.fromCharCode(...bytes.slice(0,4)) === "RIFF" && String.fromCharCode(...bytes.slice(8,12)) === "WEBP") { mime = "image/webp"; ext = "webp"; }
   else return json({ error: "unsupported_image_format" }, 415);
+  if (!imageDimensionsValid(imageDimensions(bytes, mime))) return json({ error: "invalid_image_dimensions" }, 422);
   const mediaId = crypto.randomUUID().replaceAll("-", "").slice(0, 24);
   const key = restaurant.slug + "/" + mediaId + "." + ext;
   const alt = cleanText(form.get("alt_text") || "", 120) || null;
