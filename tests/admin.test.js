@@ -352,6 +352,23 @@ test("owner account: provision, login, tenant-scoped menu editing and logout", a
   assert.equal(invalidImage.status, 415, "upload validates actual image bytes, not just the filename or MIME header");
   assert.equal(mediaStore.size, 1, "rejected upload leaves the existing photo intact");
 
+  // If D1 rejects the metadata write after R2 accepted the object, the new
+  // object must be rolled back and the currently published photo preserved.
+  await env.DB.prepare(`
+    CREATE TRIGGER fail_owner_media_insert
+    BEFORE INSERT ON media
+    WHEN NEW.restaurant_id = (SELECT id FROM restaurants WHERE slug = 'ownerplace')
+    BEGIN SELECT RAISE(ABORT, 'forced media metadata failure'); END
+  `).run();
+  const failedUpload = await worker.fetch(new Request("https://example.test/api/owner/ownerplace/media", {
+    method: "POST", headers: { cookie }, body: form
+  }), env);
+  assert.equal(failedUpload.status, 500);
+  assert.equal(mediaStore.size, 1, "failed metadata write removes the unreferenced R2 object");
+  assert.equal((await publicMenu("ownerplace")).body.sections[0].items[0][5], imageUrl,
+    "failed replacement keeps the previous photo published");
+  await env.DB.prepare("DROP TRIGGER fail_owner_media_insert").run();
+
   const removePhoto = await worker.fetch(new Request("https://example.test/api/owner/ownerplace/media/" + mediaId, { method: "DELETE", headers: { cookie } }), env);
   assert.equal(removePhoto.status, 200);
   assert.equal(mediaStore.size, 0, "owner can remove a dish photo");
