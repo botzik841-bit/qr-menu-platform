@@ -5,6 +5,7 @@ on:
   push:
     branches:
       - feature/platform-v2
+      - feature/r2-backup-worker
 
 concurrency:
   group: qr-menu-preview-deploy-e2e
