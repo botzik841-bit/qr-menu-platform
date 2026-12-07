@@ -35,9 +35,12 @@ cleanup() {
 }
 trap cleanup EXIT
 
-echo "Reading the first Production D1 backup manifest from private R2."
-npx wrangler r2 object get "$BUCKET/$MANIFEST_KEY" \
-  --file "$TMP_DIR/manifest.json" --remote --config wrangler.d1-backup.jsonc
+BASE_URL="https://qr-menu-d1-backup-prod.botzik841.workers.dev"
+echo "Reading the Production D1 backup manifest through the authenticated backup endpoint."
+curl --silent --show-error --fail --get \
+  --header "Authorization: Bearer $D1_EXPORT_TOKEN" \
+  --data-urlencode "key=$MANIFEST_KEY" \
+  "$BASE_URL/__internal/backup-object" --output "$TMP_DIR/manifest.json"
 BACKUP_KEY="$(jq -er '.key' "$TMP_DIR/manifest.json")"
 EXPECTED_SIZE="$(jq -er '.size' "$TMP_DIR/manifest.json")"
 SOURCE_DATABASE_ID="$(jq -er '.databaseId' "$TMP_DIR/manifest.json")"
@@ -51,8 +54,10 @@ SOURCE_DATABASE_ID="$(jq -er '.databaseId' "$TMP_DIR/manifest.json")"
 }
 
 echo "Downloading the exact SQL object referenced by the manifest."
-npx wrangler r2 object get "$BUCKET/$BACKUP_KEY" \
-  --file "$TMP_DIR/production-backup.sql" --remote --config wrangler.d1-backup.jsonc
+curl --silent --show-error --fail --get \
+  --header "Authorization: Bearer $D1_EXPORT_TOKEN" \
+  --data-urlencode "key=$BACKUP_KEY" \
+  "$BASE_URL/__internal/backup-object" --output "$TMP_DIR/production-backup.sql"
 ACTUAL_SIZE="$(wc -c < "$TMP_DIR/production-backup.sql" | tr -d ' ')"
 [[ "$ACTUAL_SIZE" == "$EXPECTED_SIZE" ]] || {
   echo "SQL backup size mismatch: expected $EXPECTED_SIZE bytes, received $ACTUAL_SIZE." >&2
