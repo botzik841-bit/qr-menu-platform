@@ -4,7 +4,7 @@
 
 A dedicated Cloudflare Workflow exports the Production D1 database through Cloudflare's D1 Export API and stores the resulting SQL stream in the existing private R2 backup bucket `qr-menu-platform-media-backup-prod`.
 
-- Schedule: `0 4 1 * *` — 04:00 UTC on the first day of each month (07:00 in Türkiye).
+- Schedule: `0 4 1 * *` — 01:00 UTC on the first day of each month (04:00 in Türkiye).
 - Concurrency: one Workflow instance at a time.
 - Storage: `snapshots/d1/` prefix, with an adjacent JSON manifest.
 - The Worker has no public workers.dev endpoint.
