@@ -23,6 +23,10 @@ The deploy workflow is gated. It will not deploy on an ordinary push. Deployment
 
 Cloudflare states that D1 may be unavailable to serve queries while an export is in progress. The monthly export is scheduled for 04:00 Türkiye time; the expected interruption should be assessed before enabling it. The export is polled continuously by the Workflow to avoid Cloudflare cancelling an in-progress export.
 
+## Deployment trigger
+
+A commit message containing `[deploy-d1-backup-worker]` explicitly activates the gated deployment job. This does not run the initial Production export; that remains separately gated.
+
 ## Verification
 
 Unit tests cover authentication, API errors, the exact Cloudflare response shape, polling, signed URL download, streaming into R2, and manifest verification. Wrangler dry-run validates the Workflow and binding configuration. Production deployment and a real Production backup remain gated until the dedicated token is configured and deployment is explicitly approved.
