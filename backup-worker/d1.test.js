@@ -3,7 +3,8 @@ import assert from "node:assert/strict";
 import {
   requestD1Export,
   downloadAndStoreD1Export,
-  runD1BackupWorkflow
+  runD1BackupWorkflow,
+  startScheduledD1Backup
 } from "./d1-index.js";
 
 function mockBucket() {
@@ -135,5 +136,41 @@ test("D1 export download rejects invalid URLs and empty R2 storage", async () =>
       timestamp: new Date(), instanceId: "id"
     }, async () => new Response("")),
     /not found or is empty/
+  );
+});
+
+
+test("monthly Cron Trigger starts one idempotent D1 backup Workflow instance", async () => {
+  const calls = [];
+  const env = {
+    D1_BACKUP_WORKFLOW: {
+      async create(options) {
+        calls.push(options);
+        return { id: options.id };
+      }
+    }
+  };
+  const result = await startScheduledD1Backup(env, { scheduledTime: 1798765200000 });
+  assert.deepEqual(result, { created: true, id: "d1-backup-1798765200000" });
+  assert.deepEqual(calls, [{ id: "d1-backup-1798765200000" }]);
+});
+
+test("monthly Cron Trigger treats an already-created instance as an idempotent retry", async () => {
+  const env = {
+    D1_BACKUP_WORKFLOW: {
+      async create() {
+        throw new Error("An instance with this ID already exists (instance.already_exists)");
+      }
+    }
+  };
+  const result = await startScheduledD1Backup(env, { scheduledTime: 1798765200000 });
+  assert.deepEqual(result, { created: false, id: "d1-backup-1798765200000" });
+});
+
+test("monthly Cron Trigger rejects missing bindings and invalid scheduled times", async () => {
+  await assert.rejects(startScheduledD1Backup({}, { scheduledTime: 1798765200000 }), /binding is unavailable/);
+  await assert.rejects(
+    startScheduledD1Backup({ D1_BACKUP_WORKFLOW: { create: async () => ({ id: "unused" }) } }, { scheduledTime: 0 }),
+    /scheduled time is invalid/
   );
 });
