@@ -48,6 +48,8 @@ jobs:
           node-version: 22
       - name: Install dependencies
         run: npm install
+      - name: Build QR assets
+        run: npm run build
       - name: Run test suite
         run: npm test
       - name: Validate deployment credentials
