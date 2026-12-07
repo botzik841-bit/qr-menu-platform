@@ -28,7 +28,10 @@ RESTORE_CREATED=1
 
 npx wrangler d1 execute "$SOURCE_DB" --remote --config "$CONFIG" --command "CREATE TABLE backup_probe (id INTEGER PRIMARY KEY, marker TEXT NOT NULL); INSERT INTO backup_probe(marker) VALUES ('snapshot-ok'), ('snapshot-second-row');"
 DUMP="$TMP_DIR/restore.sql"
-npx wrangler d1 export "$SOURCE_DB" --remote --skip-confirmation --config "$CONFIG" --output "$DUMP"
+if ! npx wrangler d1 export "$SOURCE_DB" --remote --skip-confirmation --config "$CONFIG" --output "$DUMP" > "$TMP_DIR/export.log" 2>&1; then
+  sed -E 's#https://[^[:space:]]+#<signed-export-url-redacted>#g' "$TMP_DIR/export.log" >&2
+  exit 1
+fi
 test -s "$DUMP"
 grep -q 'backup_probe' "$DUMP"
 
