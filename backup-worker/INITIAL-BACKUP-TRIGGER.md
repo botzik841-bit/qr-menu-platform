@@ -10,3 +10,5 @@ Updated Worker rollout authorized by the user on 2026-12-07. The isolated R2 Bac
 The user explicitly approved the initial Production R2 snapshot and validation on 2026-12-07. Run the one-time backup workflow.
 
 The media backup namespace was isolated from the D1 SQL backup namespace after validation caught a shared-prefix edge case. Deploy this corrected Worker version.
+
+Corrected Worker deployed successfully. Run the approved Production R2 snapshot and isolated full verification using the `snapshots/media/` namespace.
