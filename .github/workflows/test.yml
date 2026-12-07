@@ -6,6 +6,7 @@ on:
       - feature/platform-v2
       - feature/r2-backup-worker
       - feature/d1-backup-r2
+      - feature/d1-backup-worker-final
   pull_request:
     branches:
       - feature/platform-v2
@@ -25,6 +26,8 @@ jobs:
         run: bash -n scripts/d1-backup-to-r2.sh scripts/d1-backup-restore-e2e.sh scripts/d1-restore-e2e.sh
       - run: npx wrangler deploy --dry-run --config wrangler.preview.jsonc
       - run: npx wrangler deploy --dry-run --config wrangler.backup.jsonc
+      - run: npx wrangler deploy --dry-run --config wrangler.d1-backup-bootstrap.jsonc
+      - run: npx wrangler deploy --dry-run --config wrangler.d1-backup.jsonc
 
   d1-backup-preview-e2e:
     if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/feature/d1-backup-r2' }}

@@ -1,0 +1,17 @@
+{
+  // Bootstrap-only configuration: deploys the private Worker script without activating the scheduled Workflow.
+  "name": "qr-menu-d1-backup-prod",
+  "main": "./backup-worker/d1-workflow.js",
+  "compatibility_date": "2026-12-07",
+  "workers_dev": false,
+  "vars": {
+    "CLOUDFLARE_ACCOUNT_ID": "9cb1b2c4392761496f7974eff973b0e6",
+    "D1_DATABASE_ID": "96dacfe1-798f-43c8-8813-2061bd5a20de"
+  },
+  "r2_buckets": [
+    {
+      "binding": "D1_BACKUPS",
+      "bucket_name": "qr-menu-platform-media-backup-prod"
+    }
+  ]
+}
