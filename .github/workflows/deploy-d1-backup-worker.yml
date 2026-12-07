@@ -85,7 +85,9 @@ jobs:
             exit 1
           fi
       - name: Deploy Worker with the free monthly Cron Trigger
-        run: npx wrangler deploy --config wrangler.d1-backup.jsonc
+        run: |
+          echo "Deploying the monthly Worker Cron Trigger and Workflow binding (no paid Workflow schedule)."
+          npx wrangler deploy --config wrangler.d1-backup.jsonc
       - name: Verify monthly Cron Trigger and Workflow registration
         shell: bash
         run: |
