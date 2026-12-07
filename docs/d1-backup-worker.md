@@ -36,3 +36,6 @@ Unit tests cover authentication, API errors, the exact Cloudflare response shape
 
 
 The first Production export retry uses the required `output_format: polling` field on every poll request.
+
+
+Temporary restore-verification access is exposed only through a token-authenticated Worker endpoint. The endpoint permits reads only beneath `snapshots/d1/`; it will be disabled after the one-time restore test.
