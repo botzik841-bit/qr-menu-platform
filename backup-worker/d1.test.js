@@ -79,7 +79,7 @@ test("D1 SQL export is streamed to R2 and verified with a manifest", async () =>
   assert.equal(bucket.objects.get(manifest.key).options.httpMetadata.contentType, "application/sql");
 });
 
-test("D1 workflow reads signed_url directly from the API result and polls until complete", async () => {
+test("D1 workflow reads the nested result.signed_url from the Cloudflare API response and polls until complete", async () => {
   const bucket = mockBucket();
   const requests = [];
   const fetchImpl = async (url, init = {}) => {
@@ -89,7 +89,7 @@ test("D1 workflow reads signed_url directly from the API result and polls until 
       if (!body.current_bookmark) {
         return Response.json({ success: true, result: { status: "running", at_bookmark: "bookmark-123" } });
       }
-      return Response.json({ success: true, result: { status: "complete", signed_url: "https://download.example/snapshot.sql", filename: "snapshot.sql" } });
+      return Response.json({ success: true, result: { status: "complete", result: { signed_url: "https://download.example/snapshot.sql", filename: "snapshot.sql" } } });
     }
     if (url === "https://download.example/snapshot.sql") return new Response("CREATE TABLE dishes (id INTEGER);");
     throw new Error("Unexpected fetch URL");
@@ -111,7 +111,7 @@ test("D1 workflow supports an export completed in the initial response", async (
   const bucket = mockBucket();
   const fetchImpl = async (url) => {
     if (url === "https://download.example/snapshot.sql") return new Response("CREATE TABLE categories (id INTEGER);");
-    return Response.json({ success: true, result: { status: "complete", signed_url: "https://download.example/snapshot.sql" } });
+    return Response.json({ success: true, result: { status: "complete", result: { signed_url: "https://download.example/snapshot.sql", filename: "snapshot.sql" } } });
   };
   const manifest = await runD1BackupWorkflow(
     { ...env, D1_BACKUPS: bucket },
