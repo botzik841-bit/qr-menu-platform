@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-[[ -n "$CLOUDFLARE_API_TOKEN" && -n "$CLOUDFLARE_ACCOUNT_ID" && -n "$GITHUB_RUN_ID" ]] || {
+[[ -n "$CLOUDFLARE_API_TOKEN" && -n "$CLOUDFLARE_ACCOUNT_ID" && -n "$D1_EXPORT_TOKEN" && -n "$GITHUB_RUN_ID" ]] || {
   echo "Cloudflare credentials and GITHUB_RUN_ID are required." >&2
   exit 1
 }
