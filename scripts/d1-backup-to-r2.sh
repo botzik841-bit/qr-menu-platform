@@ -44,12 +44,12 @@ cat > "$MANIFEST_FILE" <<EOF
 EOF
 
 echo "Uploading snapshot, checksum and manifest to R2 bucket '$R2_BUCKET'"
-npx wrangler r2 object put "$R2_BUCKET/$PREFIX/$DB_NAME.sql" --file "$DUMP_FILE"
-npx wrangler r2 object put "$R2_BUCKET/$PREFIX/$DB_NAME.sql.sha256" --file "$CHECKSUM_FILE"
-npx wrangler r2 object put "$R2_BUCKET/$PREFIX/manifest.json" --file "$MANIFEST_FILE"
+npx wrangler r2 object put "$R2_BUCKET/$PREFIX/$DB_NAME.sql" --remote --file "$DUMP_FILE"
+npx wrangler r2 object put "$R2_BUCKET/$PREFIX/$DB_NAME.sql.sha256" --remote --file "$CHECKSUM_FILE"
+npx wrangler r2 object put "$R2_BUCKET/$PREFIX/manifest.json" --remote --file "$MANIFEST_FILE"
 
 echo "Downloading the SQL snapshot back from R2 for checksum verification"
-npx wrangler r2 object get "$R2_BUCKET/$PREFIX/$DB_NAME.sql" --file "$VERIFY_FILE"
+npx wrangler r2 object get "$R2_BUCKET/$PREFIX/$DB_NAME.sql" --remote --file "$VERIFY_FILE"
 DOWNLOADED_HASH="$(sha256sum "$VERIFY_FILE" | cut -d ' ' -f 1)"
 test "$HASH" = "$DOWNLOADED_HASH"
 
