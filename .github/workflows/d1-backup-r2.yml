@@ -24,8 +24,8 @@ permissions:
   contents: read
 
 concurrency:
-  group: qr-menu-d1-backup-${{ inputs.target }}
-  cancel-in-progress: false
+  group: qr-menu-d1-backup-${{ github.ref }}-${{ inputs.target || 'ci' }}
+  cancel-in-progress: ${{ github.event_name == 'push' }}
 
 jobs:
   preview-backup:
