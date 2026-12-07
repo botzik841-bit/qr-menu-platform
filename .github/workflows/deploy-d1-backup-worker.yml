@@ -43,9 +43,13 @@ jobs:
           test -n "$CLOUDFLARE_API_TOKEN"
           test -n "$CLOUDFLARE_ACCOUNT_ID"
           test -n "$D1_EXPORT_TOKEN"
-      - name: Validate isolated D1 backup Worker
-        run: npx wrangler deploy --dry-run --config wrangler.d1-backup.jsonc
+      - name: Validate bootstrap and scheduled D1 backup configurations
+        run: |
+          npx wrangler deploy --dry-run --config wrangler.d1-backup-bootstrap.jsonc
+          npx wrangler deploy --dry-run --config wrangler.d1-backup.jsonc
+      - name: Deploy private Worker without activating its schedule
+        run: npx wrangler deploy --config wrangler.d1-backup-bootstrap.jsonc
       - name: Store dedicated D1 export token as Worker secret
-        run: printf '%s' "$D1_EXPORT_TOKEN" | npx wrangler secret put D1_EXPORT_TOKEN --config wrangler.d1-backup.jsonc
-      - name: Deploy scheduled D1 backup Workflow
+        run: printf '%s' "$D1_EXPORT_TOKEN" | npx wrangler secret put D1_EXPORT_TOKEN --config wrangler.d1-backup-bootstrap.jsonc
+      - name: Activate monthly D1 backup Workflow
         run: npx wrangler deploy --config wrangler.d1-backup.jsonc
