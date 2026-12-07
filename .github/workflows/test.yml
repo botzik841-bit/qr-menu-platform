@@ -5,6 +5,7 @@ on:
     branches:
       - feature/platform-v2
       - feature/r2-backup-worker
+      - feature/d1-backup-r2
   pull_request:
     branches:
       - feature/platform-v2
@@ -20,9 +21,10 @@ jobs:
       - run: npm install
       - run: npm run build
       - run: npm test
+      - name: Validate backup shell scripts
+        run: bash -n scripts/d1-backup-to-r2.sh scripts/d1-backup-restore-e2e.sh scripts/d1-restore-e2e.sh
       - run: npx wrangler deploy --dry-run --config wrangler.preview.jsonc
       - run: npx wrangler deploy --dry-run --config wrangler.backup.jsonc
-
 
   detect-initial-backup-request:
     if: ${{ github.event_name == 'pull_request' }}
