@@ -8,3 +8,5 @@ The workflow copies Production R2 objects into timestamped snapshots in the dedi
 Updated Worker rollout authorized by the user on 2026-12-07. The isolated R2 Backup Worker deployment is requested by this commit.
 
 The user explicitly approved the initial Production R2 snapshot and validation on 2026-12-07. Run the one-time backup workflow.
+
+The media backup namespace was isolated from the D1 SQL backup namespace after validation caught a shared-prefix edge case. Deploy this corrected Worker version.
