@@ -17,7 +17,7 @@ CHECKSUM_FILE="$TMP_DIR/$DB_NAME.sql.sha256"
 MANIFEST_FILE="$TMP_DIR/manifest.json"
 
 echo "Exporting D1 database '$DB_NAME' (read-only) to a local SQL snapshot"
-npx wrangler d1 export "$DB_NAME" --remote --config "$WRANGLER_CONFIG" --output "$DUMP_FILE"
+npx wrangler d1 export "$DB_NAME" --remote --skip-confirmation --config "$WRANGLER_CONFIG" --output "$DUMP_FILE"
 
 test -s "$DUMP_FILE"
 if ! grep -Eq 'CREATE TABLE|INSERT INTO' "$DUMP_FILE"; then
