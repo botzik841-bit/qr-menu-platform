@@ -1,5 +1,5 @@
 import { WorkflowEntrypoint } from "cloudflare:workers";
-import { runD1BackupWorkflow } from "./d1-index.js";
+import { runD1BackupWorkflow, startScheduledD1Backup } from "./d1-index.js";
 
 export class D1BackupWorkflow extends WorkflowEntrypoint {
   async run(event, step) {
@@ -17,5 +17,15 @@ export class D1BackupWorkflow extends WorkflowEntrypoint {
 export default {
   async fetch() {
     return new Response("Not found", { status: 404 });
+  },
+
+  async scheduled(controller, env) {
+    const result = await startScheduledD1Backup(env, controller);
+    console.log("Monthly D1 backup Cron Trigger processed", JSON.stringify({
+      workflowInstanceId: result.id,
+      created: result.created,
+      cron: controller.cron,
+      scheduledTime: new Date(controller.scheduledTime).toISOString()
+    }));
   }
 };
