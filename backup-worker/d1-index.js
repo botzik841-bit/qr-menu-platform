@@ -97,6 +97,7 @@ export async function runD1BackupWorkflow(env, event, step, fetchImpl = fetch) {
     await step.sleep(`Wait for export completion ${attempt + 1}`, POLL_INTERVAL);
     exportResult = await step.do(`Poll Production D1 export ${attempt + 1}`, async () => {
       const result = await requestD1Export(env, {
+        output_format: "polling",
         current_bookmark: initial.bookmark
       }, fetchImpl);
       return {
