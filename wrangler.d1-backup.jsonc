@@ -3,7 +3,7 @@
   "name": "qr-menu-d1-backup-prod",
   "main": "./backup-worker/d1-workflow.js",
   "compatibility_date": "2026-12-07",
-  "workers_dev": false,
+  "workers_dev": true,
   "triggers": {
     "crons": ["0 1 1 * *"]
   },
