@@ -17,7 +17,10 @@ CHECKSUM_FILE="$TMP_DIR/$DB_NAME.sql.sha256"
 MANIFEST_FILE="$TMP_DIR/manifest.json"
 
 echo "Exporting D1 database '$DB_NAME' (read-only) to a local SQL snapshot"
-npx wrangler d1 export "$DB_NAME" --remote --skip-confirmation --config "$WRANGLER_CONFIG" --output "$DUMP_FILE"
+if ! npx wrangler d1 export "$DB_NAME" --remote --skip-confirmation --config "$WRANGLER_CONFIG" --output "$DUMP_FILE" > "$TMP_DIR/export.log" 2>&1; then
+  sed -E 's#https://[^[:space:]]+#<signed-export-url-redacted>#g' "$TMP_DIR/export.log" >&2
+  exit 1
+fi
 
 test -s "$DUMP_FILE"
 if ! grep -Eq 'CREATE TABLE|INSERT INTO' "$DUMP_FILE"; then
