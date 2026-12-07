@@ -31,7 +31,7 @@ concurrency:
 
 jobs:
   deploy-d1-backup:
-    if: ${{ (github.event_name == 'workflow_dispatch' && inputs.confirm_d1_backup_deploy == 'yes') || (github.event_name == 'push' && (contains(github.event.head_commit.message, '[deploy-d1-backup-worker]') || contains(github.event.head_commit.message, '[run-initial-d1-backup]'))) }}
+    if: ${{ (github.event_name == 'workflow_dispatch' && inputs.confirm_d1_backup_deploy == 'yes') || (github.event_name == 'push' && (contains(github.event.head_commit.message, '[deploy-d1-backup-worker]') || contains(github.event.head_commit.message, '[run-initial-d1-backup]') || contains(github.event.head_commit.message, '[verify-initial-d1-backup]'))) }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     environment: production
@@ -105,3 +105,33 @@ jobs:
       - name: Run the first Production D1 backup when explicitly approved
         if: ${{ (github.event_name == 'workflow_dispatch' && inputs.run_initial_d1_backup == 'yes') || (github.event_name == 'push' && contains(github.event.head_commit.message, '[run-initial-d1-backup]')) }}
         run: npx wrangler workflows trigger qr-menu-d1-backup-workflow --config wrangler.d1-backup.jsonc
+      - name: Verify first Production D1 backup completion
+        if: \${{ github.event_name == 'push' && contains(github.event.head_commit.message, '[verify-initial-d1-backup]') }}
+        timeout-minutes: 18
+        shell: bash
+        run: |
+          set -euo pipefail
+          instance_id="cf_69f79754f437f8d1dfa9b8cd0eaceefa3921b65a6d190483975defdf17d6dc84"
+          url="https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/workflows/qr-menu-d1-backup-workflow/instances/$instance_id"
+          for attempt in $(seq 1 65); do
+            response="$(curl --silent --show-error \
+              --header "Authorization: Bearer $CLOUDFLARE_API_TOKEN" \
+              "$url")"
+            if ! echo "$response" | jq -e '.success == true' >/dev/null; then
+              echo "$response" | jq '{success, errors, messages}'
+              exit 1
+            fi
+            status="$(echo "$response" | jq -r '.result.status')"
+            echo "Production D1 backup Workflow status: $status (poll $attempt/65)"
+            if [[ "$status" == "complete" ]]; then
+              echo "$response" | jq '{status: .result.status, start: .result.start, end: .result.end, output: .result.output, step_count: .result.step_count}'
+              exit 0
+            fi
+            if [[ "$status" == "errored" || "$status" == "terminated" ]]; then
+              echo "$response" | jq '{status: .result.status, error: .result.error, steps: .result.steps}'
+              exit 1
+            fi
+            sleep 15
+          done
+          echo "Timed out waiting for Production D1 backup Workflow to complete." >&2
+          exit 1
