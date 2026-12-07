@@ -39,3 +39,5 @@ The first Production export retry uses the required `output_format: polling` fie
 
 
 Temporary restore-verification access is exposed only through a token-authenticated Worker endpoint. The endpoint permits reads only beneath `snapshots/d1/`; it will be disabled after the one-time restore test.
+
+Restore verification is executed against the first stored Production SQL snapshot on a disposable D1 database; Production itself is never the restore target.
