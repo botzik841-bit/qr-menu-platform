@@ -26,6 +26,37 @@ jobs:
       - run: npx wrangler deploy --dry-run --config wrangler.preview.jsonc
       - run: npx wrangler deploy --dry-run --config wrangler.backup.jsonc
 
+  d1-backup-preview-e2e:
+    if: ${{ (github.event_name == 'push' && github.ref == 'refs/heads/feature/d1-backup-r2') || (github.event_name == 'pull_request' && github.event.pull_request.head.ref == 'feature/d1-backup-r2') }}
+    runs-on: ubuntu-latest
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      DB_NAME: qr-menu-platform-dev
+      WRANGLER_CONFIG: wrangler.preview.jsonc
+      R2_BUCKET: qr-menu-platform-d1-backup-dev
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install
+      - name: Check Cloudflare credentials
+        run: |
+          test -n "$CLOUDFLARE_API_TOKEN"
+          test -n "$CLOUDFLARE_ACCOUNT_ID"
+      - name: Ensure isolated Preview D1 backup bucket exists
+        run: |
+          if ! npx wrangler r2 bucket list | grep -Fq "$R2_BUCKET"; then
+            npx wrangler r2 bucket create "$R2_BUCKET"
+          fi
+      - name: Test export and restore on disposable D1 databases
+        env:
+          GITHUB_RUN_ID: ${{ github.run_id }}
+        run: bash scripts/d1-backup-restore-e2e.sh
+      - name: Export Preview D1 to R2 and verify SHA-256 round-trip
+        run: bash scripts/d1-backup-to-r2.sh
+
   detect-initial-backup-request:
     if: ${{ github.event_name == 'pull_request' }}
     runs-on: ubuntu-latest
