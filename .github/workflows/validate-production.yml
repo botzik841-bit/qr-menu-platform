@@ -40,5 +40,29 @@ jobs:
         run: |
           npx wrangler d1 info qr-menu-platform-prod --config wrangler.production.jsonc
           npx wrangler d1 time-travel info qr-menu-platform-prod --config wrangler.production.jsonc
+      - name: Verify Production admin secret and rate limiter configuration (read-only)
+        run: |
+          npx wrangler secret list --config wrangler.production.jsonc > /tmp/production-secret-names.json
+          jq -e 'any(.[]; .name == "ADMIN_TOKEN")' /tmp/production-secret-names.json
+          node --input-type=module <<'NODE'
+          import fs from "node:fs";
+          const config = JSON.parse(fs.readFileSync("wrangler.production.jsonc", "utf8"));
+          const limiter = config.ratelimits?.find((item) => item.name === "ADMIN_AUTH_RATE_LIMITER");
+          if (!limiter || limiter.simple?.limit !== 10 || limiter.simple?.period !== 60) {
+            throw new Error("Production ADMIN_AUTH_RATE_LIMITER binding is missing or differs from the approved 10/60 configuration");
+          }
+          console.log("Production admin rate limiter binding is present (10 failed attempts / 60 seconds).");
+          NODE
+      - name: Smoke test Production health endpoint (read-only)
+        run: |
+          node --input-type=module <<'NODE'
+          const url = "https://qr-menu-platform-prod.botzik841.workers.dev/api/health";
+          const response = await fetch(url, { headers: { "cache-control": "no-cache" } });
+          const body = await response.json().catch(() => ({}));
+          if (!response.ok || body.ok !== true || body.database !== "connected" || body.media !== "configured") {
+            throw new Error("Production health check failed: HTTP " + response.status + " " + JSON.stringify(body));
+          }
+          console.log("Production health endpoint passed:", JSON.stringify(body));
+          NODE
       - name: Test D1 Time Travel restore on a disposable database (Production data untouched)
         run: bash scripts/d1-restore-e2e.sh
