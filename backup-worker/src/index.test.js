@@ -88,7 +88,7 @@ test("copies all objects, preserves metadata, writes a manifest and reports size
     Date.parse("2026-12-06T03:00:00.000Z"),
   );
 
-  const prefix = "snapshots/2026-12-06T03-00-00-000Z/";
+  const prefix = "snapshots/media/2026-12-06T03-00-00-000Z/";
   assert.equal(result.ok, true);
   assert.equal(result.objectsCopied, 2);
   assert.equal(result.retainedSnapshots, 1);
@@ -142,25 +142,28 @@ test("fails the run if a source object cannot be read", async () => {
 test("retains the six newest snapshots and removes older generations", async () => {
   const source = makeBucket([makeObject("current.webp")]);
   const backup = makeBucket([]);
+  const d1BackupKey = "snapshots/d1/production.sql";
+  backup.stored.set(d1BackupKey, { size: 4, body: "data" });
   for (let day = 1; day <= 7; day += 1) {
-    const prefix = `snapshots/2026-11-${String(day).padStart(2, "0")}T00-00-00-000Z/`;
+    const prefix = `snapshots/media/2026-11-${String(day).padStart(2, "0")}T00-00-00-000Z/`;
     backup.stored.set(prefix + "old.webp", { size: 1, body: "x" });
   }
   const result = await runBackup(
     { SOURCE_MEDIA: source, BACKUP_MEDIA: backup },
     Date.parse("2026-12-06T03:00:00.000Z"),
   );
-  const prefixes = new Set([...backup.stored.keys()].map((key) => key.split("/").slice(0, 2).join("/")));
+  const prefixes = new Set([...backup.stored.keys()].map((key) => key.split("/").slice(0, 3).join("/")));
   assert.equal(prefixes.size, 6);
-  assert.equal(backup.stored.has("snapshots/2026-11-01T00-00-00-000Z/old.webp"), false);
+  assert.equal(backup.stored.has("snapshots/media/2026-11-01T00-00-00-000Z/old.webp"), false);
   assert.equal(backup.stored.has(result.prefix + "_snapshot.json"), true);
+  assert.equal(backup.stored.has(d1BackupKey), true, "R2 media retention must not touch D1 SQL backups");
 });
 
 test("does not prune previous backups when snapshot verification fails", async () => {
   const source = makeBucket([makeObject("dish.webp")]);
   const backup = makeBucket([]);
   backup.put = async () => {}; // simulate failed/incomplete persistence
-  const oldKey = "snapshots/2026-11-01T00-00-00-000Z/old.webp";
+  const oldKey = "snapshots/media/2026-11-01T00-00-00-000Z/old.webp";
   backup.stored.set(oldKey, { size: 3, body: "old" });
   await assert.rejects(
     runBackup(
