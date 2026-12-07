@@ -80,7 +80,7 @@ export async function runD1BackupWorkflow(env, event, step, fetchImpl = fetch) {
       output_format: "polling",
       dump_options: { compatibility: "d1" }
     }, fetchImpl);
-    if (result.status === "complete" && !result.signed_url) {
+    if (result.status === "complete" && !result.result?.signed_url) {
       throw new Error("Completed D1 export did not include a download URL");
     }
     if (result.status !== "complete" && !result.at_bookmark) {
@@ -88,7 +88,7 @@ export async function runD1BackupWorkflow(env, event, step, fetchImpl = fetch) {
     }
     return {
       bookmark: result.at_bookmark || null,
-      signedUrl: result.signed_url || null
+      signedUrl: result.result?.signed_url || null
     };
   });
 
