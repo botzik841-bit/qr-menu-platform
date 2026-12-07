@@ -25,8 +25,8 @@ export default {
   async fetch(request, env) {
     const allBackupObjects = await listAll(env.BACKUP_MEDIA);
     const prefixes = [...new Set(allBackupObjects
-      .filter((object) => object.key.startsWith("snapshots/"))
-      .map((object) => object.key.split("/").slice(0, 2).join("/") + "/"))].sort().reverse();
+      .filter((object) => object.key.startsWith("snapshots/media/"))
+      .map((object) => object.key.split("/").slice(0, 3).join("/") + "/"))].sort().reverse();
     const prefix = prefixes[0];
     if (!prefix) {
       return Response.json({ ok: false, error: "No snapshot found in backup bucket" }, { status: 409 });
