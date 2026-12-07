@@ -25,19 +25,35 @@ export default {
   async fetch(request, env) {
     const allBackupObjects = await listAll(env.BACKUP_MEDIA);
     const prefixes = [...new Set(allBackupObjects
-      .map((object) => object.key.split("/").slice(0, 2).join("/") + "/")
-      .filter((value) => value.startsWith("snapshots/")))].sort().reverse();
+      .filter((object) => object.key.startsWith("snapshots/"))
+      .map((object) => object.key.split("/").slice(0, 2).join("/") + "/"))].sort().reverse();
     const prefix = prefixes[0];
     if (!prefix) {
       return Response.json({ ok: false, error: "No snapshot found in backup bucket" }, { status: 409 });
     }
 
-    const [sourceObjects, backupObjects] = await Promise.all([
+    const [sourceObjects, snapshotObjects, manifestObject] = await Promise.all([
       listAll(env.SOURCE_MEDIA),
       listAll(env.BACKUP_MEDIA, { prefix }),
+      env.BACKUP_MEDIA.get(prefix + "_snapshot.json"),
     ]);
+    const backupObjects = snapshotObjects.filter((object) => object.key !== prefix + "_snapshot.json");
     const backupByKey = new Map(backupObjects.map((object) => [object.key, object]));
     const mismatches = [];
+    let manifest = null;
+    if (!manifestObject) {
+      mismatches.push({ key: prefix + "_snapshot.json", reason: "manifest_missing" });
+    } else {
+      try {
+        manifest = JSON.parse(await manifestObject.text());
+        if (manifest.formatVersion !== 1 || manifest.prefix !== prefix ||
+            manifest.objects !== backupObjects.length) {
+          mismatches.push({ key: prefix + "_snapshot.json", reason: "manifest_mismatch" });
+        }
+      } catch {
+        mismatches.push({ key: prefix + "_snapshot.json", reason: "manifest_invalid" });
+      }
+    }
 
     for (const sourceInfo of sourceObjects) {
       const backupKey = prefix + sourceInfo.key;
@@ -78,6 +94,7 @@ export default {
       verifiedObjects: sourceObjects.length - mismatches.length,
       mismatches,
       prefix,
+      manifest,
     };
     return Response.json(result, { status: result.ok ? 200 : 409 });
   },
