@@ -30,3 +30,6 @@ A commit message containing `[deploy-d1-backup-worker]` explicitly activates the
 ## Verification
 
 Unit tests cover authentication, API errors, the exact Cloudflare response shape, polling, signed URL download, streaming into R2, and manifest verification. Wrangler dry-run validates the Workflow and binding configuration. Production deployment and a real Production backup remain gated until the dedicated token is configured and deployment is explicitly approved.
+
+
+<!-- Initial Production D1 backup explicitly authorized by the user on 2026-12-07. -->
