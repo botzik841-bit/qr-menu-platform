@@ -76,7 +76,7 @@ jobs:
             --request PUT "$base" \
             --header "Authorization: Bearer $CLOUDFLARE_API_TOKEN" \
             --header 'Content-Type: application/json' \
-            --data '{"script_name":"qr-menu-d1-backup-prod","class_name":"D1BackupWorkflow","schedules":[{"cron":"0 1 1 * *"}],"concurrency":{"limit":1},"default_retention":{"success_retention":"3 days","error_retention":"7 days"}}')"
+            --data '{"script_name":"qr-menu-d1-backup-prod","class_name":"D1BackupWorkflow"}')"
           echo "Cloudflare Workflow registration HTTP status: $status"
           echo "Cloudflare Ray ID: $(grep -i '^cf-ray:' "$headers_file" | tail -1 | tr -d '\r' | cut -d: -f2- | xargs || true)"
           jq '{success, errors, messages, result}' "$body_file"
