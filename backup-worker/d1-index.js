@@ -114,3 +114,24 @@ export async function runD1BackupWorkflow(env, event, step, fetchImpl = fetch) {
     return downloadAndStoreD1Export(env, exportResult.signedUrl, event, fetchImpl);
   });
 }
+
+
+export async function startScheduledD1Backup(env, controller) {
+  if (!env.D1_BACKUP_WORKFLOW || typeof env.D1_BACKUP_WORKFLOW.create !== "function") {
+    throw new Error("D1 backup Workflow binding is unavailable");
+  }
+  const scheduledTime = Number(controller?.scheduledTime);
+  if (!Number.isFinite(scheduledTime) || scheduledTime <= 0) {
+    throw new Error("D1 backup Cron Trigger scheduled time is invalid");
+  }
+  const id = \`d1-backup-\${scheduledTime}\`;
+  try {
+    const instance = await env.D1_BACKUP_WORKFLOW.create({ id });
+    return { created: true, id: instance.id };
+  } catch (error) {
+    if (error instanceof Error && error.message.includes("(instance.already_exists)")) {
+      return { created: false, id };
+    }
+    throw error;
+  }
+}
