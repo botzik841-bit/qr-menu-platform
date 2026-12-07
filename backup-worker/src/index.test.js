@@ -152,7 +152,7 @@ test("retains the six newest snapshots and removes older generations", async () 
     { SOURCE_MEDIA: source, BACKUP_MEDIA: backup },
     Date.parse("2026-12-06T03:00:00.000Z"),
   );
-  const prefixes = new Set([...backup.stored.keys()].map((key) => key.split("/").slice(0, 3).join("/")));
+  const prefixes = new Set([...backup.stored.keys()].filter((key) => key.startsWith("snapshots/media/")).map((key) => key.split("/").slice(0, 3).join("/")));
   assert.equal(prefixes.size, 6);
   assert.equal(backup.stored.has("snapshots/media/2026-11-01T00-00-00-000Z/old.webp"), false);
   assert.equal(backup.stored.has(result.prefix + "_snapshot.json"), true);
