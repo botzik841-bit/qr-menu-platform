@@ -13,7 +13,7 @@
       "name": "qr-menu-d1-backup-workflow",
       "binding": "D1_BACKUP_WORKFLOW",
       "class_name": "D1BackupWorkflow",
-      "schedules": ["0 4 1 * *"],
+      "schedules": ["0 1 1 * *"],
       "concurrency": { "limit": 1 },
       "default_retention": {
         "success_retention": "3 days",
