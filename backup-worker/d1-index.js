@@ -101,7 +101,7 @@ export async function runD1BackupWorkflow(env, event, step, fetchImpl = fetch) {
       }, fetchImpl);
       return {
         bookmark: result.at_bookmark || initial.bookmark,
-        signedUrl: result.signed_url || null
+        signedUrl: result.result?.signed_url || null
       };
     });
   }
