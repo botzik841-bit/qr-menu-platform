@@ -25,7 +25,7 @@ export default {
       return new Response("Not found", { status: 404 });
     }
     const key = url.searchParams.get("key");
-    if (!key || !/^snapshots\\/d1\\/[A-Za-z0-9T_.-]+\\.sql(?:\\.json)?$/.test(key) || key.includes("..")) {
+    if (!key || !/^snapshots\/d1\/[A-Za-z0-9T_.-]+\.sql(?:\.json)?$/.test(key) || key.includes("..")) {
       return new Response("Invalid backup key", { status: 400 });
     }
     const object = await env.D1_BACKUPS.get(key);
