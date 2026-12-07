@@ -33,3 +33,6 @@ Unit tests cover authentication, API errors, the exact Cloudflare response shape
 
 
 <!-- Initial Production D1 backup explicitly authorized by the user on 2026-12-07. -->
+
+
+The first Production export retry uses the required `output_format: polling` field on every poll request.
