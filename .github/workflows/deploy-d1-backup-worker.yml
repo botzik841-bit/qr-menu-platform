@@ -106,7 +106,7 @@ jobs:
         if: ${{ (github.event_name == 'workflow_dispatch' && inputs.run_initial_d1_backup == 'yes') || (github.event_name == 'push' && contains(github.event.head_commit.message, '[run-initial-d1-backup]')) }}
         run: npx wrangler workflows trigger qr-menu-d1-backup-workflow --config wrangler.d1-backup.jsonc
       - name: Verify first Production D1 backup completion
-        if: \${{ github.event_name == 'push' && contains(github.event.head_commit.message, '[verify-initial-d1-backup]') }}
+        if: ${{ github.event_name == 'push' && contains(github.event.head_commit.message, '[verify-initial-d1-backup]') }}
         timeout-minutes: 18
         shell: bash
         run: |
