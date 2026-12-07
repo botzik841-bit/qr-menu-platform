@@ -1,0 +1,28 @@
+# Scheduled D1 backup to R2
+
+## Design
+
+A dedicated Cloudflare Workflow exports the Production D1 database through Cloudflare's D1 Export API and stores the resulting SQL stream in the existing private R2 backup bucket `qr-menu-platform-media-backup-prod`.
+
+- Schedule: `0 4 1 * *` — 04:00 UTC on the first day of each month (07:00 in Türkiye).
+- Concurrency: one Workflow instance at a time.
+- Storage: `snapshots/d1/` prefix, with an adjacent JSON manifest.
+- The Worker has no public workers.dev endpoint.
+- D1 export polling continues until Cloudflare provides a signed download URL; the Workflow then streams the SQL into R2 and verifies the stored object and manifest exist.
+- The export URL and D1 token are never logged.
+
+## Required secret
+
+Create a dedicated Cloudflare API token for this account and Production D1 database with **D1 Write** permission. Cloudflare's export endpoint requires D1 Write; D1 Read is insufficient. Scope the token to the smallest available resource scope. Do not reuse the general deployment token.
+
+Add the token to GitHub repository Settings → Environments → `production` → Environment secrets as `D1_EXPORT_TOKEN`. Do not paste the token into chat, source files, or workflow logs.
+
+The deploy workflow is gated. It will not deploy on an ordinary push. Deployment requires the explicit workflow input confirmation or a commit containing the marker `[deploy-d1-backup-worker]`.
+
+## Operational warning
+
+Cloudflare states that D1 may be unavailable to serve queries while an export is in progress. The monthly export is scheduled for 07:00 Türkiye time; the expected interruption should be assessed before enabling it. The export is polled continuously by the Workflow to avoid Cloudflare cancelling an in-progress export.
+
+## Verification
+
+Unit tests cover authentication, API errors, the exact Cloudflare response shape, polling, signed URL download, streaming into R2, and manifest verification. Wrangler dry-run validates the Workflow and binding configuration. Production deployment and a real Production backup remain gated until the dedicated token is configured and deployment is explicitly approved.
