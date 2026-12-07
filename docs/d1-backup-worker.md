@@ -41,3 +41,5 @@ The first Production export retry uses the required `output_format: polling` fie
 ## First Production restore verification
 
 On 2026-12-07, the first stored Production SQL snapshot was imported into an isolated disposable EU D1 database using Wrangler's D1 import flow. The 75,928-byte SQL object imported 210 queries, writing 599 rows. All eight required application tables were present and queryable. The disposable database was deleted after verification. The Production database and Production application Worker were not used as restore targets.
+
+The temporary restore-test access endpoint has been removed; the backup Worker is again configured without a public workers.dev endpoint.
