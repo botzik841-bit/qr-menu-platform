@@ -8,7 +8,7 @@ function snapshotPrefix(scheduledTime) {
   const date = new Date(scheduledTime);
   if (Number.isNaN(date.getTime())) throw new Error("Invalid scheduled backup time");
   const stamp = date.toISOString().replace(/[:.]/g, "-");
-  return `snapshots/${stamp}/`;
+  return `snapshots/media/${stamp}/`;
 }
 
 async function listAll(bucket, options = {}) {
@@ -39,20 +39,20 @@ async function copyPage(source, destination, objects, prefix) {
 }
 
 async function pruneSnapshots(bucket, keepPrefix) {
-  const all = await listAll(bucket, { prefix: "snapshots/" });
+  const all = await listAll(bucket, { prefix: "snapshots/media/" });
   const prefixes = [...new Set(all
     .map((object) => {
-      const rest = object.key.slice("snapshots/".length);
+      const rest = object.key.slice("snapshots/media/".length);
       const slash = rest.indexOf("/");
-      return slash < 0 ? null : `snapshots/${rest.slice(0, slash + 1)}`;
+      return slash < 0 ? null : `snapshots/media/${rest.slice(0, slash + 1)}`;
     })
     .filter(Boolean))].sort().reverse();
   const retained = new Set(prefixes.slice(0, RETAIN_SNAPSHOTS));
   retained.add(keepPrefix);
   const obsolete = all.filter((object) => {
-    const rest = object.key.slice("snapshots/".length);
+    const rest = object.key.slice("snapshots/media/".length);
     const slash = rest.indexOf("/");
-    const prefix = slash < 0 ? null : `snapshots/${rest.slice(0, slash + 1)}`;
+    const prefix = slash < 0 ? null : `snapshots/media/${rest.slice(0, slash + 1)}`;
     return prefix && !retained.has(prefix);
   });
   for (let offset = 0; offset < obsolete.length; offset += PAGE_SIZE) {
