@@ -6,7 +6,7 @@ export const SNAPSHOT_SQL = `
 INSERT INTO menu_snapshots (restaurant_id, version, menu_json, updated_at)
 SELECT r.id, 1,
   json_object(
-    'restaurant', json_object('id', r.slug, 'name', r.name, 'currency', r.currency),
+    'restaurant', json_object('id', r.slug, 'name', r.name, 'currency', r.currency, 'template_key', r.template_key),
     'sections', COALESCE((
       SELECT json_group_array(json(sec)) FROM (
         SELECT json_object(
