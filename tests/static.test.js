@@ -46,3 +46,13 @@ test("public menu exposes four visual themes on one shared layout", () => {
   assert.match(menu, /data\.restaurant\.template_key/);
   assert.match(menu, /allowedTemplates/);
 });
+
+test("public menu themes use one readable token system and preserve dish photography", () => {
+  const menu = readFileSync(join(root, "public", "menu.html"), "utf8");
+  assert.equal((menu.match(/<style>/g) || []).length, 1, "menu should have one authoritative stylesheet");
+  assert.match(menu, /\.dish h3\{[^}]*color:var\(--ink\)/);
+  assert.match(menu, /\.desc,\.weight\{color:var\(--muted\);font-size:15px/);
+  assert.match(menu, /@media\(max-width:560px\)[\s\S]*?\.desc,\.weight\{font-size:14px/);
+  assert.match(menu, /data-theme="dark"\]\[data-template="warm"\][^}]*--head-bg:/);
+  assert.match(menu, /photo\.src=item\[5\]/);
+});
