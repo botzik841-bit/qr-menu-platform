@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - feature/platform-v2
+      - feature/menu-visual-themes
       - feature/r2-backup-worker
       - feature/d1-backup-r2
       - feature/d1-backup-worker-final
