@@ -1,7 +1,7 @@
 const base = "https://dev-qr-menu-platform.botzik841.workers.dev";
 const runId = process.env.GITHUB_RUN_ID;
 const adminToken = process.env.PREVIEW_ADMIN_TOKEN;
-if (!/^\\d+$/.test(runId || "") || typeof adminToken !== "string" || adminToken.length < 32) {
+if (!runId || !Number.isSafeInteger(Number(runId)) || typeof adminToken !== "string" || adminToken.length < 32) {
   throw new Error("Preview theme demo environment is incomplete");
 }
 const ownerEmail = "theme-demos-" + runId + "@example.invalid";
