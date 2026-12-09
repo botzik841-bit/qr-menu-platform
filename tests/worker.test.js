@@ -72,6 +72,7 @@ test("baseline security headers are present on API, static, and error responses"
     assert.equal(response.headers.get("permissions-policy"), "camera=(), microphone=(), geolocation=()");
     assert.match(response.headers.get("content-security-policy") || "", /default-src 'self'/);
     assert.match(response.headers.get("content-security-policy") || "", /object-src 'none'/);
+    assert.match(response.headers.get("content-security-policy") || "", /img-src 'self' data: https:\/\/images\.unsplash\.com/);
     assert.match(response.headers.get("content-security-policy") || "", /frame-ancestors 'none'/);
   }
 });
