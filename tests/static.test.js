@@ -36,3 +36,13 @@ test("mobile UI styles respect reduced-motion preferences", () => {
     assert.match(html, /prefers-reduced-motion:\s*reduce/);
   }
 });
+
+
+test("public menu exposes four visual themes on one shared layout", () => {
+  const menu = readFileSync(join(root, "public", "menu.html"), "utf8");
+  for (const theme of ["luxury", "minimal", "modern", "warm"]) {
+    assert.match(menu, new RegExp('data-template="' + theme + '"'));
+  }
+  assert.match(menu, /data\.restaurant\.template_key/);
+  assert.match(menu, /allowedTemplates/);
+});
