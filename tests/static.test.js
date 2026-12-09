@@ -60,7 +60,7 @@ test("public menu starts with a category directory and keeps section navigation 
   const menu = readFileSync(join(root, "public", "menu.html"), "utf8");
   assert.match(menu, /id="category-overview"/);
   assert.match(menu, /id="category-grid"/);
-  assert.match(menu, /class="category-tile"/);
+  assert.match(menu, /el\("a","category-tile"\)/);
   assert.match(menu, /tile\.href="#section-"\+i/);
   assert.match(menu, /id="back-to-top"/);
   assert.match(menu, /IntersectionObserver/);
