@@ -101,14 +101,16 @@ test("public menu API reads any active slug from D1", async () => {
     sections: []
   });
   const env = makeEnv({
-    database: makeDatabase({ luna: { menu_json: lunaJson } })
+    database: makeDatabase({ luna: { menu_json: lunaJson, template_key: "warm" } })
   });
   const response = await worker.fetch(
     new Request("https://example.test/api/public/luna/menu"),
     env
   );
   assert.equal(response.status, 200);
-  assert.equal((await response.json()).restaurant.name, "Luna");
+  const payload = await response.json();
+  assert.equal(payload.restaurant.name, "Luna");
+  assert.equal(payload.restaurant.template_key, "warm");
 });
 
 test("unknown restaurant slugs return 404", async () => {

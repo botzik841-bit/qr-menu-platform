@@ -111,7 +111,7 @@ async function routeRequest(request, env) {
       if (env.DB) {
         try {
         let row = await env.DB.prepare(
-          "SELECT ms.menu_json FROM menu_snapshots ms INNER JOIN restaurants r ON r.id = ms.restaurant_id WHERE r.slug = ? AND r.is_active = 1 LIMIT 1"
+          "SELECT ms.menu_json, r.template_key FROM menu_snapshots ms INNER JOIN restaurants r ON r.id = ms.restaurant_id WHERE r.slug = ? AND r.is_active = 1 LIMIT 1"
         ).bind(slug).first();
         // Older restaurants may predate snapshot creation. Rebuild the missing
         // public snapshot from their tenant-scoped D1 records on first request.
@@ -122,7 +122,7 @@ async function routeRequest(request, env) {
           if (!restaurant) return notFound();
           await env.DB.batch([snapshotStatement(env.DB, restaurant.id)]);
           row = await env.DB.prepare(
-            "SELECT ms.menu_json FROM menu_snapshots ms INNER JOIN restaurants r ON r.id = ms.restaurant_id WHERE r.slug = ?1 AND r.is_active = 1 LIMIT 1"
+            "SELECT ms.menu_json, r.template_key FROM menu_snapshots ms INNER JOIN restaurants r ON r.id = ms.restaurant_id WHERE r.slug = ?1 AND r.is_active = 1 LIMIT 1"
           ).bind(slug).first();
         }
         if (!row) return notFound();
@@ -148,20 +148,23 @@ async function routeRequest(request, env) {
             if (visible?.count > 0) {
               await env.DB.batch([snapshotStatement(env.DB, repairTarget.id)]);
               row = await env.DB.prepare(
-                "SELECT ms.menu_json FROM menu_snapshots ms INNER JOIN restaurants r ON r.id = ms.restaurant_id WHERE r.slug = ?1 AND r.is_active = 1 LIMIT 1"
+                "SELECT ms.menu_json, r.template_key FROM menu_snapshots ms INNER JOIN restaurants r ON r.id = ms.restaurant_id WHERE r.slug = ?1 AND r.is_active = 1 LIMIT 1"
               ).bind(slug).first();
             }
           }
         }
         if (!row) return notFound();
-        return new Response(row.menu_json, {
-          status: 200,
-          headers: {
-            "content-type": "application/json; charset=utf-8",
-            "cache-control": "no-store",
-            "x-content-type-options": "nosniff"
-          }
-        });
+        let publicMenu;
+        try {
+          publicMenu = JSON.parse(row.menu_json);
+        } catch {
+          return json({ error: "invalid_menu_snapshot" }, 500);
+        }
+        if (publicMenu.restaurant && typeof publicMenu.restaurant === "object") {
+          // Keep older snapshots compatible while exposing the live tenant theme.
+          publicMenu.restaurant.template_key = row.template_key || publicMenu.restaurant.template_key || "minimal";
+        }
+        return json(publicMenu, 200, { "x-content-type-options": "nosniff" });
         } catch (error) {
           console.error("public menu read failed", error && error.message);
           return json({ error: "database_unavailable" }, 503, { "retry-after": "5" });

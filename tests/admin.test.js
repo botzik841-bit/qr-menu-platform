@@ -121,14 +121,14 @@ test("active restaurant slug serves the shared public menu page; unknown slug st
 test("new restaurant is immediately available in the public API with an empty menu", async () => {
   const { status, body } = await publicMenu("luna");
   assert.equal(status, 200);
-  assert.deepEqual(body, { restaurant: { id: "luna", name: "Luna", currency: "₽" }, sections: [] });
+  assert.deepEqual(body, { restaurant: { id: "luna", name: "Luna", currency: "₽", template_key: "minimal" }, sections: [] });
 });
 
 test("public menu rebuilds a missing snapshot for an existing active restaurant", async () => {
   await env.DB.prepare("DELETE FROM menu_snapshots WHERE restaurant_id = (SELECT id FROM restaurants WHERE slug = 'luna')").run();
   const rebuilt = await publicMenu("luna");
   assert.equal(rebuilt.status, 200);
-  assert.deepEqual(rebuilt.body, { restaurant: { id: "luna", name: "Luna", currency: "₽" }, sections: [] });
+  assert.deepEqual(rebuilt.body, { restaurant: { id: "luna", name: "Luna", currency: "₽", template_key: "minimal" }, sections: [] });
   const snapshot = await env.DB.prepare("SELECT count(*) AS count FROM menu_snapshots WHERE restaurant_id = (SELECT id FROM restaurants WHERE slug = 'luna')").first();
   assert.equal(snapshot.count, 1);
 });

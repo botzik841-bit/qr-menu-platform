@@ -191,7 +191,7 @@ async function onboardRestaurant(request, env) {
   const body = await readJsonObject(request);
   const slug = slugOf(body.slug);
   const name = text(body.name, "name", { max: 80, required: true });
-  const templateKey = body.template_key === undefined ? "cartel" : body.template_key;
+  const templateKey = body.template_key === undefined ? "minimal" : body.template_key;
   if (typeof templateKey !== "string" || !TEMPLATE_RE.test(templateKey)) throw invalid("template_key", "template_key must match [a-z0-9-]{1,32}");
   const currency = body.currency === undefined ? "₺" : text(body.currency, "currency", { max: 8, required: true });
   const timezone = body.timezone === undefined ? "Europe/Istanbul" : body.timezone;
@@ -237,7 +237,7 @@ async function createRestaurant(request, env) {
   const body = await readJsonObject(request);
   const slug = slugOf(body.slug);
   const name = text(body.name, "name", { max: 80, required: true });
-  const templateKey = body.template_key === undefined ? "cartel" : body.template_key;
+  const templateKey = body.template_key === undefined ? "minimal" : body.template_key;
   if (typeof templateKey !== "string" || !TEMPLATE_RE.test(templateKey)) throw invalid("template_key", "template_key must match [a-z0-9-]{1,32}");
   const currency = body.currency === undefined ? "₽" : text(body.currency, "currency", { max: 8, required: true });
   const timezone = body.timezone === undefined ? "Europe/Moscow" : body.timezone;
