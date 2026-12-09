@@ -8,6 +8,26 @@
   <style>
     :root{color-scheme:light;--page:#f7f8fa;--surface:#fff;--ink:#20242c;--muted:#737b88;--line:#e7e9ed;--accent:#315bd6;--soft:#f1f3f6;--shadow:0 8px 28px rgba(20,28,40,.045)}
     :root[data-theme="dark"]{color-scheme:dark;--page:#15191f;--surface:#20252d;--ink:#edf0f4;--muted:#a1a8b3;--line:#343a45;--accent:#a9bdff;--soft:#2a303a;--shadow:0 8px 28px rgba(0,0,0,.18)}
+
+    /* Four visual skins share the exact same mobile-first menu structure and dish grid. */
+    :root[data-template="luxury"]{--page:#171411;--surface:#211d18;--ink:#f7efe3;--muted:#c0ad94;--line:#514333;--accent:#d6ad69;--soft:#33291e;--shadow:0 10px 30px rgba(0,0,0,.22);--backdrop:linear-gradient(rgba(23,20,17,.88),rgba(23,20,17,.94)),url("https://images.unsplash.com/photo-1414235077428-338989a2e8c0?auto=format&fit=crop&w=1600&q=75");--heading-font:Georgia,"Times New Roman",serif;--body-font:Arial, sans-serif;--card-radius:13px}
+    :root[data-template="minimal"]{--page:#f4f2ec;--surface:#fffefa;--ink:#252923;--muted:#777b70;--line:#e5e1d7;--accent:#68785a;--soft:#eeeee6;--shadow:0 5px 20px rgba(42,46,35,.055);--backdrop:linear-gradient(rgba(244,242,236,.93),rgba(244,242,236,.96)),url("https://images.unsplash.com/photo-1498837167922-ddd27525d352?auto=format&fit=crop&w=1600&q=75");--heading-font:Arial,Helvetica,sans-serif;--body-font:Arial,Helvetica,sans-serif;--card-radius:12px}
+    :root[data-template="modern"]{--page:#eef0f5;--surface:#fff;--ink:#202538;--muted:#747b91;--line:#dfe3ee;--accent:#5b63c8;--soft:#f0f1fb;--shadow:0 8px 24px rgba(49,55,100,.09);--backdrop:linear-gradient(rgba(238,240,245,.92),rgba(238,240,245,.96)),url("https://images.unsplash.com/photo-1547592180-85f173990554?auto=format&fit=crop&w=1600&q=75");--heading-font:Arial,Helvetica,sans-serif;--body-font:Arial,Helvetica,sans-serif;--card-radius:18px}
+    :root[data-template="warm"]{--page:#f2e9dc;--surface:#fff8ee;--ink:#3d2c22;--muted:#8c7564;--line:#e7d6c2;--accent:#a65f36;--soft:#f4e6d5;--shadow:0 7px 22px rgba(91,57,34,.08);--backdrop:linear-gradient(rgba(242,233,220,.91),rgba(242,233,220,.96)),url("https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?auto=format&fit=crop&w=1600&q=75");--heading-font:Georgia,"Times New Roman",serif;--body-font:Georgia,"Times New Roman",serif;--card-radius:14px}
+    :root[data-template="luxury"] body,:root[data-template="minimal"] body,:root[data-template="modern"] body,:root[data-template="warm"] body{font-family:var(--body-font)}
+    :root[data-template="luxury"] h1,:root[data-template="luxury"] h2,:root[data-template="warm"] h1,:root[data-template="warm"] h2{font-family:var(--heading-font);letter-spacing:-.35px}
+    :root[data-template="luxury"] .eyebrow,:root[data-template="warm"] .eyebrow{letter-spacing:.18em}
+    :root[data-template="luxury"] .dish,:root[data-template="minimal"] .dish,:root[data-template="modern"] .dish,:root[data-template="warm"] .dish{border-radius:var(--card-radius);box-shadow:var(--shadow)}
+    :root[data-template="luxury"] .price{background:#453722;color:#f7e5c7}
+    :root[data-template="warm"] .price{background:#efe0cc;color:#653d27}
+    :root[data-template="modern"] nav a.active{background:var(--accent);border-color:var(--accent);color:#fff}
+    :root[data-template="luxury"] nav a.active{background:var(--accent);border-color:var(--accent);color:#21180e}
+    :root[data-template="warm"] nav a.active{background:var(--accent);border-color:var(--accent);color:#fff}
+    :root[data-template="luxury"] body,:root[data-template="minimal"] body,:root[data-template="modern"] body,:root[data-template="warm"] body{background-color:var(--page);background-image:var(--backdrop);background-size:cover;background-position:center top;background-attachment:fixed}
+    :root[data-theme="dark"][data-template="minimal"],:root[data-theme="dark"][data-template="modern"],:root[data-theme="dark"][data-template="warm"]{--page:#171b22;--surface:#222832;--ink:#edf0f4;--muted:#a5adba;--line:#38404c;--soft:#2b3340;--shadow:0 8px 24px rgba(0,0,0,.2)}
+    :root[data-theme="dark"][data-template="minimal"] body,:root[data-theme="dark"][data-template="modern"] body,:root[data-theme="dark"][data-template="warm"] body{background-image:linear-gradient(rgba(19,23,30,.91),rgba(19,23,30,.96)),var(--backdrop)}
+    @media(max-width:560px){:root[data-template] body{background-attachment:scroll}}
+
     *{box-sizing:border-box}
     html{scroll-behavior:smooth}
     body{margin:0;background:var(--page);color:var(--ink);font:16px/1.55 system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;-webkit-font-smoothing:antialiased}
@@ -115,6 +135,9 @@
       throw new Error("Сервер вернул меню в неожиданном формате.");
     }
 
+    const allowedTemplates=new Set(["luxury","minimal","modern","warm"]);
+    const selectedTemplate=allowedTemplates.has(data.restaurant.template_key)?data.restaurant.template_key:"minimal";
+    document.documentElement.dataset.template=selectedTemplate;
     document.title=data.restaurant.name+" — меню";
     restaurantHeading.textContent=data.restaurant.name;
     content.replaceChildren();
