@@ -60,11 +60,39 @@ for (const item of created) {
     headers: { cookie, "content-type": "application/json" },
     body: JSON.stringify(menu)
   });
+  // Fetch the persisted dish IDs, then attach real image files to R2 through
+  // the same owner upload endpoint used by restaurant owners in the dashboard.
+  const ownerMenu = await request("/api/owner/" + item.slug + "/menu", { headers: { cookie } });
+  const dishRows = ownerMenu.data.menu?.sections?.flatMap(section => section.items || []) || [];
+  if (dishRows.length !== 6 || dishRows.some(dish => !dish[6])) {
+    throw new Error("Could not resolve all demo dish IDs for " + item.slug);
+  }
+  const samplePhotos = [
+    "https://images.unsplash.com/photo-1547592180-85f173990554?auto=format&fit=crop&w=720&h=720&q=82",
+    "https://images.unsplash.com/photo-1608039829572-78524f79c4c7?auto=format&fit=crop&w=720&h=720&q=82",
+    "https://images.unsplash.com/photo-1473093295043-cdd812d0e601?auto=format&fit=crop&w=720&h=720&q=82",
+    "https://images.unsplash.com/photo-1467003909585-2f8a72700288?auto=format&fit=crop&w=720&h=720&q=82",
+    "https://images.unsplash.com/photo-1513558161293-cdaf765edfd47?auto=format&fit=crop&w=720&h=720&q=82",
+    "https://images.unsplash.com/photo-1570968915860-54d5c301fa9f?auto=format&fit=crop&w=720&h=720&q=82"
+  ];
+  for (let index = 0; index < dishRows.length; index++) {
+    const imageResponse = await fetch(samplePhotos[index]);
+    if (!imageResponse.ok) throw new Error("Could not download sample dish photo " + index + " (HTTP " + imageResponse.status + ")");
+    const imageBlob = await imageResponse.blob();
+    const form = new FormData();
+    form.append("dish_id", dishRows[index][6]);
+    form.append("alt_text", dishRows[index][0] + " — демонстрационное фото");
+    form.append("file", imageBlob, "demo-dish-" + (index + 1) + ".jpg");
+    await request("/api/owner/" + item.slug + "/media", { method: "POST", headers: { cookie }, body: form });
+  }
   const published = await request("/api/public/" + item.slug + "/menu");
   if (published.data.restaurant?.template_key !== item.theme) {
     throw new Error("Published theme mismatch for " + item.slug + ": " + JSON.stringify(published.data.restaurant));
   }
-  const count = (published.data.sections || []).reduce((n, section) => n + (section.items?.length || 0), 0);
-  if (count !== 6) throw new Error("Demo menu content was not published for " + item.slug + "; dishes=" + count);
+  const publicDishes = (published.data.sections || []).flatMap(section => section.items || []);
+  if (publicDishes.length !== 6) throw new Error("Demo menu content was not published for " + item.slug + "; dishes=" + publicDishes.length);
+  if (publicDishes.some(dish => typeof dish[5] !== "string" || !dish[5].startsWith("/media/"))) {
+    throw new Error("Not all six demo dish photos were stored and published for " + item.slug);
+  }
 }
 console.log(JSON.stringify({ result: "ok", runId, ownerEmail, demos: created, sameMenuForAll: true }));
