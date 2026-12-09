@@ -28,19 +28,70 @@ section{padding-top:18px;scroll-margin-top:82px}.section-heading{display:flex;al
 @media(max-width:560px){main{width:calc(100% - 28px);padding:14px 0 42px}.head{gap:12px;padding:22px 17px}h1{font-size:30px}.subtitle{font-size:14px}#theme-toggle{padding:9px 11px;font-size:12px}nav{margin:10px -14px 4px;padding:12px 14px}nav a{min-height:42px;padding:8px 13px;font-size:13px}section{padding-top:13px;scroll-margin-top:72px}h2{font-size:22px}.dish{gap:12px;padding:11px}.dish-photo{width:92px;height:92px;flex-basis:92px;border-radius:12px}.dish h3{font-size:18px}.desc,.weight{font-size:14px;line-height:1.45}.price{font-size:14px;padding:7px 9px}:root[data-template="luxury"] .head{padding:30px 14px}:root[data-template="luxury"] h1{font-size:39px}:root[data-template="luxury"] .dish-photo{width:96px;height:96px;flex-basis:96px}:root[data-template="modern"] .head{padding:25px 17px;border-radius:21px}:root[data-template="modern"] h1{font-size:36px}:root[data-template="warm"] .head{padding:23px 17px}}
 @media(max-width:370px){.dish{gap:9px;padding:9px}.dish-photo{width:78px;height:78px;flex-basis:78px}.dish h3{font-size:17px}.price{font-size:13px;padding:6px 7px}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+
+/* Category-first discovery experience */
+.category-overview{margin:16px 0 10px;padding:22px;background:var(--surface);border:1px solid var(--line);border-radius:calc(var(--radius) + 4px);box-shadow:var(--shadow)}
+.overview-heading{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;margin-bottom:17px}
+.overview-heading .eyebrow{margin-bottom:6px}
+.overview-heading h2{font-size:clamp(23px,4vw,29px)}
+.overview-heading p{margin:6px 0 0;color:var(--muted);font-size:14px}
+.category-total{flex:none;padding:7px 11px;border-radius:999px;background:var(--surface-2);color:var(--muted);font-size:12px;font-weight:700}
+.category-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:11px}
+.category-tile{position:relative;display:flex;align-items:center;gap:12px;min-width:0;min-height:91px;padding:13px 14px;border:1px solid var(--line);border-radius:calc(var(--radius) - 3px);background:var(--surface-2);color:var(--ink);text-decoration:none;transition:transform .18s ease,border-color .18s ease,background .18s ease}
+.category-tile:hover{transform:translateY(-2px);border-color:var(--accent);background:var(--surface)}
+.category-icon{display:grid;place-items:center;flex:none;width:46px;height:46px;border-radius:15px;background:var(--surface);font-size:22px}
+.category-copy{flex:1;min-width:0}
+.category-name{display:block;color:var(--ink);font-size:15px;font-weight:800;line-height:1.25;overflow-wrap:anywhere}
+.category-meta{display:block;margin-top:5px;color:var(--muted);font-size:12px}
+.category-arrow{flex:none;color:var(--accent);font-size:20px;font-weight:700}
+#categories{top:0;margin:0 -2px 8px;padding:11px 2px;background:color-mix(in srgb,var(--page) 94%,transparent)}
+#categories:empty{display:none}
+#back-to-top{position:fixed;right:max(18px,calc((100vw - 760px)/2));bottom:22px;z-index:9;display:grid;place-items:center;width:48px;height:48px;border:1px solid var(--line);border-radius:50%;background:var(--surface);color:var(--ink);font-size:23px;box-shadow:var(--shadow);opacity:0;visibility:hidden;transform:translateY(8px);transition:opacity .2s ease,transform .2s ease,visibility .2s ease;cursor:pointer}
+#back-to-top.visible{opacity:1;visibility:visible;transform:translateY(0)}
+:root[data-template="luxury"] .category-overview{background:linear-gradient(150deg,#1e2c33,#17242a);border-color:#40515a}
+:root[data-template="luxury"] .category-tile{background:#25353d;border-color:#40515a;border-radius:5px}
+:root[data-template="luxury"] .category-tile:hover{background:#30434b}
+:root[data-template="luxury"] .category-icon{background:#17242a;border:1px solid #52636a;border-radius:5px}
+:root[data-template="luxury"] .category-name{font-family:Georgia,"Times New Roman",serif;font-size:16px;font-weight:500}
+:root[data-template="luxury"] .category-arrow{color:#d3b982}
+:root[data-template="minimal"] .category-overview{box-shadow:none;border-radius:10px}
+:root[data-template="minimal"] .category-tile{min-height:78px;background:transparent;border-radius:8px}
+:root[data-template="minimal"] .category-icon{width:38px;height:38px;border-radius:8px;background:var(--surface-2);font-size:19px}
+:root[data-template="minimal"] .category-name{font-size:14px}
+:root[data-template="modern"] .category-overview{border:0;border-radius:25px}
+:root[data-template="modern"] .category-tile{background:#e8f0f4;border-color:#d7e4ea;border-radius:18px}
+:root[data-theme="dark"][data-template="modern"] .category-tile{background:#2c414d;border-color:#405560}
+:root[data-template="modern"] .category-icon{background:#fff;border-radius:14px}
+:root[data-template="modern"] .category-name{font-family:"Trebuchet MS",Arial,sans-serif;font-size:15px;font-weight:800}
+:root[data-template="modern"] .category-arrow{color:#2f647d}
+:root[data-template="warm"] .category-overview{background:#e6eadc;border-color:#d5ddca}
+:root[data-theme="dark"][data-template="warm"] .category-overview{background:#354233;border-color:#4a5945}
+:root[data-template="warm"] .category-tile{background:#fffaf1;border-color:#e2d7c5;border-radius:17px}
+:root[data-theme="dark"][data-template="warm"] .category-tile{background:#2a3529;border-color:#4a5945}
+:root[data-template="warm"] .category-icon{background:#eee8d9;border-radius:50%}
+:root[data-theme="dark"][data-template="warm"] .category-icon{background:#354233}
+:root[data-template="warm"] .category-name{font-family:Georgia,"Times New Roman",serif;font-size:16px}
+@media(max-width:700px){.category-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.category-overview{padding:17px;margin:12px 0 8px}.category-tile{min-height:83px;padding:10px;gap:9px}.category-icon{width:40px;height:40px;border-radius:13px;font-size:20px}.category-name{font-size:14px}.category-meta{font-size:11px}.category-arrow{font-size:17px}}
+@media(max-width:380px){.category-grid{gap:7px}.category-tile{min-height:78px;padding:8px;gap:7px}.category-icon{width:34px;height:34px;font-size:18px}.category-name{font-size:13px}.category-meta{font-size:10px}.category-overview{padding:13px}.overview-heading h2{font-size:21px}}
+@media(prefers-reduced-motion:reduce){.category-tile,#back-to-top{transition:none}}
 </style>
 </head>
 <body>
 <main>
   <header class="head"><div class="brand-copy"><div class="eyebrow">МЕНЮ РЕСТОРАНА</div><h1 id="restaurant">Меню</h1><div class="subtitle">Выберите то, что вам по вкусу</div></div><button id="theme-toggle" type="button" aria-label="Переключить тему">Тёмная тема</button></header>
-  <nav id="categories" aria-label="Категории"></nav>
+  <section class="category-overview" id="category-overview" aria-labelledby="category-overview-title"><div class="overview-heading"><div><div class="eyebrow">ИЗУЧИТЕ МЕНЮ</div><h2 id="category-overview-title">Выберите категорию</h2><p>Нажмите на раздел, чтобы посмотреть блюда</p></div><span id="category-total" class="category-total"></span></div><div id="category-grid" class="category-grid"></div></section>
+  <nav id="categories" aria-label="Быстрая навигация по категориям"></nav>
   <div id="content" aria-live="polite"><p class="error">Загружаем меню…</p></div>
+  <button id="back-to-top" type="button" aria-label="Вернуться к категориям">↑</button>
 </main>
 <script>const themeKey="qr-menu-public-theme";function applyTheme(theme){document.documentElement.dataset.theme=theme;const button=document.getElementById("theme-toggle");if(button){button.textContent=theme==="dark"?"Светлая тема":"Тёмная тема";button.setAttribute("aria-label",theme==="dark"?"Включить светлую тему":"Включить тёмную тему")}}const savedTheme=localStorage.getItem(themeKey);applyTheme(savedTheme||(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light"));document.getElementById("theme-toggle").addEventListener("click",()=>{const next=document.documentElement.dataset.theme==="dark"?"light":"dark";localStorage.setItem(themeKey,next);applyTheme(next)});(async()=>{
   const pathSlug=location.pathname.split("/").filter(Boolean)[0]||"";
   const slug=window.__QR_MENU_SLUG__||pathSlug;
   const content=document.getElementById("content");
   const nav=document.getElementById("categories");
+  const categoryGrid=document.getElementById("category-grid");
+  const categoryTotal=document.getElementById("category-total");
+  const backToTop=document.getElementById("back-to-top");
   const restaurantHeading=document.getElementById("restaurant");
   const el=(tag,cls,text)=>{
     const node=document.createElement(tag);
@@ -91,6 +142,7 @@ section{padding-top:18px;scroll-margin-top:82px}.section-heading{display:flex;al
     restaurantHeading.textContent=data.restaurant.name;
     content.replaceChildren();
     nav.replaceChildren();
+    categoryGrid.replaceChildren();
 
     const visibleSections=data.sections.filter(section=>section&&Array.isArray(section.items));
     if(!visibleSections.length){
@@ -98,14 +150,38 @@ section{padding-top:18px;scroll-margin-top:82px}.section-heading{display:flex;al
       return;
     }
 
+    const plural=(count)=>count===1?"блюдо":count>=2&&count<=4?"блюда":"блюд";
+    const categoryIcon=(title)=>{
+      const value=String(title||"").toLocaleLowerCase("ru");
+      if(/завтрак|breakfast|kahvaltı/.test(value)) return "🍳";
+      if(/закуск|салат|суп|starter|salad|soup/.test(value)) return "🥗";
+      if(/основн|горяч|мяс|рыб|паста|пицц|main|pizza|pasta/.test(value)) return "🍽️";
+      if(/десерт|слад|торт|морож|dessert|cake/.test(value)) return "🍰";
+      if(/напит|кофе|чай|бар|drink|coffee|tea/.test(value)) return "☕";
+      if(/гарнир|side/.test(value)) return "🥔";
+      if(/дет|kids|çocuk/.test(value)) return "🧸";
+      return "🍴";
+    };
+    categoryTotal.textContent=visibleSections.length+" разделов";
     visibleSections.forEach((section,i)=>{
-      const link=el("a","",section.title||"Категория");
+      const title=section.title||"Категория";
+      const itemCount=section.items.filter(item=>Array.isArray(item)).length;
+      const tile=el("a","category-tile");
+      tile.href="#section-"+i;
+      tile.setAttribute("aria-label",title+", "+itemCount+" "+plural(itemCount));
+      tile.append(el("span","category-icon",categoryIcon(title)));
+      const copy=el("span","category-copy");
+      copy.append(el("span","category-name",title));
+      copy.append(el("span","category-meta",itemCount+" "+plural(itemCount)));
+      tile.append(copy,el("span","category-arrow","›"));
+      categoryGrid.append(tile);
+      const link=el("a","",title);
       link.href="#section-"+i;
       nav.append(link);
 
       const block=el("section");
       block.id="section-"+i;
-      const heading=el("div","section-heading");heading.append(el("h2","",section.title||"Категория"));const count=section.items.filter(item=>Array.isArray(item)).length;heading.append(el("span","item-count",count+" "+(count===1?"блюдо":count>=2&&count<=4?"блюда":"блюд")));block.append(heading);
+      const heading=el("div","section-heading");heading.append(el("h2","",section.title||"Категория"));const count=itemCount;heading.append(el("span","item-count",count+" "+plural(count)));block.append(heading);
 
       section.items.forEach(item=>{
         if(!Array.isArray(item)) return;
@@ -117,7 +193,7 @@ section{padding-top:18px;scroll-margin-top:82px}.section-heading{display:flex;al
           photo.src=item[5];
           photo.alt=item[0]||"Фото блюда";
           photo.loading="lazy";
-          photo.onerror=()=>{photo.remove();info.append(el("div","desc","Фотография временно недоступна."));};
+          photo.onerror=()=>{photo.remove();};
           card.append(photo);
         }
         info.append(name);
@@ -132,6 +208,10 @@ section{padding-top:18px;scroll-margin-top:82px}.section-heading{display:flex;al
       });
       content.append(block);
     });
+    backToTop.addEventListener("click",()=>document.getElementById("category-overview").scrollIntoView({behavior:"smooth",block:"start"}));
+    const updateBackToTop=()=>backToTop.classList.toggle("visible",window.scrollY>520);
+    window.addEventListener("scroll",updateBackToTop,{passive:true});
+    updateBackToTop();
     if("IntersectionObserver" in window){const links=[...nav.querySelectorAll("a")];const observer=new IntersectionObserver(entries=>{entries.forEach(entry=>{if(entry.isIntersecting){links.forEach(link=>link.classList.toggle("active",link.getAttribute("href")==="#"+entry.target.id));}})},{rootMargin:"-22% 0px -68% 0px"});visibleSections.forEach((_,i)=>{const section=document.getElementById("section-"+i);if(section)observer.observe(section)});}
   }catch(error){
     console.error("QR menu page failed to load:",error);
