@@ -56,3 +56,13 @@ test("public menu themes use one readable token system and preserve dish photogr
   assert.match(menu, /data-theme="dark"\]\[data-template="warm"\][^}]*--head-bg:/);
   assert.match(menu, /photo\.src=item\[5\]/);
 });
+test("public menu starts with a category directory and keeps section navigation accessible", () => {
+  const menu = readFileSync(join(root, "public", "menu.html"), "utf8");
+  assert.match(menu, /id="category-overview"/);
+  assert.match(menu, /id="category-grid"/);
+  assert.match(menu, /class="category-tile"/);
+  assert.match(menu, /tile\.href="#section-"\+i/);
+  assert.match(menu, /id="back-to-top"/);
+  assert.match(menu, /IntersectionObserver/);
+  assert.match(menu, /grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/);
+});
