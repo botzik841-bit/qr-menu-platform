@@ -141,3 +141,15 @@ test("public dish cards align bold dish names and prices while keeping descripti
   assert.match(menu, /dish-info\{grid-column:2;grid-row:1/);
   assert.match(menu, /font-weight:500;line-height:1\.32/);
 });
+
+test("owner dashboard supports safe bulk dish photo selection and matching", () => {
+  const dashboard = readFileSync(join(root, "public", "dashboard.html"), "utf8");
+  assert.match(dashboard, /id="bulk-photo-panel"/);
+  assert.match(dashboard, /bulkInput\.multiple=true/);
+  assert.match(dashboard, /files\.length>40/);
+  assert.match(dashboard, /normalizePhotoName/);
+  assert.match(dashboard, /Загрузить выбранные фото/);
+  assert.match(dashboard, /new Set\(ids\)\.size!==ids\.length/);
+  assert.match(dashboard, /method:"HEAD"/);
+  assert.match(dashboard, /bulkInput\.disabled=false/);
+});
