@@ -29,7 +29,8 @@ SELECT r.id, 1,
                 d.weight, d.description, d.tag,
                 (SELECT '/media/' || r.slug || '/' || m.id FROM media m
                  WHERE m.restaurant_id = d.restaurant_id AND m.dish_id = d.id
-                 ORDER BY m.created_at DESC LIMIT 1)
+                 ORDER BY m.created_at DESC LIMIT 1),
+                d.id, d.is_available
               ) ELSE json_array(
                 d.name,
                 CASE WHEN d.price IS NULL OR trim(d.price) = '' THEN NULL
@@ -39,7 +40,7 @@ SELECT r.id, 1,
                      WHEN CAST(trim(d.price) AS REAL) = CAST(trim(d.price) AS INTEGER)
                        THEN CAST(d.price AS INTEGER)
                      ELSE d.price END,
-                d.weight, d.description, d.tag
+                d.weight, d.description, d.tag, NULL, d.id, d.is_available
               ) END AS itm
               FROM dishes d
               WHERE d.restaurant_id = r.id AND d.category_id = c.id AND d.is_available = 1
