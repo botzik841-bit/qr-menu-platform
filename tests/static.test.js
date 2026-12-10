@@ -107,3 +107,12 @@ test("public menu gives each template distinct typography and compact readable d
   assert.match(menu, /data-template="luxury"\]:not\(\[data-theme="dark"\]\)/);
   assert.match(menu, /\.dish-photo\{width:100px;height:104px/);
 });
+
+test("Luxury light mode overrides legacy dark-only styling and defaults to light", () => {
+  const menu = readFileSync(join(root, "public", "menu.html"), "utf8");
+  assert.match(menu, /applyTheme\(savedTheme\|\|"light"\)/);
+  assert.match(menu, /Luxury theme overrides: these must come after legacy template rules/);
+  assert.match(menu, /data-template="luxury"\]:not\(\[data-theme="dark"\]\) \.head\{[^}]*background:linear-gradient\(145deg,#fffaf2 0%,#e9dcc5 100%\)/);
+  assert.match(menu, /data-template="luxury"\]:not\(\[data-theme="dark"\]\) \.dish\{[^}]*background:#fffaf2/);
+  assert.match(menu, /data-theme="dark"\]\[data-template="luxury"\] \.dish\{[^}]*background:#1b2927/);
+});
