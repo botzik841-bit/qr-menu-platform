@@ -419,10 +419,14 @@ async function replaceMenu(request, env, slug) {
 async function setRestaurantCart(request, env, slug) {
   const body = await readJsonObject(request);
   if (typeof body.enabled !== "boolean") throw invalid("enabled", "enabled must be a boolean");
-  const restaurant = await env.DB.prepare("SELECT id FROM restaurants WHERE slug = ?1 LIMIT 1").bind(slug).first();
+  const restaurant = await env.DB.prepare("SELECT id, slug FROM restaurants WHERE slug = ?1 LIMIT 1").bind(slug).first();
   if (!restaurant) throw new HttpError(404, "restaurant_not_found", "Restaurant not found");
-  await env.DB.prepare("UPDATE restaurants SET cart_enabled = ?1 WHERE id = ?2")
-    .bind(body.enabled ? 1 : 0, restaurant.id).run();
+  if (body.enabled && SNAPSHOT_LOCKED_SLUGS.has(restaurant.slug)) {
+    throw new HttpError(409, "snapshot_locked", "This restaurant has a legacy snapshot that cannot safely be rebuilt for cart support");
+  }
+  const statements = [env.DB.prepare("UPDATE restaurants SET cart_enabled = ?1 WHERE id = ?2").bind(body.enabled ? 1 : 0, restaurant.id)];
+  if (body.enabled) statements.push(snapshotStatement(env.DB, restaurant.id));
+  await env.DB.batch(statements);
   return json({ ok: true, restaurant: slug, cart_enabled: body.enabled });
 }
 
