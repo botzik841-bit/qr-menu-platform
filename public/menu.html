@@ -539,12 +539,12 @@ h1,h2,.dish h3{font-family:var(--heading)}
         }
         const titleRow=el("div","dish-title-row");
         titleRow.append(name);
-        if(item[1]!==null&&item[1]!==undefined&&item[1]!==""){
-          titleRow.append(el("div","price",String(item[1])+" "+(data.restaurant.currency||"")));
-        }
         const numericPrice=typeof item[1]==="number"?item[1]:(typeof item[1]==="string"&&/^\d+(?:[.,]\d{1,2})?$/.test(item[1].trim())?Number(item[1].trim().replace(",",".")):NaN);
         if(cartEnabled&&item[6]&&item[7]!==false&&Number.isFinite(numericPrice)&&numericPrice>=0){
           const add=el("button","cart-add","+");add.type="button";add.setAttribute("aria-label","Добавить "+(item[0]||"блюдо")+" в корзину");add.dataset.cartAdd="1";add.dataset.dishId=String(item[6]);add.dataset.dishName=String(item[0]||"");add.dataset.price=String(numericPrice);add.dataset.currency=String(data.restaurant.currency||"");titleRow.append(add);
+        }
+        if(item[1]!==null&&item[1]!==undefined&&item[1]!==""){
+          titleRow.append(el("div","price",String(item[1])+" "+(data.restaurant.currency||"")));
         }
         info.append(titleRow);
         if(item[3]) info.append(el("div","desc",item[3]));
