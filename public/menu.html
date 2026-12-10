@@ -215,6 +215,79 @@ h1,h2,.dish h3{font-family:var(--heading)}
   .price{margin:2px 7px 7px;padding:4px 7px;font-size:12px}
 }
 
+
+/* Luxury theme overrides: these must come after legacy template rules. */
+:root[data-template="luxury"]:not([data-theme="dark"]){
+  color-scheme:light;
+  --page:#f4eee3;--surface:#fffaf2;--surface-2:#eee3d1;
+  --ink:#30271d;--muted:#756858;--line:#ddceb7;
+  --accent:#947447;--accent-ink:#fff;--shadow:0 12px 30px rgba(76,55,29,.09);
+}
+:root[data-template="luxury"]:not([data-theme="dark"]) body{
+  background-color:var(--page);
+  background-image:radial-gradient(ellipse at 50% -20%,#e8d9bd 0%,var(--page) 66%);
+}
+:root[data-template="luxury"]:not([data-theme="dark"]) .head{
+  background:linear-gradient(145deg,#fffaf2 0%,#e9dcc5 100%);
+  border:1px solid #d5c09d;color:#30271d;
+  box-shadow:0 16px 36px rgba(91,66,34,.10);
+}
+:root[data-template="luxury"]:not([data-theme="dark"]) .head h1{color:#30271d}
+:root[data-template="luxury"]:not([data-theme="dark"]) .head .subtitle{color:#756858}
+:root[data-template="luxury"]:not([data-theme="dark"]) .head .eyebrow,
+:root[data-template="luxury"]:not([data-theme="dark"]) .eyebrow{color:#947447}
+:root[data-template="luxury"]:not([data-theme="dark"]) #theme-toggle{
+  color:#493a25;background:#f7edda;border:1px solid #cbb58e;
+}
+:root[data-template="luxury"]:not([data-theme="dark"]) nav{background:color-mix(in srgb,var(--page) 92%,transparent)}
+:root[data-template="luxury"]:not([data-theme="dark"]) nav a{
+  color:#65543a;background:#fffaf2;border-color:#ddceb7;
+}
+:root[data-template="luxury"]:not([data-theme="dark"]) nav a.active{color:#fff;background:#947447;border-color:#947447}
+:root[data-template="luxury"]:not([data-theme="dark"]) .menu-search,
+:root[data-template="luxury"]:not([data-theme="dark"]) .category-overview{
+  color:var(--ink);background:#fffaf2;border:1px solid #ddceb7;
+}
+:root[data-template="luxury"]:not([data-theme="dark"]) .search-control{background:#f1e7d8;border-color:#ddceb7}
+:root[data-template="luxury"]:not([data-theme="dark"]) .search-control input{color:var(--ink)}
+:root[data-template="luxury"]:not([data-theme="dark"]) .category-tile{
+  color:var(--ink);background:#f4ecdf;border-color:#ddceb7;
+}
+:root[data-template="luxury"]:not([data-theme="dark"]) .category-tile:hover{background:#fffaf2}
+:root[data-template="luxury"]:not([data-theme="dark"]) .category-icon{background:#fffaf2;border-color:#ddceb7}
+:root[data-template="luxury"]:not([data-theme="dark"]) .category-name,
+:root[data-template="luxury"]:not([data-theme="dark"]) .overview-heading p,
+:root[data-template="luxury"]:not([data-theme="dark"]) .category-meta,
+:root[data-template="luxury"]:not([data-theme="dark"]) .category-total{color:var(--muted)}
+:root[data-template="luxury"]:not([data-theme="dark"]) #content>section>.section-heading{border-color:var(--line)}
+:root[data-template="luxury"]:not([data-theme="dark"]) .dish{
+  color:var(--ink);background:#fffaf2;border:1px solid #ddceb7;
+  box-shadow:0 8px 22px rgba(76,55,29,.07);
+}
+:root[data-template="luxury"]:not([data-theme="dark"]) .dish h3{color:#30271d}
+:root[data-template="luxury"]:not([data-theme="dark"]) .desc,
+:root[data-template="luxury"]:not([data-theme="dark"]) .weight{color:#756858}
+:root[data-template="luxury"]:not([data-theme="dark"]) .price{
+  color:#493820;background:#eadfc9;border:1px solid #c6ad7e;
+}
+:root[data-template="luxury"]:not([data-theme="dark"]) #back-to-top{
+  color:#493820;background:#fffaf2;border-color:#ddceb7;
+}
+:root[data-theme="dark"][data-template="luxury"] .head{
+  background:linear-gradient(120deg,#101c1d,#263b35 60%,#4a5140);
+  border:1px solid #43564b;color:#f4eee2;
+}
+:root[data-theme="dark"][data-template="luxury"] .dish{
+  background:#1b2927;border-color:#3b4b44;color:#f4eee2;
+}
+:root[data-theme="dark"][data-template="luxury"] .menu-search,
+:root[data-theme="dark"][data-template="luxury"] .category-overview{
+  background:#1b2927;border-color:#3b4b44;
+}
+:root[data-theme="dark"][data-template="luxury"] .category-tile{background:#253633;border-color:#3b4b44}
+:root[data-theme="dark"][data-template="luxury"] .category-icon{background:#172321;border-color:#52635a}
+:root[data-theme="dark"][data-template="luxury"] .price{background:transparent;color:#e7d2a7;border-color:#907a54}
+
 </style>
 </head>
 <body>
@@ -230,7 +303,7 @@ h1,h2,.dish h3{font-family:var(--heading)}
   <div id="content" aria-live="polite"><p class="error">Загружаем меню…</p></div>
   <button id="back-to-top" type="button" aria-label="Вернуться к категориям">↑</button>
 </main>
-<script>const themeKey="qr-menu-public-theme";function applyTheme(theme){document.documentElement.dataset.theme=theme;const button=document.getElementById("theme-toggle");if(button){button.textContent=theme==="dark"?"Светлая тема":"Тёмная тема";button.setAttribute("aria-label",theme==="dark"?"Включить светлую тему":"Включить тёмную тему")}}const savedTheme=localStorage.getItem(themeKey);applyTheme(savedTheme||(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light"));document.getElementById("theme-toggle").addEventListener("click",()=>{const next=document.documentElement.dataset.theme==="dark"?"light":"dark";localStorage.setItem(themeKey,next);applyTheme(next)});(async()=>{
+<script>const themeKey="qr-menu-public-theme";function applyTheme(theme){document.documentElement.dataset.theme=theme;const button=document.getElementById("theme-toggle");if(button){button.textContent=theme==="dark"?"Светлая тема":"Тёмная тема";button.setAttribute("aria-label",theme==="dark"?"Включить светлую тему":"Включить тёмную тему")}}const savedTheme=localStorage.getItem(themeKey);applyTheme(savedTheme||"light");document.getElementById("theme-toggle").addEventListener("click",()=>{const next=document.documentElement.dataset.theme==="dark"?"light":"dark";localStorage.setItem(themeKey,next);applyTheme(next)});(async()=>{
   const pathSlug=location.pathname.split("/").filter(Boolean)[0]||"";
   const slug=window.__QR_MENU_SLUG__||pathSlug;
   const content=document.getElementById("content");
