@@ -79,3 +79,18 @@ test("public menu search filters dishes and categories accessibly", () => {
   assert.match(menu, /menu-search-clear/);
   assert.match(menu, /normalize\("NFD"\)/);
 });
+
+
+test("public menu uses the refreshed premium responsive visual system", () => {
+  const menu = readFileSync(join(root, "public", "menu.html"), "utf8");
+  assert.match(menu, /Product redesign: premium, image-led restaurant menu/);
+  assert.match(menu, /#content>section\{display:grid;grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/);
+  assert.match(menu, /@media\(max-width:700px\)[\s\S]*?#content>section\{grid-template-columns:1fr\}/);
+});
+
+test("owner dashboard uses the refreshed workspace visual system", () => {
+  const dashboard = readFileSync(join(root, "public", "dashboard.html"), "utf8");
+  assert.match(dashboard, /Product redesign: restaurant workspace/);
+  assert.match(dashboard, /grid-template-columns:220px minmax\(0,1fr\)/);
+  assert.match(dashboard, /backdrop-filter:blur\(18px\)/);
+});
