@@ -128,7 +128,7 @@ test("public menu rebuilds a missing snapshot for an existing active restaurant"
   await env.DB.prepare("DELETE FROM menu_snapshots WHERE restaurant_id = (SELECT id FROM restaurants WHERE slug = 'luna')").run();
   const rebuilt = await publicMenu("luna");
   assert.equal(rebuilt.status, 200);
-  assert.deepEqual(rebuilt.body, { restaurant: { id: "luna", name: "Luna", currency: "₽", template_key: "minimal" }, sections: [] });
+  assert.deepEqual(rebuilt.body, { restaurant: { id: "luna", name: "Luna", currency: "₽", template_key: "minimal", cart_enabled: false }, sections: [] });
   const snapshot = await env.DB.prepare("SELECT count(*) AS count FROM menu_snapshots WHERE restaurant_id = (SELECT id FROM restaurants WHERE slug = 'luna')").first();
   assert.equal(snapshot.count, 1);
 });
@@ -158,8 +158,24 @@ test("add category and dishes → public menu reflects them", async () => {
     ["Дня", "от 500", null, "по запросу", null],
     ["Без цены", null, null, null, null]
   ]);
-  assert.ok(body.sections[0].items.every((item) => typeof item[5] === "string" && item[5].startsWith("d_") && Number.isInteger(item[6])));
+  assert.ok(body.sections[0].items.every((item) => typeof item[6] === "string" && item[6].startsWith("d_") && Number.isInteger(item[7])));
   assert.deepEqual(body.sections[1].items, []);
+});
+
+
+
+test("cart feature flag can be enabled and disabled for a restaurant", async () => {
+  const enabled = await call("PUT", "/api/admin/restaurants/luna/cart", { enabled: true });
+  assert.equal(enabled.status, 200);
+  assert.deepEqual(await enabled.json(), { ok: true, restaurant: "luna", cart_enabled: true });
+  assert.equal((await publicMenu("luna")).body.restaurant.cart_enabled, true);
+
+  const disabled = await call("PUT", "/api/admin/restaurants/luna/cart", { enabled: false });
+  assert.equal(disabled.status, 200);
+  assert.equal((await publicMenu("luna")).body.restaurant.cart_enabled, false);
+
+  assert.equal((await call("PUT", "/api/admin/restaurants/luna/cart", { enabled: "true" })).status, 422);
+  assert.equal((await call("PUT", "/api/admin/restaurants/missing-cart/cart", { enabled: true })).status, 404);
 });
 
 test("dish validation and unknown category", async () => {
