@@ -119,3 +119,16 @@ test("Luxury light mode overrides legacy dark-only styling and defaults to light
   assert.match(menu, /data-template="luxury"\]:not\(\[data-theme="dark"\]\) \.dish\{[^}]*background:#fffaf2/);
   assert.match(menu, /data-theme="dark"\]\[data-template="luxury"\] \.dish\{[^}]*background:#1b2927/);
 });
+
+
+test("public menu uses genuinely compact horizontal dish cards at every breakpoint", () => {
+  const menu = readFileSync(join(root, "public", "menu.html"), "utf8");
+  assert.match(menu, /grid-template-columns:104px minmax\(0,1fr\)/);
+  assert.match(menu, /grid-template-rows:auto auto/);
+  assert.match(menu, /grid-row:1\/3/);
+  assert.match(menu, /width:104px;height:104px/);
+  assert.match(menu, /@media\(max-width:700px\)[\s\S]*?width:88px;height:88px/);
+  assert.match(menu, /dish--no-photo/);
+  assert.match(menu, /font-weight:900/);
+  assert.match(menu, /font-size:14px;line-height:1\.2;font-weight:900/);
+});
