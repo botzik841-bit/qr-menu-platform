@@ -191,12 +191,12 @@ bulkPanel.append(el("p","muted","Выберите сразу до 40 фотог�
 const bulkInput=el("input");bulkInput.type="file";bulkInput.accept="image/jpeg,image/png,image/webp";bulkInput.multiple=true;bulkInput.setAttribute("aria-label","Выбрать фотографии блюд");
 const bulkHint=el("p","muted","Лучше назвать файлы по блюдам: Цезарь.jpg, Том Ям.webp, Латте.png. Форматы JPG, PNG и WebP, до 5 МБ на фото.");
 const bulkPreview=el("div","");const bulkUpload=el("button","","Загрузить выбранные фото");bulkUpload.type="button";bulkUpload.disabled=true;
-bulkPanel.append(bulkInput,bulkHint,bulkPreview,bulkUpload);views.menu.prepend(bulkPanel);
+bulkPanel.append(bulkInput,bulkHint,bulkPreview,bulkUpload);views.menu.insertBefore(bulkPanel,editorHeading.nextSibling);
 const allDishes=menu.sections.flatMap(section=>section.items.map(item=>({item,category:section.title}))).filter(entry=>entry.item[6]);
 const normalizePhotoName=value=>String(value||"").toLocaleLowerCase("ru").replace(/\.[^.]+$/,"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/ё/g,"е").replace(/[^a-zа-я0-9]+/gi,"");
 let bulkRows=[];
 function renderBulkPreview(){
- bulkPreview.replaceChildren();bulkUpload.disabled=!bulkRows.length||bulkRows.some(row=>!row.select.value);
+ bulkPreview.replaceChildren();bulkUpload.disabled=!bulkRows.length||bulkRows.some(row=>!row.select||!row.select.value);
  if(!bulkRows.length){bulkPreview.append(el("p","muted","Пока фотографии не выбраны."));return}
  const summary=el("p","muted",bulkRows.length+" файлов · проверьте соответствие блюдам");bulkPreview.append(summary);
  bulkRows.forEach((row,index)=>{
