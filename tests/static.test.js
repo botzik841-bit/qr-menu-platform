@@ -56,15 +56,14 @@ test("public menu themes use one readable token system and preserve dish photogr
   assert.match(menu, /data-theme="dark"\]\[data-template="warm"\][^}]*--head-bg:/);
   assert.match(menu, /photo\.src=item\[5\]/);
 });
-test("public menu starts with a category directory and keeps section navigation accessible", () => {
+test("public menu keeps only the compact category navigation above the sections", () => {
   const menu = readFileSync(join(root, "public", "menu.html"), "utf8");
-  assert.match(menu, /id="category-overview"/);
-  assert.match(menu, /id="category-grid"/);
-  assert.match(menu, /el\("a","category-tile"\)/);
-  assert.match(menu, /tile\.href="#section-"\+i/);
+  assert.doesNotMatch(menu, /id="category-overview"/);
+  assert.doesNotMatch(menu, /id="category-grid"/);
+  assert.match(menu, /<nav id="categories"/);
+  assert.match(menu, /link\.href="#section-"\+i/);
   assert.match(menu, /id="back-to-top"/);
   assert.match(menu, /IntersectionObserver/);
-  assert.match(menu, /grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/);
 });
 
 test("public menu search filters dishes and categories accessibly", () => {
@@ -131,4 +130,14 @@ test("public menu uses genuinely compact horizontal dish cards at every breakpoi
   assert.match(menu, /dish--no-photo/);
   assert.match(menu, /font-weight:900/);
   assert.match(menu, /font-size:14px;line-height:1\.2;font-weight:900/);
+});
+
+test("public dish cards align bold dish names and prices while keeping descriptions secondary", () => {
+  const menu = readFileSync(join(root, "public", "menu.html"), "utf8");
+  assert.match(menu, /dish-title-row/);
+  assert.match(menu, /titleRow\.append\(el\("div","price"/);
+  assert.match(menu, /dish-title-row h3\{flex:1;min-width:0;margin:0;font-weight:850/);
+  assert.match(menu, /dish-title-row \.price\{flex:none;margin:0/);
+  assert.match(menu, /dish-info\{grid-column:2;grid-row:1/);
+  assert.match(menu, /font-weight:500;line-height:1\.32/);
 });

@@ -351,6 +351,30 @@ h1,h2,.dish h3{font-family:var(--heading)}
   #content>section>.dish .weight{font-size:11.5px}
 }
 
+/* Dish hierarchy: title and price share the first line; description stays secondary. */
+#content>section>.dish{grid-template-columns:104px minmax(0,1fr);grid-template-rows:1fr;align-items:center}
+#content>section>.dish .dish-photo{grid-row:1}
+#content>section>.dish .dish-info{grid-column:2;grid-row:1;align-self:center;display:flex;flex-direction:column;gap:4px}
+#content>section>.dish .dish-title-row{display:flex;align-items:baseline;justify-content:space-between;gap:8px;min-width:0}
+#content>section>.dish .dish-title-row h3{flex:1;min-width:0;margin:0;font-weight:850}
+#content>section>.dish .dish-title-row .price{flex:none;margin:0;padding:4px 8px;font-size:13px;font-weight:900;line-height:1.2;white-space:nowrap}
+#content>section>.dish .desc,#content>section>.dish .weight{font-weight:500;line-height:1.32}
+#content>section>.dish.dish--no-photo{grid-template-columns:minmax(0,1fr)}
+#content>section>.dish.dish--no-photo .dish-info{grid-column:1;grid-row:1}
+@media(max-width:700px){
+  #content>section>.dish{grid-template-columns:88px minmax(0,1fr);grid-template-rows:1fr}
+  #content>section>.dish .dish-photo{grid-row:1}
+  #content>section>.dish .dish-info{grid-column:2;grid-row:1;gap:4px}
+  #content>section>.dish .dish-title-row{gap:6px}
+  #content>section>.dish .dish-title-row h3{font-size:16px;font-weight:850}
+  #content>section>.dish .dish-title-row .price{font-size:12.5px;padding:4px 6px}
+}
+@media(max-width:380px){
+  #content>section>.dish{grid-template-columns:78px minmax(0,1fr)}
+  #content>section>.dish .dish-title-row{gap:5px}
+  #content>section>.dish .dish-title-row h3{font-size:14.5px}
+  #content>section>.dish .dish-title-row .price{font-size:12px;padding:3px 5px}
+}
 </style>
 </head>
 <body>
@@ -361,7 +385,6 @@ h1,h2,.dish h3{font-family:var(--heading)}
     <div class="search-control"><span aria-hidden="true">⌕</span><input id="menu-search-input" type="search" placeholder="Например, паста, кофе, чизкейк…" autocomplete="off" enterkeyhint="search"><button id="menu-search-clear" type="button" aria-label="Очистить поиск" hidden>×</button></div>
     <p id="menu-search-status" class="search-status" aria-live="polite">Поиск по названиям, описаниям и категориям</p>
   </section>
-  <section class="category-overview" id="category-overview" aria-labelledby="category-overview-title"><div class="overview-heading"><div><div class="eyebrow">ИЗУЧИТЕ МЕНЮ</div><h2 id="category-overview-title">Выберите категорию</h2><p>Нажмите на раздел, чтобы посмотреть блюда</p></div><span id="category-total" class="category-total"></span></div><div id="category-grid" class="category-grid"></div></section>
   <nav id="categories" aria-label="Быстрая навигация по категориям"></nav>
   <div id="content" aria-live="polite"><p class="error">Загружаем меню…</p></div>
   <button id="back-to-top" type="button" aria-label="Вернуться к категориям">↑</button>
@@ -371,8 +394,6 @@ h1,h2,.dish h3{font-family:var(--heading)}
   const slug=window.__QR_MENU_SLUG__||pathSlug;
   const content=document.getElementById("content");
   const nav=document.getElementById("categories");
-  const categoryGrid=document.getElementById("category-grid");
-  const categoryTotal=document.getElementById("category-total");
   const backToTop=document.getElementById("back-to-top");
   const restaurantHeading=document.getElementById("restaurant");
   const el=(tag,cls,text)=>{
@@ -424,7 +445,6 @@ h1,h2,.dish h3{font-family:var(--heading)}
     restaurantHeading.textContent=data.restaurant.name;
     content.replaceChildren();
     nav.replaceChildren();
-    categoryGrid.replaceChildren();
 
     const visibleSections=data.sections.filter(section=>section&&Array.isArray(section.items));
     if(!visibleSections.length){
@@ -433,30 +453,9 @@ h1,h2,.dish h3{font-family:var(--heading)}
     }
 
     const plural=(count)=>count===1?"блюдо":count>=2&&count<=4?"блюда":"блюд";
-    const categoryIcon=(title)=>{
-      const value=String(title||"").toLocaleLowerCase("ru");
-      if(/завтрак|breakfast|kahvaltı/.test(value)) return "🍳";
-      if(/закуск|салат|суп|starter|salad|soup/.test(value)) return "🥗";
-      if(/основн|горяч|мяс|рыб|паста|пицц|main|pizza|pasta/.test(value)) return "🍽️";
-      if(/десерт|слад|торт|морож|dessert|cake/.test(value)) return "🍰";
-      if(/напит|кофе|чай|бар|drink|coffee|tea/.test(value)) return "☕";
-      if(/гарнир|side/.test(value)) return "🥔";
-      if(/дет|kids|çocuk/.test(value)) return "🧸";
-      return "🍴";
-    };
-    categoryTotal.textContent=visibleSections.length+" разделов";
     visibleSections.forEach((section,i)=>{
       const title=section.title||"Категория";
       const itemCount=section.items.filter(item=>Array.isArray(item)).length;
-      const tile=el("a","category-tile");
-      tile.href="#section-"+i;
-      tile.setAttribute("aria-label",title+", "+itemCount+" "+plural(itemCount));
-      tile.append(el("span","category-icon",categoryIcon(title)));
-      const copy=el("span","category-copy");
-      copy.append(el("span","category-name",title));
-      copy.append(el("span","category-meta",itemCount+" "+plural(itemCount)));
-      tile.append(copy,el("span","category-arrow","›"));
-      categoryGrid.append(tile);
       const link=el("a","",title);
       link.href="#section-"+i;
       nav.append(link);
@@ -482,14 +481,16 @@ h1,h2,.dish h3{font-family:var(--heading)}
         }else{
           card.classList.add("dish--no-photo");
         }
-        info.append(name);
+        const titleRow=el("div","dish-title-row");
+        titleRow.append(name);
+        if(item[1]!==null&&item[1]!==undefined&&item[1]!==""){
+          titleRow.append(el("div","price",String(item[1])+" "+(data.restaurant.currency||"")));
+        }
+        info.append(titleRow);
         if(item[3]) info.append(el("div","desc",item[3]));
         if(item[4]) info.append(el("div","weight",item[4]));
         if(item[2]) info.append(el("div","weight",item[2]));
         card.append(info);
-        if(item[1]!==null&&item[1]!==undefined&&item[1]!==""){
-          card.append(el("div","price",String(item[1])+" "+(data.restaurant.currency||"")));
-        }
         block.append(card);
       });
       content.append(block);
@@ -498,7 +499,6 @@ h1,h2,.dish h3{font-family:var(--heading)}
     const clearSearch=document.getElementById("menu-search-clear");
     const searchStatus=document.getElementById("menu-search-status");
     const searchSections=[...content.querySelectorAll(":scope > section")];
-    const searchTiles=[...categoryGrid.querySelectorAll(".category-tile")];
     const normalizeSearch=value=>String(value||"").toLocaleLowerCase("ru").normalize("NFD").replace(/[\u0300-\u036f]/g,"").trim();
     const applyMenuSearch=()=>{
       const query=normalizeSearch(searchInput.value);
@@ -514,12 +514,6 @@ h1,h2,.dish h3{font-family:var(--heading)}
         });
         section.hidden=Boolean(query)&&visible===0;
         total+=visible;
-        const tile=searchTiles[index];
-        if(tile){
-          tile.hidden=Boolean(query)&&visible===0;
-          const meta=tile.querySelector(".category-meta");
-          if(meta) meta.textContent=visible+" "+plural(visible);
-        }
         const quickLink=nav.querySelectorAll("a")[index];
         if(quickLink) quickLink.hidden=Boolean(query)&&visible===0;
         const count=section.querySelector(".item-count");
@@ -536,7 +530,7 @@ h1,h2,.dish h3{font-family:var(--heading)}
     };
     searchInput.addEventListener("input",applyMenuSearch);
     clearSearch.addEventListener("click",()=>{searchInput.value="";applyMenuSearch();searchInput.focus();});
-    backToTop.addEventListener("click",()=>document.getElementById("category-overview").scrollIntoView({behavior:"smooth",block:"start"}));
+    backToTop.addEventListener("click",()=>nav.scrollIntoView({behavior:"smooth",block:"start"}));
     const updateBackToTop=()=>backToTop.classList.toggle("visible",window.scrollY>520);
     window.addEventListener("scroll",updateBackToTop,{passive:true});
     updateBackToTop();
