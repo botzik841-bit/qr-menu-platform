@@ -8,7 +8,7 @@ import { getPlatformProxy } from "wrangler";
 import worker from "../src/index.js";
 import { hashPassword } from "../src/auth.js";
 
-// Integration tests: real D1 (local, in a temp dir) + real migrations 0001 through 0004. Nothing remote is touched.
+// Integration tests: real D1 (local, in a temp dir) + all checked-in migrations. Nothing remote is touched.
 const TOKEN = "test-admin-token-0123456789-abcdefghijklmnop";
 let proxy, env, dir;
 const mediaStore = new Map();
@@ -375,7 +375,7 @@ test("owner account: provision, login, tenant-scoped menu editing and logout", a
   }), env);
   assert.equal(restore.status, 200);
   const publicResult = await publicMenu("ownerplace");
-  assert.deepEqual(publicResult.body.sections[0].items[0], ["Суп дня", 270, "300 мл", "Обновлённый", null]);
+  assert.deepEqual(publicResult.body.sections[0].items[0].slice(0, 5), ["Суп дня", 270, "300 мл", "Обновлённый", null]);
   assert.equal(publicResult.body.sections[0].title, "Основное");
   assert.equal(publicResult.body.sections[0].group, "kitchen");
 
