@@ -159,3 +159,33 @@ test("bulk photo uploader can skip files without a dish match", () => {
   assert.match(dashboard, /bulkUpload\.disabled=!bulkRows\.some\(row=>row\.select&&row\.select\.value\)/);
   assert.match(dashboard, /bulkRows\.filter\(row=>row\.select&&row\.select\.value\)/);
 });
+
+
+test("public cart calculator is opt-in, local-only, and styled for all four templates", () => {
+  const menu = readFileSync(join(root, "public", "menu.html"), "utf8");
+  assert.match(menu, /data\.restaurant\.cart_enabled===true/);
+  assert.match(menu, /id="cart-bar"/);
+  assert.match(menu, /cart-bar\[hidden\]\{display:none\}/);
+  assert.match(menu, /localStorage\.getItem\(cartKey/);
+  assert.match(menu, /localStorage\.setItem\(cartKey/);
+  assert.match(menu, /:root\[data-template="luxury"\] \.cart-bar/);
+  assert.match(menu, /:root\[data-template="minimal"\] \.cart-bar/);
+  assert.match(menu, /:root\[data-template="modern"\] \.cart-bar/);
+  assert.match(menu, /:root\[data-template="warm"\] \.cart-bar/);
+  assert.doesNotMatch(menu, /Отправить заказ|Оформить заказ|Оплатить заказ/);
+});
+
+test("cart feature flag is disabled by default and only changed through platform admin", () => {
+  const migration = readFileSync(join(root, "migrations", "0006_cart_enabled.sql"), "utf8");
+  const worker = readFileSync(join(root, "src", "index.js"), "utf8");
+  const admin = readFileSync(join(root, "src", "admin.js"), "utf8");
+  assert.match(migration, /cart_enabled INTEGER NOT NULL DEFAULT 0/);
+  assert.match(worker, /publicMenu\.restaurant\.cart_enabled = row\.cart_enabled === 1/);
+  assert.match(admin, /async function setRestaurantCart/);
+  assert.match(admin, /parts\[2\] === "cart"/);
+});
+
+test("public menu snapshots include stable dish IDs for cart item matching", () => {
+  const snapshot = readFileSync(join(root, "src", "snapshot.js"), "utf8");
+  assert.match(snapshot, /d\.id, d\.is_available/);
+});

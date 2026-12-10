@@ -8,7 +8,7 @@ import { getPlatformProxy } from "wrangler";
 import worker from "../src/index.js";
 import { hashPassword } from "../src/auth.js";
 
-// Integration tests: real D1 (local, in a temp dir) + real migrations 0001 through 0004. Nothing remote is touched.
+// Integration tests: real D1 (local, in a temp dir) + all checked-in migrations. Nothing remote is touched.
 const TOKEN = "test-admin-token-0123456789-abcdefghijklmnop";
 let proxy, env, dir;
 const mediaStore = new Map();
@@ -121,14 +121,14 @@ test("active restaurant slug serves the shared public menu page; unknown slug st
 test("new restaurant is immediately available in the public API with an empty menu", async () => {
   const { status, body } = await publicMenu("luna");
   assert.equal(status, 200);
-  assert.deepEqual(body, { restaurant: { id: "luna", name: "Luna", currency: "₽", template_key: "minimal" }, sections: [] });
+  assert.deepEqual(body, { restaurant: { id: "luna", name: "Luna", currency: "₽", template_key: "minimal", cart_enabled: false }, sections: [] });
 });
 
 test("public menu rebuilds a missing snapshot for an existing active restaurant", async () => {
   await env.DB.prepare("DELETE FROM menu_snapshots WHERE restaurant_id = (SELECT id FROM restaurants WHERE slug = 'luna')").run();
   const rebuilt = await publicMenu("luna");
   assert.equal(rebuilt.status, 200);
-  assert.deepEqual(rebuilt.body, { restaurant: { id: "luna", name: "Luna", currency: "₽", template_key: "minimal" }, sections: [] });
+  assert.deepEqual(rebuilt.body, { restaurant: { id: "luna", name: "Luna", currency: "₽", template_key: "minimal", cart_enabled: false }, sections: [] });
   const snapshot = await env.DB.prepare("SELECT count(*) AS count FROM menu_snapshots WHERE restaurant_id = (SELECT id FROM restaurants WHERE slug = 'luna')").first();
   assert.equal(snapshot.count, 1);
 });
@@ -152,13 +152,30 @@ test("add category and dishes → public menu reflects them", async () => {
 
   const { body } = await publicMenu("luna");
   assert.deepEqual(body.sections.map((s) => [s.id, s.group]), [["pizza", "kitchen"], ["drinks", "bar"]]);
-  assert.deepEqual(body.sections[0].items, [
+  assert.deepEqual(body.sections[0].items.map((item) => item.slice(0, 5)), [
     ["Маргарита", 550, "400 г", "Томаты, моцарелла", null],
     ["Пепперони", 620, null, null, "острое"],
     ["Дня", "от 500", null, "по запросу", null],
     ["Без цены", null, null, null, null]
   ]);
+  assert.ok(body.sections[0].items.every((item) => typeof item[6] === "string" && item[6].startsWith("d_") && Number.isInteger(item[7])));
   assert.deepEqual(body.sections[1].items, []);
+});
+
+
+
+test("cart feature flag can be enabled and disabled for a restaurant", async () => {
+  const enabled = await call("PUT", "/api/admin/restaurants/luna/cart", { enabled: true });
+  assert.equal(enabled.status, 200);
+  assert.deepEqual(await enabled.json(), { ok: true, restaurant: "luna", cart_enabled: true });
+  assert.equal((await publicMenu("luna")).body.restaurant.cart_enabled, true);
+
+  const disabled = await call("PUT", "/api/admin/restaurants/luna/cart", { enabled: false });
+  assert.equal(disabled.status, 200);
+  assert.equal((await publicMenu("luna")).body.restaurant.cart_enabled, false);
+
+  assert.equal((await call("PUT", "/api/admin/restaurants/luna/cart", { enabled: "true" })).status, 422);
+  assert.equal((await call("PUT", "/api/admin/restaurants/missing-cart/cart", { enabled: true })).status, 404);
 });
 
 test("dish validation and unknown category", async () => {
@@ -200,7 +217,7 @@ test("bulk upload (cartel.json format) replaces only this restaurant's menu", as
 
   // the other restaurant is untouched, the same category id exists in both tenants
   const bistro = (await publicMenu("bistro")).body;
-  assert.deepEqual(bistro.sections[0].items, [["Сырная", 400, null, null, null]]);
+  assert.deepEqual(bistro.sections[0].items.map((item) => item.slice(0, 5)), [["Сырная", 400, null, null, null]]);
   // the snapshot is a copy, so also check the tables themselves
   const rows = await env.DB.prepare(
     "SELECT (SELECT count(*) FROM categories c JOIN restaurants r ON r.id = c.restaurant_id WHERE r.slug = 'bistro') AS cats," +
@@ -374,7 +391,7 @@ test("owner account: provision, login, tenant-scoped menu editing and logout", a
   }), env);
   assert.equal(restore.status, 200);
   const publicResult = await publicMenu("ownerplace");
-  assert.deepEqual(publicResult.body.sections[0].items[0], ["Суп дня", 270, "300 мл", "Обновлённый", null]);
+  assert.deepEqual(publicResult.body.sections[0].items[0].slice(0, 5), ["Суп дня", 270, "300 мл", "Обновлённый", null]);
   assert.equal(publicResult.body.sections[0].title, "Основное");
   assert.equal(publicResult.body.sections[0].group, "kitchen");
 
