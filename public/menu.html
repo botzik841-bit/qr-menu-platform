@@ -212,7 +212,7 @@ section{padding-top:18px;scroll-margin-top:82px}.section-heading{display:flex;al
       section.items.forEach(item=>{
         if(!Array.isArray(item)) return;
         const card=el("article","dish");
-        card.dataset.searchText=[title,...item].filter(value=>value!==null&&value!==undefined).join(" ").toLocaleLowerCase("ru");
+        card.dataset.searchText=[title,item[0],item[2],item[3],item[4]].filter(value=>value!==null&&value!==undefined).join(" ").toLocaleLowerCase("ru");
         const info=el("div","dish-info");
         const name=el("h3","",item[0]||"");
         if(item[5]){
@@ -261,6 +261,8 @@ section{padding-top:18px;scroll-margin-top:82px}.section-heading{display:flex;al
           const meta=tile.querySelector(".category-meta");
           if(meta) meta.textContent=visible+" "+plural(visible);
         }
+        const quickLink=nav.querySelectorAll("a")[index];
+        if(quickLink) quickLink.hidden=Boolean(query)&&visible===0;
         const count=section.querySelector(".item-count");
         if(count) count.textContent=visible+" "+plural(visible);
       });
