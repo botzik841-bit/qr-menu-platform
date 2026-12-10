@@ -153,3 +153,9 @@ test("owner dashboard supports safe bulk dish photo selection and matching", () 
   assert.match(dashboard, /method:"HEAD"/);
   assert.match(dashboard, /bulkInput\.disabled=false/);
 });
+
+test("bulk photo uploader can skip files without a dish match", () => {
+  const dashboard = readFileSync(join(root, "public", "dashboard.html"), "utf8");
+  assert.match(dashboard, /bulkUpload\.disabled=!bulkRows\.some\(row=>row\.select&&row\.select\.value\)/);
+  assert.match(dashboard, /bulkRows\.filter\(row=>row\.select&&row\.select\.value\)/);
+});
