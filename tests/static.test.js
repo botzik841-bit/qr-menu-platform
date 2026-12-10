@@ -178,12 +178,17 @@ test("public cart calculator is opt-in, local-only, and styled for all four temp
 test("cart controls preserve right-aligned dish prices and are manageable by platform admin", () => {
   const menu = readFileSync(join(root, "public", "menu.html"), "utf8");
   const admin = readFileSync(join(root, "public", "platform-admin.html"), "utf8");
-  const addPosition = menu.indexOf("titleRow.append(add)");
+  const addPosition = menu.indexOf("titleRow.append(stepper)");
   const pricePosition = menu.indexOf('titleRow.append(el("div","price"');
   assert.ok(addPosition >= 0 && pricePosition > addPosition, "cart control must appear before the price so the price stays rightmost");
   assert.match(admin, /id="cartEnabled"/);
   assert.match(admin, /id="cartAccess"/);
   assert.ok(admin.includes('fetch("/api/admin/restaurants/"+encodeURIComponent(slug)+"/cart"'));
+  assert.match(menu, /data-cart-stepper/);
+  assert.match(menu, /cart-stepper-minus/);
+  assert.match(menu, /cart-stepper-plus/);
+  assert.match(menu, /minus\.addEventListener\("click"/);
+  assert.match(menu, /plus\.addEventListener\("click"/);
   assert.match(menu, /const plural=\(count\)=>\{const mod100=count%100;/);
   assert.match(menu, /event\.key==="Tab"/);
   assert.match(menu, /event\.shiftKey/);
@@ -195,6 +200,18 @@ test("preview theme demos enable and verify the cart calculator", () => {
   assert.match(script, /\/api\/admin\/restaurants\/" \+ item\.slug \+ "\/cart/);
   assert.match(script, /cart_enabled !== true/);
   assert.match(script, /Number\.isInteger\(dish\[7\]\)/);
+});
+
+
+test("cart quantity can be changed directly on each dish and floating arrow uses centered SVG", () => {
+  const menu = readFileSync(join(root, "public", "menu.html"), "utf8");
+  assert.match(menu, /id="back-to-top"[^>]*><svg/);
+  assert.match(menu, /#back-to-top svg\{display:block/);
+  assert.match(menu, /cart-stepper-btn\{display:grid;[^}]*place-items:center/);
+  assert.match(menu, /cart-stepper-minus\[hidden\]/);
+  assert.match(menu, /document\.querySelectorAll\("\[data-cart-stepper\]"\)/);
+  assert.match(menu, /minus\.hidden=qty===0/);
+  assert.match(menu, /plus\.disabled=qty>=99/);
 });
 
 test("cart feature flag is disabled by default and only changed through platform admin", () => {
