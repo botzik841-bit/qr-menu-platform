@@ -184,6 +184,10 @@ test("cart controls preserve right-aligned dish prices and are manageable by pla
   assert.match(admin, /id="cartEnabled"/);
   assert.match(admin, /id="cartAccess"/);
   assert.ok(admin.includes('fetch("/api/admin/restaurants/"+encodeURIComponent(slug)+"/cart"'));
+  assert.match(menu, /const plural=\(count\)=>\{const mod100=count%100;/);
+  assert.match(menu, /event\.key==="Tab"/);
+  assert.match(menu, /event\.shiftKey/);
+  assert.match(menu, /plus\.disabled=qty>=99/);
 });
 
 test("preview theme demos enable and verify the cart calculator", () => {
