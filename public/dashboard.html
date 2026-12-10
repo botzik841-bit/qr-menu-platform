@@ -203,9 +203,9 @@ const add=el("button","secondary","＋ Добавить блюдо");add.onclick
 const editorHeading=el("h2","editor-heading","Редактор меню");views.menu.prepend(editorHeading);
 const bulkPanel=el("section","panel");bulkPanel.id="bulk-photo-panel";
 bulkPanel.append(el("h2","","Массовая загрузка фотографий"));
-bulkPanel.append(el("p","muted","Выберите сразу до 40 фотографий. Система попробует сопоставить имя каждого файла с названием блюда. Перед загрузкой можно проверить и изменить каждое совпадение."));
+bulkPanel.append(el("p","muted","Загрузите фотографии как прислал клиент — переименовывать файлы не нужно. Просмотрите снимки, вручную назначьте им блюда и подтвердите загрузку."));
 const bulkInput=el("input");bulkInput.type="file";bulkInput.accept="image/jpeg,image/png,image/webp";bulkInput.multiple=true;bulkInput.setAttribute("aria-label","Выбрать фотографии блюд");
-const bulkHint=el("p","muted","Лучше назвать файлы по блюдам: Цезарь.jpg, Том Ям.webp, Латте.png. Форматы JPG, PNG и WebP, до 5 МБ на фото.");
+const bulkHint=el("p","muted","Названия файлов могут быть любыми. Если имя точно совпадёт с названием блюда, система предложит его автоматически; остальные снимки можно назначить вручную.");
 const bulkPreview=el("div","");const bulkUpload=el("button","","Загрузить выбранные фото");bulkUpload.type="button";bulkUpload.disabled=true;
 bulkPanel.append(bulkInput,bulkHint,bulkPreview,bulkUpload);views.menu.insertBefore(bulkPanel,editorHeading.nextSibling);
 const allDishes=menu.sections.flatMap(section=>section.items.map(item=>({item,category:section.title}))).filter(entry=>entry.item[6]);
@@ -239,6 +239,7 @@ function renderBulkPreview(){
 }
 function addBulkFiles(fileList){
  const incoming=[...fileList];
+ bulkInput.value="";
  const files=[...bulkRows.map(row=>row.file),...incoming];
  if(files.length>40){status.textContent="Можно выбрать не более 40 фотографий за одну загрузку.";return}
  const supported=incoming.filter(file=>/image\/(jpeg|png|webp)/i.test(file.type)&&file.size>0&&file.size<=5*1024*1024);
