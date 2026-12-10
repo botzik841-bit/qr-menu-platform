@@ -121,7 +121,7 @@ test("active restaurant slug serves the shared public menu page; unknown slug st
 test("new restaurant is immediately available in the public API with an empty menu", async () => {
   const { status, body } = await publicMenu("luna");
   assert.equal(status, 200);
-  assert.deepEqual(body, { restaurant: { id: "luna", name: "Luna", currency: "₽", template_key: "minimal" }, sections: [] });
+  assert.deepEqual(body, { restaurant: { id: "luna", name: "Luna", currency: "₽", template_key: "minimal", cart_enabled: false }, sections: [] });
 });
 
 test("public menu rebuilds a missing snapshot for an existing active restaurant", async () => {
@@ -152,12 +152,13 @@ test("add category and dishes → public menu reflects them", async () => {
 
   const { body } = await publicMenu("luna");
   assert.deepEqual(body.sections.map((s) => [s.id, s.group]), [["pizza", "kitchen"], ["drinks", "bar"]]);
-  assert.deepEqual(body.sections[0].items, [
+  assert.deepEqual(body.sections[0].items.map((item) => item.slice(0, 5)), [
     ["Маргарита", 550, "400 г", "Томаты, моцарелла", null],
     ["Пепперони", 620, null, null, "острое"],
     ["Дня", "от 500", null, "по запросу", null],
     ["Без цены", null, null, null, null]
   ]);
+  assert.ok(body.sections[0].items.every((item) => typeof item[5] === "string" && item[5].startsWith("d_") && Number.isInteger(item[6])));
   assert.deepEqual(body.sections[1].items, []);
 });
 
@@ -200,7 +201,7 @@ test("bulk upload (cartel.json format) replaces only this restaurant's menu", as
 
   // the other restaurant is untouched, the same category id exists in both tenants
   const bistro = (await publicMenu("bistro")).body;
-  assert.deepEqual(bistro.sections[0].items, [["Сырная", 400, null, null, null]]);
+  assert.deepEqual(bistro.sections[0].items.map((item) => item.slice(0, 5)), [["Сырная", 400, null, null, null]]);
   // the snapshot is a copy, so also check the tables themselves
   const rows = await env.DB.prepare(
     "SELECT (SELECT count(*) FROM categories c JOIN restaurants r ON r.id = c.restaurant_id WHERE r.slug = 'bistro') AS cats," +
