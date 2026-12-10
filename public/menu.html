@@ -392,7 +392,7 @@ h1,h2,.dish h3{font-family:var(--heading)}
 .cart-panel-head,.cart-line,.cart-total-row{display:flex;align-items:center;justify-content:space-between;gap:12px}
 .cart-panel-head{margin-bottom:14px}
 .cart-panel-head h2{font:700 22px/1.2 var(--heading)}
-.cart-close,.cart-clear,.cart-qty button{border:1px solid var(--line);background:var(--surface-2);color:var(--ink);cursor:pointer}
+.cart-close,.cart-clear,.cart-qty button{border:1px solid var(--line);background:var(--surface-2);color:var(--ink);cursor:pointer}.cart-qty button:disabled{opacity:.45;cursor:not-allowed}
 .cart-close{width:36px;height:36px;border-radius:50%;font-size:21px}
 .cart-line{padding:12px 0;border-bottom:1px solid var(--line)}
 .cart-line-name{flex:1;min-width:0;font-size:14px;font-weight:750}
@@ -508,7 +508,7 @@ h1,h2,.dish h3{font-family:var(--heading)}
       return;
     }
 
-    const plural=(count)=>count===1?"блюдо":count>=2&&count<=4?"блюда":"блюд";
+    const plural=(count)=>{const mod100=count%100;if(mod100>=11&&mod100<=14)return"блюд";const mod10=count%10;return mod10===1?"блюдо":mod10>=2&&mod10<=4?"блюда":"блюд";};
     visibleSections.forEach((section,i)=>{
       const title=section.title||"Категория";
       const itemCount=section.items.filter(item=>Array.isArray(item)).length;
@@ -578,19 +578,19 @@ h1,h2,.dish h3{font-family:var(--heading)}
           const dish=dishMap.get(id);if(!dish)return;
           const row=el("div","cart-line"),name=el("div","cart-line-name",dish.name),price=el("span","cart-line-price",money(dish.price*qty));name.append(price);
           const controls=el("div","cart-qty"),minus=el("button","","−"),value=el("output","",String(qty)),plus=el("button","","+");
-          minus.type=plus.type="button";minus.setAttribute("aria-label","Уменьшить количество");plus.setAttribute("aria-label","Увеличить количество");
+          minus.type=plus.type="button";minus.setAttribute("aria-label","Уменьшить количество");plus.setAttribute("aria-label","Увеличить количество");plus.disabled=qty>=99;
           minus.addEventListener("click",()=>{if(qty<=1)delete cart[id];else cart[id]=qty-1;save();render();});
           plus.addEventListener("click",()=>{if(qty<99)cart[id]=qty+1;save();render();});
           controls.append(minus,value,plus);row.append(name,controls);lines.append(row);
         });
         document.querySelectorAll("[data-cart-add]").forEach(button=>{const qty=cart[button.dataset.dishId]||0;button.textContent=qty?String(qty):"+";button.setAttribute("aria-label",qty?"В корзине "+qty+" шт. "+button.dataset.dishName:"Добавить "+button.dataset.dishName+" в корзину");});
       };
-      const close=()=>{shade.classList.remove("open");shade.setAttribute("aria-hidden","true");document.body.style.overflow="";};
+      const close=()=>{shade.classList.remove("open");shade.setAttribute("aria-hidden","true");document.body.style.overflow="";const returnTarget=cartBar.hidden?document.getElementById("menu-search-input"):cartBar;returnTarget?.focus();};
       const open=()=>{shade.classList.add("open");shade.setAttribute("aria-hidden","false");document.body.style.overflow="hidden";document.getElementById("cart-close").focus();};
       document.querySelectorAll("[data-cart-add]").forEach(button=>button.addEventListener("click",()=>{const id=button.dataset.dishId;cart[id]=Math.min(99,(cart[id]||0)+1);save();render();}));
       cartBar.addEventListener("click",open);document.getElementById("cart-close").addEventListener("click",close);
       shade.addEventListener("click",event=>{if(event.target===shade)close();});
-      document.addEventListener("keydown",event=>{if(event.key==="Escape"&&shade.classList.contains("open"))close();});
+      document.addEventListener("keydown",event=>{if(!shade.classList.contains("open"))return;if(event.key==="Escape"){close();return;}if(event.key==="Tab"){const focusable=[...shade.querySelectorAll("button:not([disabled]),[href],input:not([disabled]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex='-1'])")];if(!focusable.length)return;const first=focusable[0],last=focusable[focusable.length-1];if(!shade.contains(document.activeElement)){event.preventDefault();first.focus();}else if(event.shiftKey&&document.activeElement===first){event.preventDefault();last.focus();}else if(!event.shiftKey&&document.activeElement===last){event.preventDefault();first.focus();}}});
       document.getElementById("cart-clear").addEventListener("click",()=>{cart={};save();render();close();});
       render();
     }
