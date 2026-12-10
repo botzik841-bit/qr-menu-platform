@@ -66,3 +66,14 @@ test("public menu starts with a category directory and keeps section navigation 
   assert.match(menu, /IntersectionObserver/);
   assert.match(menu, /grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/);
 });
+
+test("public menu search filters dishes and categories accessibly", () => {
+  const menu = readFileSync(join(root, "public", "menu.html"), "utf8");
+  assert.match(menu, /id="menu-search-input"/);
+  assert.match(menu, /aria-live="polite"/);
+  assert.match(menu, /dish\.dataset\.searchText/);
+  assert.match(menu, /applyMenuSearch/);
+  assert.match(menu, /menu-search-empty/);
+  assert.match(menu, /menu-search-clear/);
+  assert.match(menu, /normalize\("NFD"\)/);
+});
