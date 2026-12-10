@@ -228,3 +228,21 @@ test("public menu snapshots include stable dish IDs for cart item matching", () 
   const snapshot = readFileSync(join(root, "src", "snapshot.js"), "utf8");
   assert.match(snapshot, /d\.id, d\.is_available/);
 });
+
+
+test("mobile menu prioritizes dish readability and separates cart controls from price", () => {
+  const menu = readFileSync(join(root, "public", "menu.html"), "utf8");
+  assert.match(menu, /Mobile-first comfort pass/);
+  assert.match(menu, /grid-template-columns:82px minmax\(0,1fr\)/);
+  assert.match(menu, /dish-title-row>\.price/);
+  assert.match(menu, /cart-stepper\{[\s\S]*?grid-row:2/);
+  assert.match(menu, /@media\(max-width:390px\)/);
+});
+test("mobile owner workspace uses calmer stacked navigation and touch-sized fields", () => {
+  const dashboard = readFileSync(join(root, "public", "dashboard.html"), "utf8");
+  assert.match(dashboard, /Mobile workspace comfort pass/);
+  assert.match(dashboard, /header \.toolbar\{display:grid;grid-template-columns:minmax\(0,1fr\) auto/);
+  assert.match(dashboard, /\.section-nav\{[\s\S]*?position:sticky;top:0/);
+  assert.match(dashboard, /input,select\{[\s\S]*?font-size:16px/);
+  assert.match(dashboard, /#bulk-photo-panel \[style\*="grid-template-columns"\][\s\S]*?grid-template-columns:minmax\(0,1fr\)!important/);
+});
