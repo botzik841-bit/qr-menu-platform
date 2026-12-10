@@ -246,3 +246,11 @@ test("mobile owner workspace uses calmer stacked navigation and touch-sized fiel
   assert.match(dashboard, /input,select\{[\s\S]*?font-size:16px/);
   assert.match(dashboard, /#bulk-photo-panel \[style\*="grid-template-columns"\][\s\S]*?grid-template-columns:minmax\(0,1fr\)!important/);
 });
+
+test("mobile dish cards remove excess frame whitespace instead of only rearranging content", () => {
+  const menu = readFileSync(join(root, "public", "menu.html"), "utf8");
+  assert.match(menu, /Actual compact-card fix: remove the oversized mobile frame/);
+  assert.match(menu, /#content>section>\.dish\{[\s\S]*?padding:4px/);
+  assert.match(menu, /\.dish-photo\{\n    width:64px;height:64px;min-height:64px;max-height:64px/);
+  assert.match(menu, /@media\(max-width:390px\)[\s\S]*?width:60px;height:60px/);
+});
