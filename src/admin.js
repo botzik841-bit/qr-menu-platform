@@ -415,6 +415,17 @@ async function replaceMenu(request, env, slug) {
   return json({ restaurant: slug, sections: sections.length, dishes: dishCount, public_menu_url: `/${slug}` });
 }
 
+
+async function setRestaurantCart(request, env, slug) {
+  const body = await readJsonObject(request);
+  if (typeof body.enabled !== "boolean") throw invalid("enabled", "enabled must be a boolean");
+  const restaurant = await env.DB.prepare("SELECT id FROM restaurants WHERE slug = ?1 LIMIT 1").bind(slug).first();
+  if (!restaurant) throw new HttpError(404, "restaurant_not_found", "Restaurant not found");
+  await env.DB.prepare("UPDATE restaurants SET cart_enabled = ?1 WHERE id = ?2")
+    .bind(body.enabled ? 1 : 0, restaurant.id).run();
+  return json({ ok: true, restaurant: slug, cart_enabled: body.enabled });
+}
+
 // ---------- Router ----------
 export async function handleAdmin(request, env, path) {
   try {
@@ -438,6 +449,10 @@ export async function handleAdmin(request, env, path) {
       if (parts.length === 3 && parts[2] === "owner") {
         if (method !== "POST") throw new HttpError(405, "method_not_allowed", "Use POST", { headers: { allow: "POST" } });
         return await createOwner(request, env, slug);
+      }
+      if (parts.length === 3 && parts[2] === "cart") {
+        if (method !== "PUT") throw new HttpError(405, "method_not_allowed", "Use PUT", { headers: { allow: "PUT" } });
+        return await setRestaurantCart(request, env, slug);
       }
       if (parts.length === 3 && parts[2] === "status") {
         if (method !== "PUT") throw new HttpError(405, "method_not_allowed", "Use PUT", { headers: { allow: "PUT" } });
