@@ -175,6 +175,24 @@ test("public cart calculator is opt-in, local-only, and styled for all four temp
   assert.doesNotMatch(menu, /Отправить заказ|Оформить заказ|Оплатить заказ/);
 });
 
+test("cart controls preserve right-aligned dish prices and are manageable by platform admin", () => {
+  const menu = readFileSync(join(root, "public", "menu.html"), "utf8");
+  const admin = readFileSync(join(root, "public", "platform-admin.html"), "utf8");
+  const addPosition = menu.indexOf("titleRow.append(add)");
+  const pricePosition = menu.indexOf('titleRow.append(el("div","price"');
+  assert.ok(addPosition >= 0 && pricePosition > addPosition, "cart control must appear before the price so the price stays rightmost");
+  assert.match(admin, /id="cartEnabled"/);
+  assert.match(admin, /id="cartAccess"/);
+  assert.match(admin, /\/api\/admin\/restaurants\/\+encodeURIComponent\(slug\)\+"\/cart/);
+});
+
+test("preview theme demos enable and verify the cart calculator", () => {
+  const script = readFileSync(join(root, "scripts", "preview-theme-demos.mjs"), "utf8");
+  assert.match(script, /\/api\/admin\/restaurants\/" \+ item\.slug \+ "\/cart/);
+  assert.match(script, /cart_enabled !== true/);
+  assert.match(script, /Number\.isInteger\(dish\[7\]\)/);
+});
+
 test("cart feature flag is disabled by default and only changed through platform admin", () => {
   const migration = readFileSync(join(root, "migrations", "0006_cart_enabled.sql"), "utf8");
   const worker = readFileSync(join(root, "src", "index.js"), "utf8");
