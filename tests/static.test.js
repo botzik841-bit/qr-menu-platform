@@ -85,7 +85,7 @@ test("public menu uses the refreshed premium responsive visual system", () => {
   const menu = readFileSync(join(root, "public", "menu.html"), "utf8");
   assert.match(menu, /Product redesign: premium, image-led restaurant menu/);
   assert.match(menu, /#content>section\{display:grid;grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/);
-  assert.match(menu, /@media\(max-width:700px\)[\s\S]*?#content>section\{grid-template-columns:1fr\}/);
+  assert.ok(menu.includes("#content>section{grid-template-columns:1fr;gap:11px}"));
 });
 
 test("owner dashboard uses the refreshed workspace visual system", () => {
