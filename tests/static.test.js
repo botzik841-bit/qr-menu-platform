@@ -94,3 +94,16 @@ test("owner dashboard uses the refreshed workspace visual system", () => {
   assert.match(dashboard, /grid-template-columns:220px minmax\(0,1fr\)/);
   assert.match(dashboard, /backdrop-filter:blur\(18px\)/);
 });
+
+
+test("public menu gives each template distinct typography and compact readable dish cards", () => {
+  const menu = readFileSync(join(root, "public", "menu.html"), "utf8");
+  assert.match(menu, /data-template="luxury"\]\{--heading:/);
+  assert.match(menu, /data-template="minimal"\]\{--heading:/);
+  assert.match(menu, /data-template="modern"\]\{--heading:/);
+  assert.match(menu, /data-template="warm"\]\{--heading:/);
+  assert.match(menu, /\.dish h3\{font-weight:800/);
+  assert.match(menu, /\.price\{font-weight:900/);
+  assert.match(menu, /data-template="luxury"\]:not\(\[data-theme="dark"\]\)/);
+  assert.match(menu, /\.dish-photo\{width:100px;height:104px/);
+});
