@@ -66,7 +66,7 @@ section{padding-top:18px;scroll-margin-top:82px}.section-heading{display:flex;al
 .category-arrow{flex:none;color:var(--accent);font-size:20px;font-weight:700}
 #categories{top:0;margin:0 -2px 8px;padding:11px 2px;background:color-mix(in srgb,var(--page) 94%,transparent)}
 #categories:empty{display:none}
-#back-to-top{position:fixed;right:max(18px,calc((100vw - 760px)/2));bottom:22px;z-index:9;display:grid;place-items:center;width:48px;height:48px;border:1px solid var(--line);border-radius:50%;background:var(--surface);color:var(--ink);font-size:23px;box-shadow:var(--shadow);opacity:0;visibility:hidden;transform:translateY(8px);transition:opacity .2s ease,transform .2s ease,visibility .2s ease;cursor:pointer}
+#back-to-top{position:fixed;right:max(18px,calc((100vw - 760px)/2));bottom:22px;z-index:9;display:grid;place-items:center;width:48px;height:48px;padding:0;border:1px solid var(--line);border-radius:50%;background:var(--surface);color:var(--ink);font-size:0;line-height:0;box-shadow:var(--shadow);opacity:0;visibility:hidden;transform:translateY(8px);transition:opacity .2s ease,transform .2s ease,visibility .2s ease;cursor:pointer}#back-to-top svg{display:block;width:22px;height:22px;flex:none}
 #back-to-top.visible{opacity:1;visibility:visible;transform:translateY(0)}
 :root[data-template="luxury"] .category-overview{background:linear-gradient(150deg,#1e2c33,#17242a);border-color:#40515a}
 :root[data-template="luxury"] .category-tile{background:#25353d;border-color:#40515a;border-radius:5px}
@@ -378,9 +378,12 @@ h1,h2,.dish h3{font-family:var(--heading)}
 
 /* Optional non-intrusive cart calculator. Colors inherit each menu template. */
 .cart-bar[hidden]{display:none}
-.cart-add{flex:none;display:inline-grid;place-items:center;width:27px;height:27px;margin-left:5px;border:1px solid var(--line);border-radius:50%;background:var(--surface-2);color:var(--accent);font:700 18px/1 var(--body);cursor:pointer}
-.cart-add:hover,.cart-add:focus-visible{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
-.cart-add[hidden]{display:none}
+.cart-stepper{display:inline-flex;flex:none;align-items:center;gap:5px;margin-left:5px;vertical-align:middle}
+.cart-stepper-btn{display:grid;flex:none;place-items:center;width:28px;height:28px;padding:0;border:1px solid var(--line);border-radius:50%;background:var(--surface-2);color:var(--accent);font:700 17px/1 Arial,Helvetica,sans-serif;text-align:center;cursor:pointer;appearance:none;-webkit-appearance:none}
+.cart-stepper-btn:hover,.cart-stepper-btn:focus-visible{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.cart-stepper-btn[disabled]{opacity:.45;cursor:not-allowed}
+.cart-stepper-minus[hidden],.cart-stepper-value[hidden]{display:none}
+.cart-stepper-value{min-width:13px;color:var(--ink);font-size:13px;font-weight:850;line-height:1;text-align:center;font-variant-numeric:tabular-nums}
 .cart-bar{position:fixed;z-index:20;left:50%;bottom:max(14px,env(safe-area-inset-bottom));transform:translate(-50%,calc(100% + 24px));display:flex;align-items:center;justify-content:space-between;gap:16px;width:min(440px,calc(100% - 28px));min-height:54px;padding:9px 12px 9px 17px;border:1px solid var(--line);border-radius:999px;background:var(--surface);color:var(--ink);box-shadow:0 12px 36px rgba(0,0,0,.18);opacity:0;visibility:hidden;transition:transform .22s ease,opacity .22s ease,visibility .22s ease;cursor:pointer}
 .cart-bar.visible{transform:translate(-50%,0);opacity:1;visibility:visible}
 .cart-bar-label{min-width:0;font-size:13px;font-weight:800}
@@ -407,18 +410,18 @@ h1,h2,.dish h3{font-family:var(--heading)}
 :root[data-template="luxury"] .cart-bar{border-color:#76664b;background:linear-gradient(145deg,#26363d,#17242a);color:#f5f0e7;border-radius:7px}
 :root[data-template="luxury"] .cart-bar-total{background:#c5a875;color:#172126;border-radius:4px}
 :root[data-template="luxury"] .cart-panel{border-color:#52616a;border-radius:7px;background:#1b2830}
-:root[data-template="luxury"] .cart-add{border-radius:4px;border-color:#8f7a55;background:transparent;color:#e7d2a7}
+:root[data-template="luxury"] .cart-stepper-btn{border-radius:4px;border-color:#8f7a55;background:transparent;color:#e7d2a7}
 :root[data-template="minimal"] .cart-bar{box-shadow:0 5px 18px rgba(0,0,0,.12);border-radius:8px}
 :root[data-template="minimal"] .cart-panel{border-radius:9px;box-shadow:none}
-:root[data-template="minimal"] .cart-add{border-radius:7px}
+:root[data-template="minimal"] .cart-stepper-btn{border-radius:7px}
 :root[data-template="modern"] .cart-bar{border:0;border-radius:17px;background:#203e50;color:#fff;box-shadow:0 14px 32px rgba(32,62,80,.24)}
 :root[data-template="modern"] .cart-bar-total{background:#e6a77e;color:#263b48;border-radius:11px}
 :root[data-template="modern"] .cart-panel{border:0;border-radius:22px}
-:root[data-template="modern"] .cart-add{border-radius:9px;background:#e8f0f4;color:#2f647d}
+:root[data-template="modern"] .cart-stepper-btn{border-radius:9px;background:#e8f0f4;color:#2f647d}
 :root[data-template="warm"] .cart-bar{border-color:#d5ddca;background:#fffaf1;color:#344438;border-radius:18px}
 :root[data-template="warm"] .cart-bar-total{background:#647b5c;color:#fff;border-radius:999px}
 :root[data-template="warm"] .cart-panel{border-color:#e2d7c5;border-radius:20px;background:#fffaf1}
-:root[data-template="warm"] .cart-add{border-radius:50%;background:#e8e6d7;color:#40583e}
+:root[data-template="warm"] .cart-stepper-btn{border-radius:50%;background:#e8e6d7;color:#40583e}
 @media(prefers-reduced-motion:reduce){.cart-bar,.cart-shade,.cart-panel{transition:none}}
 
 </style>
@@ -433,7 +436,7 @@ h1,h2,.dish h3{font-family:var(--heading)}
   </section>
   <nav id="categories" aria-label="Быстрая навигация по категориям"></nav>
   <div id="content" aria-live="polite"><p class="error">Загружаем меню…</p></div>
-  <button id="back-to-top" type="button" aria-label="Вернуться к категориям">↑</button>
+  <button id="back-to-top" type="button" aria-label="Вернуться к категориям"><svg aria-hidden="true" viewBox="0 0 24 24" width="22" height="22" focusable="false"><path d="M12 19V5M5.5 11.5 12 5l6.5 6.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
   <button id="cart-bar" class="cart-bar" type="button" aria-haspopup="dialog" aria-controls="cart-shade" hidden><span id="cart-bar-label" class="cart-bar-label">Корзина · 0 блюд</span><span id="cart-bar-total" class="cart-bar-total">0</span></button>
   <div id="cart-shade" class="cart-shade" aria-hidden="true">
     <section class="cart-panel" role="dialog" aria-modal="true" aria-labelledby="cart-title">
@@ -541,7 +544,11 @@ h1,h2,.dish h3{font-family:var(--heading)}
         titleRow.append(name);
         const numericPrice=typeof item[1]==="number"?item[1]:(typeof item[1]==="string"&&/^\d+(?:[.,]\d{1,2})?$/.test(item[1].trim())?Number(item[1].trim().replace(",",".")):NaN);
         if(cartEnabled&&item[6]&&item[7]!==false&&Number.isFinite(numericPrice)&&numericPrice>=0){
-          const add=el("button","cart-add","+");add.type="button";add.setAttribute("aria-label","Добавить "+(item[0]||"блюдо")+" в корзину");add.dataset.cartAdd="1";add.dataset.dishId=String(item[6]);add.dataset.dishName=String(item[0]||"");add.dataset.price=String(numericPrice);add.dataset.currency=String(data.restaurant.currency||"");titleRow.append(add);
+          const stepper=el("div","cart-stepper");stepper.dataset.cartStepper="1";stepper.dataset.dishId=String(item[6]);stepper.dataset.dishName=String(item[0]||"");
+          const minus=el("button","cart-stepper-btn cart-stepper-minus","−");minus.type="button";minus.hidden=true;minus.setAttribute("aria-label","Уменьшить количество "+(item[0]||"блюда"));
+          const value=el("output","cart-stepper-value","0");value.hidden=true;
+          const plus=el("button","cart-stepper-btn cart-stepper-plus","+");plus.type="button";plus.setAttribute("aria-label","Добавить "+(item[0]||"блюдо")+" в корзину");
+          stepper.append(minus,value,plus);titleRow.append(stepper);
         }
         if(item[1]!==null&&item[1]!==undefined&&item[1]!==""){
           titleRow.append(el("div","price",String(item[1])+" "+(data.restaurant.currency||"")));
@@ -583,11 +590,11 @@ h1,h2,.dish h3{font-family:var(--heading)}
           plus.addEventListener("click",()=>{if(qty<99)cart[id]=qty+1;save();render();});
           controls.append(minus,value,plus);row.append(name,controls);lines.append(row);
         });
-        document.querySelectorAll("[data-cart-add]").forEach(button=>{const qty=cart[button.dataset.dishId]||0;button.textContent=qty?String(qty):"+";button.setAttribute("aria-label",qty?"В корзине "+qty+" шт. "+button.dataset.dishName:"Добавить "+button.dataset.dishName+" в корзину");});
+        document.querySelectorAll("[data-cart-stepper]").forEach(stepper=>{const qty=cart[stepper.dataset.dishId]||0;const minus=stepper.querySelector(".cart-stepper-minus"),value=stepper.querySelector(".cart-stepper-value"),plus=stepper.querySelector(".cart-stepper-plus");minus.hidden=qty===0;value.hidden=qty===0;value.textContent=String(qty);plus.disabled=qty>=99;stepper.setAttribute("aria-label",qty?stepper.dataset.dishName+": "+qty+" в корзине":stepper.dataset.dishName+": добавить в корзину");});
       };
       const close=()=>{shade.classList.remove("open");shade.setAttribute("aria-hidden","true");document.body.style.overflow="";const returnTarget=cartBar.hidden?document.getElementById("menu-search-input"):cartBar;returnTarget?.focus();};
       const open=()=>{shade.classList.add("open");shade.setAttribute("aria-hidden","false");document.body.style.overflow="hidden";document.getElementById("cart-close").focus();};
-      document.querySelectorAll("[data-cart-add]").forEach(button=>button.addEventListener("click",()=>{const id=button.dataset.dishId;cart[id]=Math.min(99,(cart[id]||0)+1);save();render();}));
+      document.querySelectorAll("[data-cart-stepper]").forEach(stepper=>{const id=stepper.dataset.dishId;stepper.querySelector(".cart-stepper-minus").addEventListener("click",()=>{if((cart[id]||0)<=1)delete cart[id];else cart[id]--;save();render();});stepper.querySelector(".cart-stepper-plus").addEventListener("click",()=>{cart[id]=Math.min(99,(cart[id]||0)+1);save();render();});});
       cartBar.addEventListener("click",open);document.getElementById("cart-close").addEventListener("click",close);
       shade.addEventListener("click",event=>{if(event.target===shade)close();});
       document.addEventListener("keydown",event=>{if(!shade.classList.contains("open"))return;if(event.key==="Escape"){close();return;}if(event.key==="Tab"){const focusable=[...shade.querySelectorAll("button:not([disabled]),[href],input:not([disabled]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex='-1'])")];if(!focusable.length)return;const first=focusable[0],last=focusable[focusable.length-1];if(!shade.contains(document.activeElement)){event.preventDefault();first.focus();}else if(event.shiftKey&&document.activeElement===first){event.preventDefault();last.focus();}else if(!event.shiftKey&&document.activeElement===last){event.preventDefault();first.focus();}}});
