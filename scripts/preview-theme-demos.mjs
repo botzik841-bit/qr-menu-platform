@@ -85,12 +85,23 @@ for (const item of created) {
     form.append("file", imageBlob, "demo-dish-" + (index + 1) + ".jpg");
     await request("/api/owner/" + item.slug + "/media", { method: "POST", headers: { cookie }, body: form });
   }
+  await request("/api/admin/restaurants/" + item.slug + "/cart", {
+    method: "PUT",
+    headers: { authorization: "Bearer " + adminToken, "content-type": "application/json" },
+    body: JSON.stringify({ enabled: true })
+  });
   const published = await request("/api/public/" + item.slug + "/menu");
   if (published.data.restaurant?.template_key !== item.theme) {
     throw new Error("Published theme mismatch for " + item.slug + ": " + JSON.stringify(published.data.restaurant));
   }
+  if (published.data.restaurant?.cart_enabled !== true) {
+    throw new Error("Cart calculator was not enabled for " + item.slug);
+  }
   const publicDishes = (published.data.sections || []).flatMap(section => section.items || []);
   if (publicDishes.length !== 6) throw new Error("Demo menu content was not published for " + item.slug + "; dishes=" + publicDishes.length);
+  if (publicDishes.some(dish => typeof dish[6] !== "string" || !Number.isInteger(dish[7]))) {
+    throw new Error("Stable cart dish metadata is missing for " + item.slug);
+  }
   if (publicDishes.some(dish => typeof dish[5] !== "string" || !dish[5].startsWith("/media/"))) {
     throw new Error("Not all six demo dish photos were stored and published for " + item.slug);
   }
