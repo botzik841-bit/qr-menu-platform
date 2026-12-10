@@ -240,7 +240,7 @@ section{padding-top:18px;scroll-margin-top:82px}.section-heading{display:flex;al
     const searchStatus=document.getElementById("menu-search-status");
     const searchSections=[...content.querySelectorAll(":scope > section")];
     const searchTiles=[...categoryGrid.querySelectorAll(".category-tile")];
-    const normalizeSearch=value=>String(value||"").toLocaleLowerCase("ru").normalize("NFD").replace(/[\\u0300-\\u036f]/g,"").trim();
+    const normalizeSearch=value=>String(value||"").toLocaleLowerCase("ru").normalize("NFD").replace(/[\u0300-\u036f]/g,"").trim();
     const applyMenuSearch=()=>{
       const query=normalizeSearch(searchInput.value);
       let total=0;
