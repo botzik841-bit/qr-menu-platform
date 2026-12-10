@@ -116,6 +116,48 @@ input:focus,select:focus{border-color:var(--accent);box-shadow:0 0 0 2px color-m
 @media(max-width:360px){header strong{max-width:105px;font-size:12px}header .toolbar button{font-size:11px;padding:7px}.section-nav button{padding:8px 9px}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;animation:none!important}}
 @media print{body *{visibility:hidden}.qr,.qr *{visibility:visible}.qr{position:absolute;left:20px;top:20px}}
+
+/* Product redesign: restaurant workspace */
+:root{--ink:#202b26;--muted:#748078;--line:#e4eae5;--surface:#fff;--page:#f3f6f3;--accent:#35644b;--accent-dark:#274e39;--soft:#eaf2ec;--surface-soft:#f7f9f7;--surface-tint:#eaf2ec;--danger:#b84b4b;--shadow:0 12px 32px rgba(29,54,39,.055)}
+:root[data-theme="dark"]{--ink:#edf4ef;--muted:#a7b6ac;--line:#35463b;--surface:#202b24;--page:#141d17;--accent:#9bc5a8;--accent-dark:#b2d6bb;--soft:#2a3b30;--surface-soft:#253329;--surface-tint:#2a3b30;--danger:#ff9696;--shadow:0 12px 32px rgba(0,0,0,.18)}
+body{font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;letter-spacing:-.01em}
+header{padding:13px max(20px,calc((100vw - 1160px)/2));background:color-mix(in srgb,var(--surface) 88%,transparent);backdrop-filter:blur(18px);border-bottom:1px solid var(--line)}
+header strong{font-size:15px;font-weight:800;letter-spacing:-.4px}
+header strong:before{content:"QR";display:inline-grid;place-items:center;width:30px;height:30px;margin-right:10px;border-radius:10px;background:var(--accent);color:#fff;font-size:11px;letter-spacing:-.5px;vertical-align:middle}
+header .toolbar button{border-radius:11px}
+main{max-width:1160px;margin:34px auto;padding:0 24px calc(100px + env(safe-area-inset-bottom))}
+main>h1{font-size:32px;letter-spacing:-1.3px;font-weight:800}
+main>h1+.muted{font-size:14px;margin-bottom:24px}
+#restaurants{padding:12px 14px;border-radius:15px;background:var(--surface);box-shadow:var(--shadow)}
+#restaurants button{border-radius:11px;padding:10px 14px}
+#editor{grid-template-columns:220px minmax(0,1fr);gap:20px}
+.section-nav{position:sticky;top:76px;display:flex;flex-direction:column;gap:5px;padding:9px;border-radius:18px;background:var(--surface);border:1px solid var(--line);box-shadow:var(--shadow)}
+.section-nav button{padding:12px 14px;border-radius:11px;font-size:13px;font-weight:650}
+.section-nav button[aria-current="page"]{background:var(--soft);color:var(--accent);box-shadow:inset 3px 0 0 var(--accent)}
+.view-panel{min-width:0}
+.panel{padding:22px;border-radius:19px;border-color:var(--line);box-shadow:var(--shadow);margin-bottom:15px}
+h2{font-size:19px;letter-spacing:-.55px;font-weight:780}
+button{border-radius:11px;font-weight:700}
+button.secondary{border-radius:11px}
+input,select{padding:12px 13px;border-radius:11px;font-size:14px}
+.field{font-size:12px;font-weight:700;letter-spacing:.01em}
+.dish{padding:16px;border-radius:15px;background:var(--surface-soft);border-color:var(--line)}
+.dishhead .field{font-size:13px;color:var(--ink)}
+.dish-photo{width:104px;height:104px;border-radius:13px}
+.category-card{border-radius:15px;border-color:var(--line);box-shadow:0 5px 16px rgba(29,54,39,.035)}
+.category-summary{padding:16px 18px;font-size:14px}
+.category-card[open]>.category-summary{background:var(--surface-soft)}
+.category-content{padding:16px}
+.qr{border-radius:14px}
+.qr img{border-radius:14px;padding:8px}
+#status{border-radius:14px;box-shadow:0 14px 38px rgba(16,24,40,.15);backdrop-filter:blur(14px)}
+#editor>button:last-child{border-radius:13px}
+a{color:var(--accent);font-weight:650}
+@media(max-width:760px){header{padding:10px 13px}header strong{font-size:13px}main{margin:23px auto;padding:0 14px calc(120px + env(safe-area-inset-bottom))}main>h1{font-size:26px}#editor{grid-template-columns:minmax(0,1fr);gap:12px}.section-nav{position:sticky;top:58px;z-index:8;flex-direction:row;overflow-x:auto;flex-wrap:nowrap;padding:6px;border-radius:14px;box-shadow:0 7px 18px rgba(29,54,39,.08);backdrop-filter:blur(14px)}.section-nav button{flex:0 0 auto;width:auto;padding:10px 13px}.section-nav button[aria-current="page"]{box-shadow:inset 0 -3px 0 var(--accent)}.panel{padding:16px;border-radius:16px}.category-content{padding:12px}.dish{border-radius:13px}}
+@media(max-width:380px){main{padding-left:11px;padding-right:11px}header .toolbar button{padding:7px 9px;font-size:11px}}
+@media(prefers-reduced-motion:reduce){button,.category-card{transition:none}}
+
+
 </style></head><body><header><strong>QR Menu · Панель ресторана</strong><div class="toolbar"><button class="secondary theme-toggle" id="theme-toggle" type="button" aria-label="Сменить тему">☾ Тёмная тема</button><button class="secondary" id="logout">Выйти</button></div></header><main><h1>Рабочее пространство</h1><p class="muted">Всё необходимое для управления меню вашего заведения — в одном месте.</p><div id="restaurants" class="panel">Загрузка…</div><div id="editor"></div><div id="status" role="status"></div></main><script src="/qr-code.js"></script><script>
 const restaurants=document.getElementById("restaurants"),editor=document.getElementById("editor"),status=document.getElementById("status");
 const themeKey="qr-menu-dashboard-theme";function applyTheme(theme){const resolved=theme==="system"?(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light"):theme;document.documentElement.dataset.theme=resolved;document.querySelectorAll("[data-theme-choice]").forEach(button=>button.setAttribute("aria-pressed",String(button.dataset.themeChoice===theme)));const toggle=document.getElementById("theme-toggle");if(toggle){toggle.textContent=resolved==="dark"?"☀ Светлая тема":"☾ Тёмная тема";toggle.setAttribute("aria-label",resolved==="dark"?"Включить светлую тему":"Включить тёмную тему");}}let selectedTheme=localStorage.getItem(themeKey)||"system";applyTheme(selectedTheme);document.getElementById("theme-toggle").addEventListener("click",()=>{selectedTheme=document.documentElement.dataset.theme==="dark"?"light":"dark";localStorage.setItem(themeKey,selectedTheme);applyTheme(selectedTheme)});
