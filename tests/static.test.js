@@ -183,7 +183,7 @@ test("cart controls preserve right-aligned dish prices and are manageable by pla
   assert.ok(addPosition >= 0 && pricePosition > addPosition, "cart control must appear before the price so the price stays rightmost");
   assert.match(admin, /id="cartEnabled"/);
   assert.match(admin, /id="cartAccess"/);
-  assert.match(admin, /\/api\/admin\/restaurants\/\+encodeURIComponent\(slug\)\+"\/cart/);
+  assert.ok(admin.includes('fetch("/api/admin/restaurants/"+encodeURIComponent(slug)+"/cart"'));
 });
 
 test("preview theme demos enable and verify the cart calculator", () => {
