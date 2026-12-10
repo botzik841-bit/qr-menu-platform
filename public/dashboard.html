@@ -196,7 +196,7 @@ const allDishes=menu.sections.flatMap(section=>section.items.map(item=>({item,ca
 const normalizePhotoName=value=>String(value||"").toLocaleLowerCase("ru").replace(/\.[^.]+$/,"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/ё/g,"е").replace(/[^a-zа-я0-9]+/gi,"");
 let bulkRows=[];
 function renderBulkPreview(){
- bulkPreview.replaceChildren();bulkUpload.disabled=!bulkRows.length||bulkRows.some(row=>!row.select||!row.select.value);
+ bulkPreview.replaceChildren();bulkUpload.disabled=!bulkRows.some(row=>row.select&&row.select.value);
  if(!bulkRows.length){bulkPreview.append(el("p","muted","Пока фотографии не выбраны."));return}
  const summary=el("p","muted",bulkRows.length+" файлов · проверьте соответствие блюдам");bulkPreview.append(summary);
  bulkRows.forEach((row,index)=>{
@@ -207,7 +207,7 @@ function renderBulkPreview(){
   select.value=row.dishId||"";select.onchange=()=>{row.dishId=select.value;renderBulkPreview()};
   row.select=select;line.append(fileLabel,select);bulkPreview.append(line);
  });
- bulkUpload.disabled=!bulkRows.length||bulkRows.some(row=>!row.select.value);
+ bulkUpload.disabled=!bulkRows.some(row=>row.select&&row.select.value);
 }
 bulkInput.addEventListener("change",()=>{
  const files=[...(bulkInput.files||[])];
