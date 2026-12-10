@@ -158,6 +158,22 @@ a{color:var(--accent);font-weight:650}
 @media(prefers-reduced-motion:reduce){button,.category-card{transition:none}}
 
 
+
+/* Bulk photo review gallery */
+#bulk-photo-panel .bulk-dropzone{display:grid;place-items:center;gap:6px;min-height:118px;padding:20px;border:2px dashed var(--line);border-radius:13px;background:var(--surface-soft);text-align:center;cursor:pointer;transition:border-color .15s,background .15s}
+#bulk-photo-panel .bulk-dropzone.dragover{border-color:var(--accent);background:var(--soft)}
+#bulk-photo-panel .bulk-dropzone strong{font-size:14px;color:var(--ink)}
+#bulk-photo-panel .bulk-dropzone span{font-size:12px;color:var(--muted)}
+#bulk-photo-panel .bulk-summary{display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap;margin:14px 0 8px}
+#bulk-photo-panel .bulk-gallery{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+#bulk-photo-panel .bulk-photo-card{display:grid;grid-template-columns:88px minmax(0,1fr);gap:10px;align-items:center;padding:9px;border:1px solid var(--line);border-radius:11px;min-width:0;background:var(--surface)}
+#bulk-photo-panel .bulk-thumb{width:88px;height:88px;object-fit:cover;border-radius:8px;background:var(--surface-soft)}
+#bulk-photo-panel .bulk-file-name{font-size:12px;font-weight:700;overflow-wrap:anywhere;margin-bottom:5px}
+#bulk-photo-panel .bulk-match-hint{font-size:11px;color:var(--muted);margin:0 0 5px}
+#bulk-photo-panel .bulk-photo-card select{font-size:12px;padding:8px;min-width:0}
+#bulk-photo-panel .bulk-actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:12px}
+@media(max-width:680px){#bulk-photo-panel .bulk-gallery{grid-template-columns:1fr}#bulk-photo-panel .bulk-photo-card{grid-template-columns:76px minmax(0,1fr)}#bulk-photo-panel .bulk-thumb{width:76px;height:76px}}
+
 </style></head><body><header><strong>QR Menu · Панель ресторана</strong><div class="toolbar"><button class="secondary theme-toggle" id="theme-toggle" type="button" aria-label="Сменить тему">☾ Тёмная тема</button><button class="secondary" id="logout">Выйти</button></div></header><main><h1>Рабочее пространство</h1><p class="muted">Всё необходимое для управления меню вашего заведения — в одном месте.</p><div id="restaurants" class="panel">Загрузка…</div><div id="editor"></div><div id="status" role="status"></div></main><script src="/qr-code.js"></script><script>
 const restaurants=document.getElementById("restaurants"),editor=document.getElementById("editor"),status=document.getElementById("status");
 const themeKey="qr-menu-dashboard-theme";function applyTheme(theme){const resolved=theme==="system"?(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light"):theme;document.documentElement.dataset.theme=resolved;document.querySelectorAll("[data-theme-choice]").forEach(button=>button.setAttribute("aria-pressed",String(button.dataset.themeChoice===theme)));const toggle=document.getElementById("theme-toggle");if(toggle){toggle.textContent=resolved==="dark"?"☀ Светлая тема":"☾ Тёмная тема";toggle.setAttribute("aria-label",resolved==="dark"?"Включить светлую тему":"Включить тёмную тему");}}let selectedTheme=localStorage.getItem(themeKey)||"system";applyTheme(selectedTheme);document.getElementById("theme-toggle").addEventListener("click",()=>{selectedTheme=document.documentElement.dataset.theme==="dark"?"light":"dark";localStorage.setItem(themeKey,selectedTheme);applyTheme(selectedTheme)});
@@ -187,36 +203,69 @@ const add=el("button","secondary","＋ Добавить блюдо");add.onclick
 const editorHeading=el("h2","editor-heading","Редактор меню");views.menu.prepend(editorHeading);
 const bulkPanel=el("section","panel");bulkPanel.id="bulk-photo-panel";
 bulkPanel.append(el("h2","","Массовая загрузка фотографий"));
-bulkPanel.append(el("p","muted","Выберите сразу до 40 фотографий. Система попробует сопоставить имя каждого файла с названием блюда. Перед загрузкой можно проверить и изменить каждое совпадение."));
+bulkPanel.append(el("p","muted","Загрузите фотографии как прислал клиент — переименовывать файлы не нужно. Просмотрите снимки, вручную назначьте им блюда и подтвердите загрузку."));
 const bulkInput=el("input");bulkInput.type="file";bulkInput.accept="image/jpeg,image/png,image/webp";bulkInput.multiple=true;bulkInput.setAttribute("aria-label","Выбрать фотографии блюд");
-const bulkHint=el("p","muted","Лучше назвать файлы по блюдам: Цезарь.jpg, Том Ям.webp, Латте.png. Форматы JPG, PNG и WebP, до 5 МБ на фото.");
+const bulkHint=el("p","muted","Названия файлов могут быть любыми. Если имя точно совпадёт с названием блюда, система предложит его автоматически; остальные снимки можно назначить вручную.");
 const bulkPreview=el("div","");const bulkUpload=el("button","","Загрузить выбранные фото");bulkUpload.type="button";bulkUpload.disabled=true;
 bulkPanel.append(bulkInput,bulkHint,bulkPreview,bulkUpload);views.menu.insertBefore(bulkPanel,editorHeading.nextSibling);
 const allDishes=menu.sections.flatMap(section=>section.items.map(item=>({item,category:section.title}))).filter(entry=>entry.item[6]);
 const normalizePhotoName=value=>String(value||"").toLocaleLowerCase("ru").replace(/\.[^.]+$/,"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/ё/g,"е").replace(/[^a-zа-я0-9]+/gi,"");
 let bulkRows=[];
 function renderBulkPreview(){
- bulkPreview.replaceChildren();bulkUpload.disabled=!bulkRows.some(row=>row.select&&row.select.value);
- if(!bulkRows.length){bulkPreview.append(el("p","muted","Пока фотографии не выбраны."));return}
- const summary=el("p","muted",bulkRows.length+" файлов · проверьте соответствие блюдам");bulkPreview.append(summary);
+ bulkPreview.replaceChildren();
+ if(!bulkRows.length){bulkUpload.disabled=true;bulkPreview.append(el("p","muted","Пока фотографии не выбраны."));return}
+ const selected=bulkRows.filter(row=>row.select&&row.select.value).length;
+ const summary=el("div","bulk-summary");
+ summary.append(el("strong","",bulkRows.length+" фотографий"),el("span","muted",selected+" назначено · "+(bulkRows.length-selected)+" пропущено"));
+ bulkPreview.append(summary);
+ const gallery=el("div","bulk-gallery");
  bulkRows.forEach((row,index)=>{
-  const line=el("div","");line.style.cssText="display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr);gap:10px;align-items:center;padding:9px 0;border-top:1px solid var(--line)";
-  const fileLabel=el("div","",row.file.name);fileLabel.style.cssText="font-size:13px;overflow-wrap:anywhere;font-weight:650";
-  const select=el("select");const empty=el("option","","— Не загружать этот файл —");empty.value="";select.append(empty);
+  const card=el("article","bulk-photo-card");
+  const thumb=el("img","bulk-thumb");thumb.alt="Предпросмотр: "+row.file.name;
+  if(!row.previewUrl)row.previewUrl=URL.createObjectURL(row.file);
+  thumb.src=row.previewUrl;
+  const details=el("div","");
+  const fileLabel=el("div","bulk-file-name",row.file.name);
+  const hint=el("p","bulk-match-hint",row.suggested?"Предложено по точному имени файла":"Выберите блюдо вручную");
+  const select=el("select");select.setAttribute("aria-label","Блюдо для файла "+row.file.name);
+  const empty=el("option","","— Не загружать этот файл —");empty.value="";select.append(empty);
   allDishes.forEach(entry=>{const option=el("option","",entry.item[0]+" · "+entry.category);option.value=entry.item[6];select.append(option)});
-  select.value=row.dishId||"";select.onchange=()=>{row.dishId=select.value;renderBulkPreview()};
-  row.select=select;line.append(fileLabel,select);bulkPreview.append(line);
+  select.value=row.dishId||"";
+  select.onchange=()=>{row.dishId=select.value;renderBulkPreview()};
+  row.select=select;details.append(fileLabel,hint,select);card.append(thumb,details);gallery.append(card);
  });
+ bulkPreview.append(gallery);
  bulkUpload.disabled=!bulkRows.some(row=>row.select&&row.select.value);
 }
-bulkInput.addEventListener("change",()=>{
- const files=[...(bulkInput.files||[])];
- if(files.length>40){status.textContent="За один раз можно выбрать не более 40 фотографий.";bulkInput.value="";bulkRows=[];renderBulkPreview();return}
- const supported=files.filter(file=>/image\/(jpeg|png|webp)/i.test(file.type)&&file.size>0&&file.size<=5*1024*1024);
- if(supported.length!==files.length)status.textContent="Некоторые файлы пропущены: нужны JPG, PNG или WebP размером до 5 МБ.";
- bulkRows=supported.map(file=>{const base=normalizePhotoName(file.name);const match=allDishes.find(entry=>normalizePhotoName(entry.item[0])===base);return {file,dishId:match?match.item[6]:"",select:null}});
+function addBulkFiles(fileList){
+ const incoming=[...fileList];
+ bulkInput.value="";
+ const files=[...bulkRows.map(row=>row.file),...incoming];
+ if(files.length>40){status.textContent="Можно выбрать не более 40 фотографий за одну загрузку.";return}
+ const supported=incoming.filter(file=>/image\/(jpeg|png|webp)/i.test(file.type)&&file.size>0&&file.size<=5*1024*1024);
+ if(supported.length!==incoming.length)status.textContent="Часть файлов пропущена: принимаются JPG, PNG или WebP до 5 МБ каждый.";
+ const already=new Set(bulkRows.map(row=>row.file.name+"|"+row.file.size+"|"+row.file.lastModified));
+ const additions=supported.filter(file=>!already.has(file.name+"|"+file.size+"|"+file.lastModified));
+ bulkRows.push(...additions.map(file=>{
+  const base=normalizePhotoName(file.name);
+  const match=allDishes.find(entry=>normalizePhotoName(entry.item[0])===base);
+  return {file,dishId:match?match.item[6]:"",suggested:Boolean(match),select:null,previewUrl:null};
+ }));
  renderBulkPreview();
-});
+}
+bulkInput.addEventListener("change",()=>addBulkFiles(bulkInput.files||[]));
+const dropzone=el("label","bulk-dropzone");
+const dropTitle=el("strong","","Перетащите сюда фотографии блюд");
+const dropHelp=el("span","","или нажмите, чтобы выбрать файлы · до 40 фото, JPG / PNG / WebP, до 5 МБ каждое");
+dropzone.append(dropTitle,dropHelp,bulkInput);
+bulkInput.style.cssText="position:absolute;width:1px;height:1px;opacity:0;pointer-events:none";
+bulkPanel.insertBefore(dropzone,bulkHint);
+bulkPanel.insertBefore(bulkPreview,bulkHint.nextSibling);
+bulkPanel.insertBefore(bulkUpload,bulkPreview.nextSibling);
+bulkPanel.append(el("p","muted","Фотографии сначала появятся в галерее. Назначьте блюдо для каждого снимка или оставьте файл пропущенным. Ничего не публикуется, пока вы не нажмёте кнопку загрузки."));
+["dragenter","dragover"].forEach(type=>dropzone.addEventListener(type,event=>{event.preventDefault();dropzone.classList.add("dragover")}));
+["dragleave","drop"].forEach(type=>dropzone.addEventListener(type,event=>{event.preventDefault();dropzone.classList.remove("dragover")}));
+dropzone.addEventListener("drop",event=>addBulkFiles(event.dataTransfer.files||[]));
 bulkUpload.addEventListener("click",async()=>{
  if(dirty){status.textContent="Сначала сохраните изменения меню, затем загружайте фотографии.";return}
  if(!bulkRows.length)return;
@@ -239,7 +288,7 @@ bulkUpload.addEventListener("click",async()=>{
    success++;
   }catch(error){failed.push(row.file.name+": "+error.message)}
  }
- bulkInput.disabled=false;bulkInput.value="";bulkRows=[];renderBulkPreview();
+ bulkInput.disabled=false;bulkInput.value="";bulkRows.forEach(row=>{if(row.previewUrl)URL.revokeObjectURL(row.previewUrl)});bulkRows=[];renderBulkPreview();
  await loadMenu(current);
  status.textContent="Готово: "+success+" из "+chosen.length+" фотографий загружено и проверено."+(failed.length?" Ошибки: "+failed.join("; "):"");
 });
