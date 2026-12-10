@@ -542,7 +542,7 @@ h1,h2,.dish h3{font-family:var(--heading)}
         if(item[1]!==null&&item[1]!==undefined&&item[1]!==""){
           titleRow.append(el("div","price",String(item[1])+" "+(data.restaurant.currency||"")));
         }
-        const numericPrice=typeof item[1]==="number"?item[1]:(typeof item[1]==="string"&&/^\\d+(?:[.,]\\d{1,2})?$/.test(item[1].trim())?Number(item[1].trim().replace(",",".")):NaN);
+        const numericPrice=typeof item[1]==="number"?item[1]:(typeof item[1]==="string"&&/^\d+(?:[.,]\d{1,2})?$/.test(item[1].trim())?Number(item[1].trim().replace(",",".")):NaN);
         if(cartEnabled&&item[6]&&item[7]!==false&&Number.isFinite(numericPrice)&&numericPrice>=0){
           const add=el("button","cart-add","+");add.type="button";add.setAttribute("aria-label","Добавить "+(item[0]||"блюдо")+" в корзину");add.dataset.cartAdd="1";add.dataset.dishId=String(item[6]);add.dataset.dishName=String(item[0]||"");add.dataset.price=String(numericPrice);add.dataset.currency=String(data.restaurant.currency||"");titleRow.append(add);
         }
@@ -564,7 +564,7 @@ h1,h2,.dish h3{font-family:var(--heading)}
       let cart={};
       try{const saved=JSON.parse(localStorage.getItem(cartKey)||"{}");if(saved&&typeof saved==="object"&&!Array.isArray(saved))cart=saved;}catch{}
       const dishMap=new Map();
-      visibleSections.forEach(section=>(section.items||[]).forEach(item=>{if(Array.isArray(item)&&item[6]){const price=typeof item[1]==="number"?item[1]:(typeof item[1]==="string"&&/^\\d+(?:[.,]\\d{1,2})?$/.test(item[1].trim())?Number(item[1].trim().replace(",",".")):NaN);if(Number.isFinite(price)&&price>=0&&item[7]!==false)dishMap.set(String(item[6]),{id:String(item[6]),name:String(item[0]||""),price});}}));
+      visibleSections.forEach(section=>(section.items||[]).forEach(item=>{if(Array.isArray(item)&&item[6]){const price=typeof item[1]==="number"?item[1]:(typeof item[1]==="string"&&/^\d+(?:[.,]\d{1,2})?$/.test(item[1].trim())?Number(item[1].trim().replace(",",".")):NaN);if(Number.isFinite(price)&&price>=0&&item[7]!==false)dishMap.set(String(item[6]),{id:String(item[6]),name:String(item[0]||""),price});}}));
       Object.keys(cart).forEach(id=>{if(!dishMap.has(id)||!Number.isInteger(cart[id])||cart[id]<1||cart[id]>99)delete cart[id];});
       const save=()=>{try{localStorage.setItem(cartKey,JSON.stringify(cart));}catch{}};
       const count=()=>Object.values(cart).reduce((sum,n)=>sum+n,0);
