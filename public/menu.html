@@ -29,6 +29,26 @@ section{padding-top:18px;scroll-margin-top:82px}.section-heading{display:flex;al
 @media(max-width:370px){.dish{gap:9px;padding:9px}.dish-photo{width:78px;height:78px;flex-basis:78px}.dish h3{font-size:17px}.price{font-size:13px;padding:6px 7px}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
 
+/* Fast menu search */
+.menu-search{margin:14px 0 12px;padding:14px 17px;background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow)}
+.menu-search>label{display:block;margin-bottom:8px;color:var(--ink);font-size:13px;font-weight:800}
+.search-control{display:flex;align-items:center;gap:9px;min-height:48px;padding:0 12px;border:1px solid var(--line);border-radius:12px;background:var(--surface-2)}
+.search-control>span{color:var(--accent);font-size:25px;line-height:1}
+.search-control input{width:100%;min-width:0;border:0;outline:0;background:transparent;color:var(--ink);font:inherit;font-size:15px}
+.search-control input::placeholder{color:var(--muted);opacity:.85}
+.search-control input:focus-visible{outline:0}
+.search-control:focus-within{border-color:var(--accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 18%,transparent)}
+#menu-search-clear{flex:none;width:30px;height:30px;border:0;border-radius:50%;background:var(--surface);color:var(--ink);font-size:21px;line-height:1;cursor:pointer}
+#menu-search-clear[hidden]{display:none}
+.search-status{margin:7px 2px 0;color:var(--muted);font-size:12px}
+.dish[hidden],#content>section[hidden],.category-tile[hidden]{display:none!important}
+:root[data-template="luxury"] .menu-search{background:linear-gradient(150deg,#1e2c33,#17242a);border-color:#40515a}
+:root[data-template="luxury"] .search-control{background:#25353d;border-color:#52636a;border-radius:5px}
+:root[data-template="modern"] .menu-search{border-radius:20px}
+:root[data-template="modern"] .search-control{border-radius:14px}
+:root[data-template="warm"] .menu-search{background:var(--head-bg)}
+:root[data-template="warm"] .search-control{background:var(--surface)}
+@media(max-width:560px){.menu-search{margin:10px 0;padding:12px}.search-control{min-height:46px}.search-control input{font-size:16px}}
 /* Category-first discovery experience */
 .category-overview{margin:16px 0 10px;padding:22px;background:var(--surface);border:1px solid var(--line);border-radius:calc(var(--radius) + 4px);box-shadow:var(--shadow)}
 .overview-heading{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;margin-bottom:17px}
@@ -79,6 +99,11 @@ section{padding-top:18px;scroll-margin-top:82px}.section-heading{display:flex;al
 <body>
 <main>
   <header class="head"><div class="brand-copy"><div class="eyebrow">МЕНЮ РЕСТОРАНА</div><h1 id="restaurant">Меню</h1><div class="subtitle">Выберите то, что вам по вкусу</div></div><button id="theme-toggle" type="button" aria-label="Переключить тему">Тёмная тема</button></header>
+  <section class="menu-search" aria-label="Поиск по меню">
+    <label for="menu-search-input">Найти блюдо</label>
+    <div class="search-control"><span aria-hidden="true">⌕</span><input id="menu-search-input" type="search" placeholder="Например, паста, кофе, чизкейк…" autocomplete="off" enterkeyhint="search"><button id="menu-search-clear" type="button" aria-label="Очистить поиск" hidden>×</button></div>
+    <p id="menu-search-status" class="search-status" aria-live="polite">Поиск по названиям, описаниям и категориям</p>
+  </section>
   <section class="category-overview" id="category-overview" aria-labelledby="category-overview-title"><div class="overview-heading"><div><div class="eyebrow">ИЗУЧИТЕ МЕНЮ</div><h2 id="category-overview-title">Выберите категорию</h2><p>Нажмите на раздел, чтобы посмотреть блюда</p></div><span id="category-total" class="category-total"></span></div><div id="category-grid" class="category-grid"></div></section>
   <nav id="categories" aria-label="Быстрая навигация по категориям"></nav>
   <div id="content" aria-live="polite"><p class="error">Загружаем меню…</p></div>
@@ -181,11 +206,13 @@ section{padding-top:18px;scroll-margin-top:82px}.section-heading{display:flex;al
 
       const block=el("section");
       block.id="section-"+i;
+      block.dataset.categoryTitle=title.toLocaleLowerCase("ru");
       const heading=el("div","section-heading");heading.append(el("h2","",section.title||"Категория"));const count=itemCount;heading.append(el("span","item-count",count+" "+plural(count)));block.append(heading);
 
       section.items.forEach(item=>{
         if(!Array.isArray(item)) return;
         const card=el("article","dish");
+        card.dataset.searchText=[title,item[0],item[2],item[3],item[4]].filter(value=>value!==null&&value!==undefined).join(" ").toLocaleLowerCase("ru");
         const info=el("div","dish-info");
         const name=el("h3","",item[0]||"");
         if(item[5]){
@@ -208,6 +235,48 @@ section{padding-top:18px;scroll-margin-top:82px}.section-heading{display:flex;al
       });
       content.append(block);
     });
+    const searchInput=document.getElementById("menu-search-input");
+    const clearSearch=document.getElementById("menu-search-clear");
+    const searchStatus=document.getElementById("menu-search-status");
+    const searchSections=[...content.querySelectorAll(":scope > section")];
+    const searchTiles=[...categoryGrid.querySelectorAll(".category-tile")];
+    const normalizeSearch=value=>String(value||"").toLocaleLowerCase("ru").normalize("NFD").replace(/[\u0300-\u036f]/g,"").trim();
+    const applyMenuSearch=()=>{
+      const query=normalizeSearch(searchInput.value);
+      let total=0;
+      searchSections.forEach((section,index)=>{
+        const categoryMatch=query&&normalizeSearch(section.dataset.categoryTitle).includes(query);
+        const dishes=[...section.querySelectorAll(".dish")];
+        let visible=0;
+        dishes.forEach(dish=>{
+          const match=!query||categoryMatch||normalizeSearch(dish.dataset.searchText).includes(query);
+          dish.hidden=!match;
+          if(match) visible++;
+        });
+        section.hidden=Boolean(query)&&visible===0;
+        total+=visible;
+        const tile=searchTiles[index];
+        if(tile){
+          tile.hidden=Boolean(query)&&visible===0;
+          const meta=tile.querySelector(".category-meta");
+          if(meta) meta.textContent=visible+" "+plural(visible);
+        }
+        const quickLink=nav.querySelectorAll("a")[index];
+        if(quickLink) quickLink.hidden=Boolean(query)&&visible===0;
+        const count=section.querySelector(".item-count");
+        if(count) count.textContent=visible+" "+plural(visible);
+      });
+      clearSearch.hidden=!searchInput.value;
+      searchStatus.textContent=query
+        ? total+" "+plural(total)+" найдено"
+        : "Поиск по названиям, описаниям и категориям";
+      let empty=document.getElementById("menu-search-empty");
+      if(query&&total===0){
+        if(!empty){empty=el("p","error","Ничего не найдено. Попробуйте изменить запрос.");empty.id="menu-search-empty";content.append(empty);}
+      }else if(empty){empty.remove();}
+    };
+    searchInput.addEventListener("input",applyMenuSearch);
+    clearSearch.addEventListener("click",()=>{searchInput.value="";applyMenuSearch();searchInput.focus();});
     backToTop.addEventListener("click",()=>document.getElementById("category-overview").scrollIntoView({behavior:"smooth",block:"start"}));
     const updateBackToTop=()=>backToTop.classList.toggle("visible",window.scrollY>520);
     window.addEventListener("scroll",updateBackToTop,{passive:true});
