@@ -1,5 +1,6 @@
 import { getSessionUser } from "./auth.js";
 import { snapshotStatement } from "./snapshot.js";
+import { analyticsLevel, readMenuAnalytics } from "./analytics.js";
 
 function json(data, status = 200, extraHeaders = {}) {
   return Response.json(data, { status, headers: { "cache-control": "no-store", "x-content-type-options": "nosniff", ...extraHeaders } });
@@ -15,7 +16,7 @@ function cleanText(value, max, required = false) {
 function canManageRestaurant(restaurant) { return restaurant.role === "owner" || restaurant.role === "editor"; }
 async function ownedRestaurant(env, userId, slug) {
   return env.DB.prepare(`
-    SELECT r.id, r.slug, r.name, r.currency, r.template_key, ru.role
+    SELECT r.id, r.slug, r.name, r.currency, r.template_key, r.timezone, r.analytics_level, ru.role
     FROM restaurants r JOIN restaurant_users ru ON ru.restaurant_id = r.id
     WHERE ru.user_id = ?1 AND r.slug = ?2 AND r.is_active = 1 LIMIT 1
   `).bind(userId, slug).first();
@@ -25,7 +26,7 @@ async function readMenu(env, restaurant) {
   const dishes = await env.DB.prepare("SELECT d.id, d.category_id, d.name, d.price, d.weight, d.description, d.tag, d.sort_order, d.is_available, (SELECT '/media/' || r.slug || '/' || m.id FROM media m WHERE m.restaurant_id = d.restaurant_id AND m.dish_id = d.id ORDER BY m.created_at DESC LIMIT 1) AS image_url FROM dishes d JOIN restaurants r ON r.id = d.restaurant_id WHERE d.restaurant_id = ?1 ORDER BY d.sort_order, d.id").bind(restaurant.id).all();
   const byCategory = new Map();
   for (const dish of dishes.results || []) { if (!byCategory.has(dish.category_id)) byCategory.set(dish.category_id, []); byCategory.get(dish.category_id).push(dish); }
-  return { restaurant: { id: restaurant.slug, name: restaurant.name, currency: restaurant.currency, template_key: restaurant.template_key }, sections: (categories.results || []).map((section) => ({
+  return { restaurant: { id: restaurant.slug, name: restaurant.name, currency: restaurant.currency, template_key: restaurant.template_key, analytics_level: analyticsLevel(restaurant.analytics_level) }, sections: (categories.results || []).map((section) => ({
     id: section.id, title: section.title, group: section.group_key, visible: Boolean(section.is_visible),
     items: (byCategory.get(section.id) || []).map((dish) => [dish.name, dish.price, dish.weight, dish.description, dish.tag, dish.image_url, dish.id, Boolean(dish.is_available)])
   })) };
@@ -186,6 +187,13 @@ async function handleOwnerRequest(request, env, path) {
   if (!slugValid(slug)) return json({ error: "not_found" }, 404);
   const restaurant = await ownedRestaurant(env, user.id, slug);
   if (!restaurant) return json({ error: "not_found" }, 404);
+  if (parts.length === 2 && parts[1] === "analytics") {
+    if(request.method !== "GET")return json({error:"method_not_allowed"},405,{allow:"GET"});
+    if(!canManageRestaurant(restaurant))return json({error:"forbidden"},403);
+    const days=Number(new URL(request.url).searchParams.get("days")||7);
+    if(![7,30].includes(days))return json({error:"invalid_period"},422);
+    return json(await readMenuAnalytics(env,restaurant,days));
+  }
   if (parts.length === 2 && ["template", "preview"].includes(parts[1])) {
     if (!canManageRestaurant(restaurant)) return json({ error: "forbidden" }, 403);
     // The original Cartel URL uses a separate legacy renderer. Never promise
