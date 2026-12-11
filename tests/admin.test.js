@@ -1126,3 +1126,31 @@ test("bounded body reads reject oversized unannounced streams before parsing",as
   const oversize=await call("POST","/api/admin/restaurants",{name:"x".repeat(256*1024),slug:"oversize-test"});
   assert.equal(oversize.status,413);
 });
+
+test("PREMIUM branding is tenant-scoped, validated and hidden on downgrade",async()=>{
+  const slug="brand-test",email="branding-owner@example.com",password="branding-password-123!";
+  const created=await call("POST","/api/admin/onboard",{slug,name:"Brand Cafe",email,password,plan_key:"premium"});
+  assert.equal(created.status,201);
+  const login=await call("POST","/api/auth/login",{email,password});assert.equal(login.status,200);
+  const cookie=login.headers.get("set-cookie").split(";")[0],auth={token:null,headers:{cookie}};
+  const path="/api/owner/"+slug+"/branding";
+  const logo="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/pN8AAAAASUVORK5CYII=";
+  const brand={subtitle:"Сезонное меню",accent:"#123456",logo};
+  assert.equal((await call("PUT",path,brand,{token:null})).status,401);
+  assert.equal((await call("PUT","/api/owner/luna/branding",brand,auth)).status,404);
+  assert.equal((await call("PUT",path,{...brand,accent:"url(evil)"},auth)).status,422);
+  assert.equal((await call("PUT",path,{...brand,logo:"data:image/svg+xml;base64,PHN2Zz4="},auth)).status,422);
+  assert.equal((await call("PUT",path,{...brand,subtitle:"x".repeat(81)},auth)).status,422);
+  const before=(await publicMenu(slug)).body;
+  const saved=await call("PUT",path,brand,auth);assert.equal(saved.status,200);assert.deepEqual((await saved.json()).branding,brand);
+  const owner=await call("GET","/api/owner/"+slug,undefined,auth);assert.deepEqual((await owner.json()).menu.restaurant.branding,brand);
+  const after=(await publicMenu(slug)).body;
+  assert.deepEqual(after.restaurant.branding,brand);assert.deepEqual(after.sections,before.sections);assert.equal(after.restaurant.id,before.restaurant.id);
+  assert.equal((await call("PUT","/api/admin/restaurants/"+slug+"/plan",{plan_key:"start"})).status,200);
+  assert.equal((await call("PUT",path,brand,auth)).status,403);
+  assert.equal((await publicMenu(slug)).body.restaurant.branding,undefined);
+  assert.equal((await call("PUT","/api/admin/restaurants/"+slug+"/plan",{plan_key:"premium"})).status,200);
+  assert.deepEqual((await publicMenu(slug)).body.restaurant.branding,brand);
+  assert.equal((await call("PUT",path,{subtitle:null,accent:null,logo:null},auth)).status,200);
+  assert.equal((await publicMenu(slug)).body.restaurant.branding,undefined);
+});
