@@ -39,15 +39,23 @@ const jsonFor = (slug) => {
   };
 };
 const dashboard = await readFile(join(process.cwd(),"public","dashboard.html"),"utf8");
+const adminHtml=await readFile(join(process.cwd(),"public","platform-admin.html"),"utf8");
 let publishedTemplate="minimal";
+let fixturePlan="premium",planWrites=0;
 let writes=0;
 const recordedEvents=[];
 let analyticsFixtureLevel="advanced";
-const ownerFixture=()=>({restaurant:{id:"owner-demo",name:"Демо владельца",currency:"₽",template_key:publishedTemplate,cart_enabled:true,analytics_level:analyticsFixtureLevel},sections:[{id:"food",title:"Закуски",group:"kitchen",visible:true,items:items.slice(0,2)}]});
+const ownerFixture=()=>({restaurant:{id:"owner-demo",name:"Демо владельца",currency:"₽",template_key:publishedTemplate,plan_key:fixturePlan,cart_enabled:fixturePlan!=="start",analytics_level:analyticsFixtureLevel},sections:[{id:"food",title:"Закуски",group:"kitchen",visible:true,items:items.slice(0,2)}]});
 const server = createServer((req,res)=>{
   const url = new URL(req.url, "http://localhost");
   const path = decodeURIComponent(url.pathname);
   if(path==="/dashboard"){res.writeHead(200,{"content-type":"text/html;charset=utf-8"});res.end(dashboard);}
+  else if(path==="/platform-admin"){res.writeHead(200,{"content-type":"text/html;charset=utf-8"});res.end(adminHtml);}
+  else if(path==="/api/admin/restaurants/owner-demo/plan"){
+    const respond=()=>{res.writeHead(200,{"content-type":"application/json"});res.end(JSON.stringify({ok:true,restaurant:"owner-demo",plan_key:fixturePlan,cart_enabled:fixturePlan!=="start",analytics_level:analyticsFixtureLevel,legacy_locked:false}));};
+    if(req.method==="GET")respond();
+    else{let body="";req.on("data",chunk=>body+=chunk);req.on("end",()=>{fixturePlan=JSON.parse(body).plan_key;analyticsFixtureLevel={start:"off",business:"basic",premium:"advanced"}[fixturePlan];planWrites++;respond();});}
+  }
   else if(path==="/qr-code.js"){res.writeHead(200,{"content-type":"application/javascript"});res.end("window.QRMenuCode={render:async()=>{}};");}
   else if(path==="/api/owner"){res.writeHead(200,{"content-type":"application/json"});res.end(JSON.stringify({restaurants:[{slug:"owner-demo",name:"Демо владельца"}]}));}
   else if(path==="/api/owner/owner-demo"){res.writeHead(200,{"content-type":"application/json"});res.end(JSON.stringify({menu:ownerFixture()}));}
@@ -277,8 +285,39 @@ try {
   await owner.getByRole("button",{name:"Обновить",exact:true}).click();
   await owner.getByText("Статистика пока не подключена.",{exact:false}).waitFor();
   check(await owner.locator(".analytics-controls").isHidden(),"off level shows no statistics");
-  await owner.close();
   console.log("PASS public analytics collection and owner tier reports");
+  analyticsFixtureLevel="advanced";
+  const admin=await browser.newPage({viewport:{width:390,height:844}});
+  await admin.route("**/*",route=>route.request().url().startsWith(origin)?route.continue():route.abort());
+  await admin.goto(origin+"/platform-admin");
+  await admin.locator("#token").fill("fixture-admin-token-not-a-real-secret-123456");
+  await admin.locator("#slug").fill("owner-demo");
+  check(await admin.locator("#savePlan").isDisabled(),"admin must first check current restaurant");
+  await admin.locator("#loadPlan").click();
+  await admin.waitForFunction(()=>document.querySelector("#planDetails").textContent.includes("PREMIUM"));
+  check(await admin.locator("#planKey").inputValue()==="premium","loaded plan shown");
+  await admin.locator("#planKey").selectOption("start");
+  check(planWrites===0,"selecting a plan does not publish");
+  admin.once("dialog",dialog=>dialog.accept());
+  await admin.locator("#savePlan").click();
+  await admin.waitForFunction(()=>document.querySelector("#planDetails").textContent.includes("START"));
+  check(planWrites===1&&fixturePlan==="start","explicit plan update");
+  check(await admin.locator("#token").inputValue()==="","admin token cleared after write");
+  await admin.locator("#slug").fill("another-cafe");
+  check(await admin.locator("#savePlan").isDisabled(),"changing restaurant invalidates checked state");
+  await admin.screenshot({path:join(out,"admin-plan-390.png"),fullPage:true,animations:"disabled"});captures++;
+  await admin.close();
+  await owner.reload();
+  await owner.locator('[data-view="overview"]').click();
+  await owner.locator(".owner-plan-title strong").waitFor();
+  check(await owner.locator(".owner-plan-title strong").textContent()==="START","owner sees current plan");
+  check((await owner.locator(".owner-plan-info").textContent()).includes("Калькулятор: выключен"),"owner sees disabled calculator");
+  await owner.locator('[data-view="appearance"]').click();
+  check(await owner.locator(".template-choice:not([disabled])").count()===5,"START retains all five templates");
+  await owner.locator('[data-view="overview"]').click();
+  await owner.screenshot({path:join(out,"owner-plan-390.png"),fullPage:true,animations:"disabled"});captures++;
+  await owner.close();
+  console.log("PASS admin plan assignment and owner entitlement display");
 
 } catch(error) {
   failures.push("Setup/misc: "+error.message);
