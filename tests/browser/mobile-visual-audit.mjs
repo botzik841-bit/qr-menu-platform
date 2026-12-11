@@ -367,6 +367,11 @@ try {
   await owner.screenshot({path:join(out,"owner-plan-390.png"),fullPage:true,animations:"disabled"});captures++;
   console.log("PASS admin plan assignment and owner entitlement display");
   await owner.locator('[data-view="menu"]').click();
+  await owner.locator('#bulk-photo-panel input[type="file"]').setInputFiles({name:"Буррата.png",mimeType:"image/png",buffer:Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/pN8AAAAASUVORK5CYII=","base64")});
+  await owner.locator(".bulk-thumb:not([hidden])").waitFor();
+  check(await owner.locator("#bulk-photo-panel select").inputValue()==="dish-2","filename match and thumbnail");
+  check(await owner.locator("#save-menu-button").isDisabled(),"choosing photo does not dirty menu");
+  console.log("PASS bulk photo thumbnail and matching");
   const importText=owner.locator("#text-import-panel textarea");
   await importText.fill("[Кухня: Закуски]\nБуррата | 650");
   await owner.getByRole("button",{name:"Проверить список",exact:true}).click();
