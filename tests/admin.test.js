@@ -330,7 +330,8 @@ test("deactivated restaurant is hidden from public, owner and media routes while
 });
 
 test("method and path handling in the admin API", async () => {
-  assert.equal((await call("GET", "/api/admin/restaurants")).status, 405);
+  assert.equal((await call("GET", "/api/admin/restaurants")).status, 200);
+  assert.equal((await call("DELETE", "/api/admin/restaurants")).status, 405);
   assert.equal((await call("DELETE", "/api/admin/restaurants/luna/menu")).status, 405);
   assert.equal((await call("POST", "/api/admin/unknown", {})).status, 404);
   assert.equal((await call("POST", "/api/admin/restaurants/BAD_SLUG/categories", {})).status, 404);
