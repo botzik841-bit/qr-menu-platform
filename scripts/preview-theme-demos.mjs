@@ -6,7 +6,7 @@ if (!runId || !Number.isSafeInteger(Number(runId)) || typeof adminToken !== "str
 }
 const ownerEmail = "theme-demos-" + runId + "@example.invalid";
 const ownerPassword = "ThemeDemo-" + crypto.randomUUID() + "-" + crypto.randomUUID();
-const themes = ["luxury", "minimal", "modern", "warm"];
+const themes = ["luxury", "minimal", "modern", "warm", "cartel"];
 const menu = {
   sections: [
     { id: "starters", title: "Закуски", group: "kitchen", visible: true, items: [
@@ -38,7 +38,7 @@ for (const theme of themes) {
     method: "POST",
     headers: { authorization: "Bearer " + adminToken, "content-type": "application/json" },
     body: JSON.stringify({
-      slug, name: "Демо — " + ({ luxury: "Luxury", minimal: "Minimal", modern: "Modern", warm: "Warm" }[theme]),
+      slug, name: "Демо — " + ({ luxury: "Luxury", minimal: "Minimal", modern: "Modern", warm: "Warm", cartel: "Cartel" }[theme]),
       email: ownerEmail, password: ownerPassword, currency: "₽", timezone: "Europe/Moscow", template_key: theme
     })
   });

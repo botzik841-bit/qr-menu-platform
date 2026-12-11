@@ -90,6 +90,14 @@ test("atomic onboarding creates restaurant and owner together", async () => {
   assert.equal(data.restaurant.slug, "onboard-cafe");
   assert.equal(data.owner.email, "new-owner@example.com");
   assert.equal(data.owner.account_existing, false);
+  const cartelResponse = await call("POST", "/api/admin/onboard", {
+    slug: "cartel-template", name: "Cartel Template", email: "cartel-owner@example.com",
+    password: "temporary-pass-123", template_key: "cartel"
+  });
+  assert.equal(cartelResponse.status, 201);
+  const cartelData = await cartelResponse.json();
+  assert.equal(cartelData.restaurant.template_key, "cartel");
+  assert.equal((await publicMenu("cartel-template")).body.restaurant.template_key, "cartel");
   const user = await env.DB.prepare("SELECT id FROM users WHERE email = ?1").bind("new-owner@example.com").first();
   assert.ok(user);
   const membership = await env.DB.prepare("SELECT role FROM restaurant_users WHERE restaurant_id = ?1 AND user_id = ?2").bind(data.restaurant.id, user.id).first();
