@@ -87,11 +87,16 @@ test("public menu uses the refreshed premium responsive visual system", () => {
   assert.ok(menu.includes("#content>section{grid-template-columns:1fr;gap:11px}"));
 });
 
-test("owner dashboard uses the refreshed workspace visual system", () => {
+test("owner dashboard exposes responsive workspace navigation and compact editor tools", () => {
   const dashboard = readFileSync(join(root, "public", "dashboard.html"), "utf8");
-  assert.match(dashboard, /Product redesign: restaurant workspace/);
-  assert.match(dashboard, /grid-template-columns:220px minmax\(0,1fr\)/);
-  assert.match(dashboard, /backdrop-filter:blur\(18px\)/);
+  assert.match(dashboard, /Unified owner workspace/);
+  assert.match(dashboard, /grid-template-columns:224px minmax\(0,1fr\)/);
+  assert.match(dashboard, /grid-template-columns:repeat\(3,minmax\(0,1fr\)\)/);
+  assert.match(dashboard, /restaurant-switch/);
+  assert.match(dashboard, /workspace-public/);
+  assert.match(dashboard, /editor-tools/);
+  assert.match(dashboard, /#status:empty\{display:none\}/);
+  assert.match(dashboard, /menuSaving/);
 });
 
 
