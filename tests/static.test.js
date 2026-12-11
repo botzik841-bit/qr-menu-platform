@@ -247,10 +247,13 @@ test("mobile owner workspace uses calmer stacked navigation and touch-sized fiel
   assert.match(dashboard, /#bulk-photo-panel \[style\*="grid-template-columns"\][\s\S]*?grid-template-columns:minmax\(0,1fr\)!important/);
 });
 
-test("mobile dish cards remove excess frame whitespace instead of only rearranging content", () => {
+test("mobile dish cards keep title, price and cart controls inline in a compact layout", () => {
   const menu = readFileSync(join(root, "public", "menu.html"), "utf8");
-  assert.match(menu, /Actual compact-card fix: remove the oversized mobile frame/);
-  assert.match(menu, /#content>section>\.dish\{[\s\S]*?padding:4px/);
-  assert.match(menu, /\.dish-photo\{\n    width:64px;height:64px;min-height:64px;max-height:64px/);
-  assert.match(menu, /@media\(max-width:390px\)[\s\S]*?width:60px;height:60px/);
+  assert.match(menu, /Final mobile dish layout: compact card, title\/price\/cart controls on one line/);
+  assert.match(menu, /grid-template-columns:76px minmax\(0,1fr\)/);
+  assert.match(menu, /\.dish-title-row h3\{[\s\S]*?font-weight:850/);
+  assert.match(menu, /\.dish-title-row>\.price\{[\s\S]*?order:2/);
+  assert.match(menu, /\.dish-title-row \.cart-stepper\{[\s\S]*?order:3/);
+  assert.match(menu, /cart-stepper-minus[\\s\\S]*?hidden=true/);
+  assert.match(menu, /@media\(max-width:390px\)[\s\S]*?grid-template-columns:68px/);
 });
