@@ -262,6 +262,46 @@ try {
   const owner=await browser.newPage({viewport:{width:390,height:844}});
   await owner.route("**/*",route=>route.request().url().startsWith(origin)?route.continue():route.abort());
   await owner.goto(origin+"/dashboard",{waitUntil:"domcontentloaded"});
+  await owner.locator(".overview-metric").first().waitFor();
+  check(await owner.locator(".section-nav button").count()===6,"all six owner sections visible");
+  check(await owner.locator("#workspace-name").textContent()==="Демо владельца","workspace title matches current restaurant");
+  check(await owner.locator("#restaurant-switch").inputValue()==="owner-demo","restaurant selector matches current tenant");
+  check(await owner.locator("#workspace-public").getAttribute("href")==="/owner-demo","public menu link unchanged");
+  for(const width of [320,375,390,430,768,1024,1280]){
+    await owner.setViewportSize({width,height:844});
+    for(const theme of ["light","dark"]){
+      await owner.evaluate(theme=>{localStorage.setItem("qr-menu-dashboard-theme",theme)},theme);
+      await owner.reload();
+      await owner.locator(".overview-metric").first().waitFor();
+      check(await owner.locator("html").getAttribute("data-theme")===theme,"workspace persists "+theme);
+      check(await owner.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth),"workspace page fits "+width+" "+theme);
+      check(await owner.locator(".section-nav").evaluate(nav=>nav.scrollWidth<=nav.clientWidth),"all owner navigation fits "+width+" "+theme);
+      check(await owner.locator(".section-nav button").evaluateAll(nodes=>nodes.every(n=>n.getBoundingClientRect().height>=42)),"owner navigation touch targets "+width+" "+theme);
+      check(await owner.locator(".overview-metric").count()===3,"three live overview metrics");
+      if([320,390,1280].includes(width)){await owner.screenshot({path:join(out,"owner-overview-"+width+"-"+theme+".png"),fullPage:true,animations:"disabled"});captures++;}
+    }
+  }
+  await owner.setViewportSize({width:390,height:844});
+  await owner.evaluate(()=>localStorage.setItem("qr-menu-dashboard-theme","light"));
+  await owner.reload();
+  await owner.locator(".overview-action").first().click();
+  check(await owner.locator('[data-view="menu"]').getAttribute("aria-current")==="page","overview quick action navigates");
+  check(await owner.locator(".category-card").first().isVisible(),"categories shown without expanding bulk tools");
+  check(await owner.locator(".dish-entry[open]").count()===0,"dish edit forms collapsed by default");
+  check(await owner.locator(".dish-row").first().isVisible(),"compact dish row visible");
+  check(await owner.locator(".dish-row-price").first().textContent()==="390 ₽","compact dish price shown");
+  check(await owner.locator("#restaurants").isHidden(),"one restaurant does not show redundant selector");
+  await owner.locator(".dish-row").first().click();
+  check(await owner.locator(".dish-entry[open] input").first().isVisible(),"dish row opens editable form");
+  await owner.locator(".dish-row").first().click();
+  check(await owner.locator(".dish-entry[open]").count()===0,"dish edit form can collapse");
+
+  check(await owner.locator("#editor-tools").getAttribute("open")===null,"bulk tools initially collapsed");
+  check(await owner.locator("#status").isHidden(),"empty status not obstructing workspace");
+  await owner.screenshot({path:join(out,"owner-editor-390-light.png"),fullPage:true,animations:"disabled"});captures++;
+  await owner.locator('[data-view="overview"]').click();
+  console.log("PASS responsive owner workspace and navigation");
+
   await owner.locator('[data-view="appearance"]').click();
   check(await owner.locator(".template-choice").count()===5,"owner appearance lists five templates");
   await owner.locator('[data-template-key="warm"]').click();
@@ -408,6 +448,7 @@ try {
   await owner.emulateMedia({media:"screen"});
   console.log("PASS local QR and printable A6 exports");
   await owner.locator('[data-view="menu"]').click();
+  await owner.locator("#editor-tools > summary").click();
   await owner.locator('#bulk-photo-panel input[type="file"]').setInputFiles({name:"Буррата.png",mimeType:"image/png",buffer:Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/pN8AAAAASUVORK5CYII=","base64")});
   await owner.locator(".bulk-thumb:not([hidden])").waitFor();
   check(await owner.locator("#bulk-photo-panel select").inputValue()==="dish-2","filename match and thumbnail");
@@ -426,6 +467,16 @@ try {
   await owner.getByRole("button",{name:"Добавить в редактор",exact:true}).click();
   check(await owner.locator("#save-menu-button").isEnabled(),"import staged in editor");
   check(await owner.locator('input').evaluateAll(nodes=>nodes.some(n=>n.value==="Суп")&&nodes.some(n=>n.value==="Буррата")&&nodes.some(n=>n.value==="Морс")),"import preserves existing dishes and adds new ones");
+  await owner.locator(".dish-row").first().click();
+  const dishEditor=owner.locator(".dish-entry[open]").first();
+  await dishEditor.getByLabel("Блюдо",{exact:true}).fill("Брускетта — новый вариант");
+  check(await dishEditor.locator(".dish-row-copy strong").textContent()==="Брускетта — новый вариант","dish summary reflects draft name");
+  await dishEditor.getByLabel("Блюдо опубликовано",{exact:true}).uncheck();
+  check(await dishEditor.locator(".dish-row-copy small").textContent()==="Скрыто","dish summary reflects availability");
+  await owner.locator(".category-card").first().getByRole("button",{name:"＋ Добавить блюдо",exact:true}).click();
+  check(await owner.locator(".dish-entry[open]").last().getByLabel("Блюдо",{exact:true}).inputValue()==="Новое блюдо","new dish opens editor");
+  console.log("PASS compact dish editor and draft state");
+
   await owner.close();
   console.log("PASS text import validation and append-only staging");
   for(const width of [320,390,1280]){
