@@ -1,6 +1,7 @@
 import { handleAdmin } from "./admin.js";
 import { handleAuth } from "./auth.js";
 import { handleOwner } from "./owner.js";
+import { analyticsLevel, recordMenuEvent } from "./analytics.js";
 import { snapshotStatement } from "./snapshot.js";
 
 const JSON_HEADERS = {
@@ -90,6 +91,8 @@ async function routeRequest(request, env) {
       return handleAdmin(request, env, path);
     }
 
+    const analyticsRoute = /^\/api\/public\/([a-z0-9-]+)\/analytics$/.exec(path);
+    if (analyticsRoute) return recordMenuEvent(request, env, analyticsRoute[1]);
     if (request.method !== "GET" && request.method !== "HEAD") {
       return json({ error: "method_not_allowed" }, 405, { allow: "GET, HEAD" });
     }
@@ -111,7 +114,7 @@ async function routeRequest(request, env) {
       if (env.DB) {
         try {
         let row = await env.DB.prepare(
-          "SELECT ms.menu_json, r.template_key, r.cart_enabled FROM menu_snapshots ms INNER JOIN restaurants r ON r.id = ms.restaurant_id WHERE r.slug = ? AND r.is_active = 1 LIMIT 1"
+          "SELECT ms.menu_json, r.template_key, r.cart_enabled, r.analytics_level FROM menu_snapshots ms INNER JOIN restaurants r ON r.id = ms.restaurant_id WHERE r.slug = ? AND r.is_active = 1 LIMIT 1"
         ).bind(slug).first();
         // Older restaurants may predate snapshot creation. Rebuild the missing
         // public snapshot from their tenant-scoped D1 records on first request.
@@ -122,7 +125,7 @@ async function routeRequest(request, env) {
           if (!restaurant) return notFound();
           await env.DB.batch([snapshotStatement(env.DB, restaurant.id)]);
           row = await env.DB.prepare(
-            "SELECT ms.menu_json, r.template_key, r.cart_enabled FROM menu_snapshots ms INNER JOIN restaurants r ON r.id = ms.restaurant_id WHERE r.slug = ?1 AND r.is_active = 1 LIMIT 1"
+            "SELECT ms.menu_json, r.template_key, r.cart_enabled, r.analytics_level FROM menu_snapshots ms INNER JOIN restaurants r ON r.id = ms.restaurant_id WHERE r.slug = ?1 AND r.is_active = 1 LIMIT 1"
           ).bind(slug).first();
         }
         if (!row) return notFound();
@@ -148,7 +151,7 @@ async function routeRequest(request, env) {
             if (visible?.count > 0) {
               await env.DB.batch([snapshotStatement(env.DB, repairTarget.id)]);
               row = await env.DB.prepare(
-                "SELECT ms.menu_json, r.template_key, r.cart_enabled FROM menu_snapshots ms INNER JOIN restaurants r ON r.id = ms.restaurant_id WHERE r.slug = ?1 AND r.is_active = 1 LIMIT 1"
+                "SELECT ms.menu_json, r.template_key, r.cart_enabled, r.analytics_level FROM menu_snapshots ms INNER JOIN restaurants r ON r.id = ms.restaurant_id WHERE r.slug = ?1 AND r.is_active = 1 LIMIT 1"
               ).bind(slug).first();
             }
           }
@@ -164,6 +167,7 @@ async function routeRequest(request, env) {
           // Keep older snapshots compatible while exposing the live tenant theme.
           publicMenu.restaurant.template_key = row.template_key || publicMenu.restaurant.template_key || "minimal";
           publicMenu.restaurant.cart_enabled = row.cart_enabled === 1;
+          publicMenu.restaurant.analytics_level = analyticsLevel(row.analytics_level);
         }
         return json(publicMenu, 200, { "x-content-type-options": "nosniff" });
         } catch (error) {
