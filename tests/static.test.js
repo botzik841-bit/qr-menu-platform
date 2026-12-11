@@ -161,13 +161,15 @@ test("bulk photo uploader can skip files without a dish match", () => {
 });
 
 
-test("public cart calculator is opt-in, local-only, and styled for all four templates", () => {
+test("public cart calculator is opt-in, local-only, and styled for all five templates", () => {
   const menu = readFileSync(join(root, "public", "menu.html"), "utf8");
   assert.match(menu, /data\.restaurant\.cart_enabled===true/);
   assert.match(menu, /id="cart-bar"/);
   assert.match(menu, /cart-bar\[hidden\]\{display:none\}/);
-  assert.match(menu, /localStorage\.getItem\(cartKey/);
-  assert.match(menu, /localStorage\.setItem\(cartKey/);
+  assert.match(menu, /menuStorage\.getItem\(cartKey/);
+  assert.match(menu, /menuStorage\.setItem\(cartKey/);
+  assert.match(menu, /const menuStorage=previewMode\?\{[^}]+\}:localStorage/);
+  assert.match(menu, /:root\[data-template="cartel"\] \.cart-bar/);
   assert.match(menu, /:root\[data-template="luxury"\] \.cart-bar/);
   assert.match(menu, /:root\[data-template="minimal"\] \.cart-bar/);
   assert.match(menu, /:root\[data-template="modern"\] \.cart-bar/);
