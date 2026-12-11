@@ -186,6 +186,46 @@ async function handleOwnerRequest(request, env, path) {
   if (!slugValid(slug)) return json({ error: "not_found" }, 404);
   const restaurant = await ownedRestaurant(env, user.id, slug);
   if (!restaurant) return json({ error: "not_found" }, 404);
+  if (parts.length === 2 && ["template", "preview"].includes(parts[1])) {
+    if (!canManageRestaurant(restaurant)) return json({ error: "forbidden" }, 403);
+    // The original Cartel URL uses a separate legacy renderer. Never promise
+    // a live template switch there or rebuild its special snapshot.
+    if (restaurant.slug === "cartel") return json({ error: "legacy_template_locked" }, 409);
+    const allowed = new Set(["luxury", "minimal", "modern", "warm", "cartel"]);
+    if (parts[1] === "template" && request.method === "PUT") {
+      let body;
+      try {
+        const raw = await request.text();
+        if (raw.length > 1024) return json({ error: "payload_too_large" }, 413);
+        body = JSON.parse(raw);
+      } catch { return json({ error: "invalid_json" }, 400); }
+      if (!allowed.has(body?.template_key)) return json({ error: "invalid_template" }, 422);
+      if (body.template_key !== restaurant.template_key) {
+        // Public API reads the live restaurant template. Keep dishes, media,
+        // snapshots, slug and QR address unchanged.
+        await env.DB.prepare("UPDATE restaurants SET template_key = ?1, updated_at = CURRENT_TIMESTAMP WHERE id = ?2 AND is_active = 1")
+          .bind(body.template_key, restaurant.id).run();
+      }
+      return json({ ok: true, template_key: body.template_key, public_url: "/" + restaurant.slug });
+    }
+    if (parts[1] === "preview" && request.method === "GET") {
+      const template = new URL(request.url).searchParams.get("template");
+      if (!allowed.has(template)) return json({ error: "invalid_template" }, 422);
+      if (!env.ASSETS) return json({ error: "assets_unavailable" }, 503);
+      const assetUrl = new URL("/menu", request.url);
+      const asset = await env.ASSETS.fetch(new Request(assetUrl));
+      if (!asset.ok) return json({ error: "preview_unavailable" }, 503);
+      const html = await asset.text();
+      const bootstrap = "<script>window.__QR_MENU_SLUG__=" + JSON.stringify(restaurant.slug) +
+        ";window.__QR_MENU_PREVIEW_TEMPLATE__=" + JSON.stringify(template) + ";</script>";
+      const end = html.toLowerCase().indexOf("</head>");
+      if (end < 0) return json({ error: "preview_unavailable" }, 503);
+      return new Response(html.slice(0, end) + bootstrap + html.slice(end), {
+        headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store", "x-content-type-options": "nosniff" }
+      });
+    }
+    return json({ error: "method_not_allowed" }, 405, { allow: parts[1] === "template" ? "PUT" : "GET" });
+  }
   if (parts.length === 2 && parts[1] === "media" && request.method === "POST") {
     if (!canManageRestaurant(restaurant)) return json({ error: "forbidden" }, 403);
     return uploadDishPhoto(request, env, restaurant);
