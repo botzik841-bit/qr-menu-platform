@@ -129,3 +129,25 @@ jobs:
           cat /tmp/wrangler-backup.log
           grep -q 'R2 backup completed' /tmp/wrangler-backup.log
           grep -Eq '"objectsCopied":[1-9][0-9]*' /tmp/wrangler-backup.log
+
+  browser-visual-audit:
+    name: Browser audit (11 themes × 5 widths)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install
+      - run: npx playwright install --with-deps chromium
+      - name: Test real menu HTML in Chromium and capture every theme
+        run: npm run test:browser
+      - name: Save theme screenshots even when assertions fail
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: mobile-template-screenshots
+          path: artifacts/mobile-templates/
+          if-no-files-found: ignore
+          retention-days: 7

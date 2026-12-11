@@ -1,0 +1,182 @@
+// Browser-level audit for all 11 public-menu skins; runs against the real HTML/JS.
+// Synthetic fixture data is local to this test, never inserted into customer menus.
+import assert from "node:assert/strict";
+import { createServer } from "node:http";
+import { readFile, mkdir } from "node:fs/promises";
+import { join } from "node:path";
+import { chromium } from "playwright";
+
+const skins = [
+  ["luxury", "light"], ["luxury", "dark"],
+  ["minimal", "light"], ["minimal", "dark"],
+  ["modern", "light"], ["modern", "dark"],
+  ["warm", "light"], ["warm", "dark"],
+  ["cartel", "klen"], ["cartel", "grafit"], ["cartel", "svet"]
+];
+const widths = [320, 375, 390, 430, 1280];
+const out = join(process.cwd(), "artifacts", "mobile-templates");
+const html = await readFile(join(process.cwd(), "public", "menu.html"));
+const svg = '<svg xmlns="http://www.w3.org/2000/svg" width="180" height="180" viewBox="0 0 180 180"><rect width="180" height="180" fill="#b99a74"/><circle cx="90" cy="90" r="64" fill="#faf1df"/><circle cx="90" cy="90" r="40" fill="#668252"/><circle cx="105" cy="72" r="22" fill="#c95630"/></svg>';
+const slugFor = (template, theme) => "visual-" + template + "-" + theme;
+const fixtures = new Map(skins.map(([template, theme]) => [slugFor(template, theme), {template, theme}]));
+const dish = (name, price, id, tag, description, weight) => [
+  name, price, tag, description, weight, "/test-photo/" + id + ".svg", id, true
+];
+const items = [
+  dish("Брускетта с томатами", 390, "dish-1", "Популярное", "Хрустящий хлеб, спелые томаты, базилик и оливковое масло", "180 г"),
+  dish("Буррата", 650, "dish-2", "Новинка", "Нежная буррата, томаты черри и соус песто", "210 г"),
+  dish("Очень длинное название блюда с помидорами и моцареллой для проверки узкого экрана", 1190, "dish-3", "Острое", "Длинное описание для проверки переноса строк без горизонтальной прокрутки", "350 г"),
+  dish("Салат", 290, "dish-4", "", "Сезонные овощи", "190 г")
+];
+const jsonFor = (slug) => {
+  const theme = fixtures.get(slug);
+  if (slug === "visual-empty") return {restaurant:{name:"Пустое меню",template_key:"minimal",currency:"₽",cart_enabled:true},sections:[]};
+  if (slug === "visual-no-cart") return {restaurant:{name:"Меню без корзины",template_key:"minimal",currency:"₽",cart_enabled:false},sections:[{title:"Закуски",items:items.slice(0,2)}]};
+  if (!theme) return null;
+  return {
+    restaurant:{name:"Демо — " + theme.template,template_key:theme.template,currency:"₽",cart_enabled:true},
+    sections:[{title:"Закуски",items:items.slice(0,2)},{title:"Основные блюда",items:items.slice(2)},{title:"Напитки",items:[dish("Чай",150,"dish-5","","Чёрный чай","250 мл")]}]
+  };
+};
+const server = createServer((req,res)=>{
+  const url = new URL(req.url, "http://localhost");
+  const path = decodeURIComponent(url.pathname);
+  if (path.startsWith("/api/public/") && path.endsWith("/menu")) {
+    const slug = path.slice("/api/public/".length,-"/menu".length);
+    const data = jsonFor(slug);
+    res.writeHead(data ? 200 : 404, {"content-type":"application/json;charset=utf-8"});
+    res.end(JSON.stringify(data || {error:"Not found"}));
+  } else if (path.startsWith("/test-photo/")) {
+    res.writeHead(200, {"content-type":"image/svg+xml"});res.end(svg);
+  } else if (jsonFor(path.slice(1))) {
+    res.writeHead(200, {"content-type":"text/html;charset=utf-8"});res.end(html);
+  } else {
+    res.writeHead(404);res.end("Not found");
+  }
+});
+await new Promise(resolve=>server.listen(0,"127.0.0.1",resolve));
+const origin = "http://127.0.0.1:" + server.address().port;
+await mkdir(out,{recursive:true});
+let browser;
+const failures = [];
+let captures = 0;
+const check = (condition, message) => assert.ok(condition, message);
+const integerPrice = text => Number(String(text).replace(/[^0-9]/g,""));
+
+try {
+  browser = await chromium.launch({headless:true,args:["--no-sandbox"]});
+  for (const [template,variant] of skins) {
+    for (const width of widths) {
+      const id = template + "-" + variant + "-" + width;
+      const slug = slugFor(template,variant);
+      const page = await browser.newPage({viewport:{width,height:width<700?844:900},deviceScaleFactor:1,reducedMotion:"reduce"});
+      const errors = [];
+      page.on("pageerror",error=>errors.push(error.message));
+      await page.route("**/*",route=>route.request().url().startsWith(origin) ? route.continue() : route.abort());
+      try {
+        await page.goto(origin + "/" + slug,{waitUntil:"domcontentloaded"});
+        await page.evaluate(({template,variant,slug})=>{
+          localStorage.setItem("qr-menu-public-theme",variant==="dark"||variant==="grafit"||variant==="klen"?"dark":"light");
+          if (template==="cartel") localStorage.setItem("qr-menu-cartel-theme:"+slug,variant);
+        },{template,variant,slug});
+        await page.reload({waitUntil:"domcontentloaded"});
+        await page.locator(".dish").first().waitFor({timeout:10000});
+        check(await page.locator(".dish").count()===5,id+": five dishes should render");
+        check(await page.locator("html").getAttribute("data-template")===template,id+": wrong template");
+        if (template==="cartel") check(await page.locator("html").getAttribute("data-cartel-theme")===variant,id+": wrong Cartel theme");
+        else check(await page.locator("html").getAttribute("data-theme")===variant,id+": wrong light/dark theme");
+        const metrics = await page.evaluate(()=>{
+          const dishes=[...document.querySelectorAll(".dish")];
+          const overflow=Math.max(document.documentElement.scrollWidth,document.body.scrollWidth)-innerWidth;
+          const outside = dishes.flatMap(card=>{
+            const bounds=card.getBoundingClientRect();
+            return [...card.querySelectorAll(".dish-title-row>.price,.dish-title-row>.cart-stepper")]
+              .filter(element=>{const r=element.getBoundingClientRect();return r.right>bounds.right+3||r.left<bounds.left-3;})
+              .map(element=>element.className);
+          });
+          const toggle=document.getElementById("theme-toggle").getBoundingClientRect();
+          return {overflow,outside,toggleWidth:toggle.width,toggleHeight:toggle.height,
+            priceColor:getComputedStyle(document.querySelector(".dish .price")).color,
+            eyebrowColor:getComputedStyle(document.querySelector(".head .eyebrow")).color};
+        });
+        check(metrics.overflow<=2,id+": horizontal overflow "+metrics.overflow+"px");
+        check(metrics.outside.length===0,id+": price or stepper outside card: "+metrics.outside.join(","));
+        if (width<=700) check(metrics.toggleWidth>=43&&metrics.toggleHeight>=43,id+": theme toggle too small");
+        if (template==="luxury"&&variant==="light") check(metrics.priceColor==="rgb(101, 73, 30)",id+": Luxury light price contrast");
+        if (template==="warm") check(metrics.eyebrowColor==="rgb(255, 253, 243)",id+": Warm header contrast");
+        await page.screenshot({path:join(out,id+".png"),fullPage:true,animations:"disabled"}); captures++;
+
+        if (width===390) {
+          const plus=page.locator(".cart-stepper-plus");
+          check(await page.locator("#cart-bar").isHidden(),id+": cart bar should start hidden");
+          await plus.nth(0).click();
+          check((await page.locator(".cart-stepper-value").first().textContent()).trim()==="1",id+": first plus");
+          await plus.nth(1).click();
+          check(integerPrice(await page.locator("#cart-bar-total").textContent())===1040,id+": 390 + 650 total");
+          await page.reload({waitUntil:"domcontentloaded"});
+          await page.locator(".cart-stepper-value").first().waitFor({state:"visible"});
+          check(integerPrice(await page.locator("#cart-bar-total").textContent())===1040,id+": cart persistence");
+          await page.locator(".dish").last().scrollIntoViewIfNeeded();
+          await page.evaluate(()=>window.scrollTo(0,document.documentElement.scrollHeight));
+          await page.waitForTimeout(300);
+          const bottom = await page.evaluate(()=>{
+            const card=[...document.querySelectorAll(".dish")].at(-1).getBoundingClientRect();
+            const bar=document.querySelector("#cart-bar").getBoundingClientRect();
+            return {cardBottom:card.bottom,barTop:bar.top};
+          });
+          check(bottom.cardBottom<=bottom.barTop-4,id+": cart obscures final dish");
+          await page.locator("#cart-bar").click();
+          check(await page.locator("#cart-shade").getAttribute("aria-hidden")==="false",id+": cart dialog not open");
+          check(integerPrice(await page.locator("#cart-grand-total").textContent())===1040,id+": dialog total");
+          await page.screenshot({path:join(out,id+"-cart.png"),animations:"disabled"});captures++;
+          await page.locator("#cart-close").click();
+          await page.locator(".cart-stepper-minus").nth(0).click();
+          check(integerPrice(await page.locator("#cart-bar-total").textContent())===650,id+": minus total");
+          await page.locator(".cart-stepper-minus").nth(1).click();
+          check(await page.locator("#cart-bar").isHidden(),id+": empty cart bar should hide");
+          if(template==="cartel"&&variant==="svet") {
+            await plus.nth(0).click();
+            const color=await page.locator(".cart-stepper-value").first().evaluate(el=>getComputedStyle(el).color);
+            check(color==="rgb(30, 26, 21)",id+": Cartel light stepper contrast");
+          }
+          await page.locator("#theme-toggle").click();
+          const next=template==="cartel"?({klen:"grafit",grafit:"svet",svet:"klen"})[variant]:variant==="light"?"dark":"light";
+          const dataAttr=template==="cartel"?"data-cartel-theme":"data-theme";
+          check(await page.locator("html").getAttribute(dataAttr)===next,id+": theme switch");
+          await page.reload({waitUntil:"domcontentloaded"});
+          await page.locator(".dish").first().waitFor({timeout:10000});
+          check(await page.locator("html").getAttribute(dataAttr)===next,id+": theme persistence");
+          const search=page.locator("#menu-search-input");
+          await search.fill("несуществующее");
+          check(await page.locator("#menu-search-empty").isVisible(),id+": search empty state");
+          await page.locator("#menu-search-clear").click();
+          check(await page.locator(".dish").count()===5,id+": search reset");
+        }
+        check(errors.length===0,id+": uncaught page errors: "+errors.join("; "));
+        console.log("PASS",id);
+      } catch(error) {
+        failures.push(id+": "+error.message);
+        console.error("FAIL",id,error.message);
+      } finally {
+        await page.close();
+      }
+    }
+  }
+  const misc=await browser.newPage();
+  for(const slug of ["visual-empty","visual-no-cart"]) {
+    await misc.goto(origin+"/"+slug,{waitUntil:"domcontentloaded"});
+    if(slug==="visual-empty") check((await misc.locator("#content").textContent()).includes("Меню пока пустое"),"empty menu state");
+    else check(await misc.locator(".cart-stepper").count()===0&&await misc.locator("#cart-bar").isHidden(),"disabled calculator");
+  }
+  await misc.close();
+} catch(error) {
+  failures.push("Setup/misc: "+error.message);
+} finally {
+  await browser?.close();
+  await new Promise(resolve=>server.close(resolve));
+}
+console.log("Saved "+captures+" browser screenshots in "+out);
+if (failures.length) {
+  console.error(failures.length+" browser audit failure(s):\n"+failures.join("\n"));
+  process.exitCode=1;
+}
