@@ -1,5 +1,6 @@
 import { snapshotStatement } from "./snapshot.js";
 import { hashPassword } from "./auth.js";
+import { getPlan, planKey } from "./plans.js";
 
 // ---------- Settings ----------
 const MAX_BODY_BYTES = 256 * 1024;
@@ -191,6 +192,8 @@ async function onboardRestaurant(request, env) {
   const body = await readJsonObject(request);
   const slug = slugOf(body.slug);
   const name = text(body.name, "name", { max: 80, required: true });
+  const plan=getPlan(body.plan_key===undefined?"start":body.plan_key);
+  if(!plan)throw invalid("plan_key","plan_key must be start, business or premium");
   const templateKey = body.template_key === undefined ? "minimal" : body.template_key;
   if (typeof templateKey !== "string" || !TEMPLATE_RE.test(templateKey)) throw invalid("template_key", "template_key must match [a-z0-9-]{1,32}");
   const currency = body.currency === undefined ? "₺" : text(body.currency, "currency", { max: 8, required: true });
@@ -208,8 +211,8 @@ async function onboardRestaurant(request, env) {
   const userId = existing?.id || crypto.randomUUID();
   const restaurantId = crypto.randomUUID();
   const statements = [
-    env.DB.prepare("INSERT INTO restaurants (id, slug, name, template_key, currency, timezone) VALUES (?1, ?2, ?3, ?4, ?5, ?6)")
-      .bind(restaurantId, slug, name, templateKey, currency, timezone),
+    env.DB.prepare("INSERT INTO restaurants (id, slug, name, template_key, currency, timezone, plan_key, cart_enabled, analytics_level) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9)")
+      .bind(restaurantId, slug, name, templateKey, currency, timezone, plan.plan_key, Number(plan.cart_enabled), plan.analytics_level),
     snapshotStatement(env.DB, restaurantId)
   ];
   if (!existing) {
@@ -227,7 +230,7 @@ async function onboardRestaurant(request, env) {
   }
   return json({
     ok: true,
-    restaurant: { id: restaurantId, slug, name, template_key: templateKey, currency, timezone, is_active: true },
+    restaurant: { id: restaurantId, slug, name, template_key: templateKey, currency, timezone, is_active: true, ...plan },
     owner: { email, role: "owner", account_existing: accountExisting },
     public_menu_url: `/${slug}`
   }, 201, { location: `/api/admin/restaurants/${slug}` });
@@ -237,6 +240,8 @@ async function createRestaurant(request, env) {
   const body = await readJsonObject(request);
   const slug = slugOf(body.slug);
   const name = text(body.name, "name", { max: 80, required: true });
+  const plan=getPlan(body.plan_key===undefined?"start":body.plan_key);
+  if(!plan)throw invalid("plan_key","plan_key must be start, business or premium");
   const templateKey = body.template_key === undefined ? "minimal" : body.template_key;
   if (typeof templateKey !== "string" || !TEMPLATE_RE.test(templateKey)) throw invalid("template_key", "template_key must match [a-z0-9-]{1,32}");
   const currency = body.currency === undefined ? "₽" : text(body.currency, "currency", { max: 8, required: true });
@@ -247,8 +252,8 @@ async function createRestaurant(request, env) {
   try {
     await env.DB.batch([
       env.DB.prepare(
-        "INSERT INTO restaurants (id, slug, name, template_key, currency, timezone) VALUES (?1, ?2, ?3, ?4, ?5, ?6)"
-      ).bind(id, slug, name, templateKey, currency, timezone),
+        "INSERT INTO restaurants (id, slug, name, template_key, currency, timezone, plan_key, cart_enabled, analytics_level) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9)"
+      ).bind(id, slug, name, templateKey, currency, timezone, plan.plan_key, Number(plan.cart_enabled), plan.analytics_level),
       snapshotStatement(env.DB, id) // empty-but-valid snapshot, so /api/public/:slug/menu answers 200 right away
     ]);
   } catch (err) {
@@ -256,7 +261,7 @@ async function createRestaurant(request, env) {
     throw err;
   }
   return json({
-    restaurant: { id, slug, name, template_key: templateKey, currency, timezone, is_active: true },
+    restaurant: { id, slug, name, template_key: templateKey, currency, timezone, is_active: true, ...plan },
     public_menu_url: `/${slug}`
   }, 201, { location: `/api/admin/restaurants/${slug}` });
 }
@@ -419,8 +424,11 @@ async function replaceMenu(request, env, slug) {
 async function setRestaurantCart(request, env, slug) {
   const body = await readJsonObject(request);
   if (typeof body.enabled !== "boolean") throw invalid("enabled", "enabled must be a boolean");
-  const restaurant = await env.DB.prepare("SELECT id, slug FROM restaurants WHERE slug = ?1 LIMIT 1").bind(slug).first();
+  const restaurant = await env.DB.prepare("SELECT id, slug, plan_key, cart_enabled, analytics_level FROM restaurants WHERE slug = ?1 LIMIT 1").bind(slug).first();
   if (!restaurant) throw new HttpError(404, "restaurant_not_found", "Restaurant not found");
+  if (restaurant.plan_key && getPlan(restaurant.plan_key)?.cart_enabled !== body.enabled) {
+    throw new HttpError(409,"managed_plan","Change the restaurant plan instead");
+  }
   if (body.enabled && SNAPSHOT_LOCKED_SLUGS.has(restaurant.slug)) {
     throw new HttpError(409, "snapshot_locked", "This restaurant has a legacy snapshot that cannot safely be rebuilt for cart support");
   }
@@ -433,11 +441,27 @@ async function setRestaurantCart(request, env, slug) {
 async function setRestaurantAnalytics(request, env, slug) {
   const body=await readJsonObject(request);
   if(!["off","basic","advanced"].includes(body.level))throw invalid("level","level must be off, basic or advanced");
-  const restaurant=await env.DB.prepare("SELECT id, slug FROM restaurants WHERE slug = ?1 LIMIT 1").bind(slug).first();
+  const restaurant=await env.DB.prepare("SELECT id, slug, plan_key, cart_enabled, analytics_level FROM restaurants WHERE slug = ?1 LIMIT 1").bind(slug).first();
   if(!restaurant)throw new HttpError(404,"restaurant_not_found","Restaurant not found");
+  if(restaurant.plan_key && getPlan(restaurant.plan_key)?.analytics_level!==body.level)throw new HttpError(409,"managed_plan","Change the restaurant plan instead");
   if(restaurant.slug==="cartel"&&body.level!=="off")throw new HttpError(409,"legacy_analytics_locked","Legacy menu does not support analytics");
   await env.DB.prepare("UPDATE restaurants SET analytics_level = ?1 WHERE id = ?2").bind(body.level,restaurant.id).run();
   return json({ok:true,restaurant:slug,analytics_level:body.level});
+}
+
+async function restaurantPlan(request,env,slug){
+  const restaurant=await env.DB.prepare("SELECT id, slug, plan_key, cart_enabled, analytics_level FROM restaurants WHERE slug = ?1 LIMIT 1").bind(slug).first();
+  if(!restaurant)throw new HttpError(404,"restaurant_not_found","Restaurant not found");
+  if(request.method==="GET")return json({restaurant:slug,plan_key:planKey(restaurant.plan_key),cart_enabled:restaurant.cart_enabled===1,analytics_level:restaurant.analytics_level,legacy_locked:SNAPSHOT_LOCKED_SLUGS.has(slug)});
+  if(request.method!=="PUT")throw new HttpError(405,"method_not_allowed","Use GET or PUT",{headers:{allow:"GET, PUT"}});
+  const body=await readJsonObject(request);
+  const plan=getPlan(body.plan_key);
+  if(!plan)throw invalid("plan_key","plan_key must be start, business or premium");
+  if(SNAPSHOT_LOCKED_SLUGS.has(restaurant.slug))throw new HttpError(409,"legacy_plan_locked","Legacy restaurant must be migrated before assigning a plan");
+  // One atomic UPDATE preserves menu content, IDs, images, URL and analytics history.
+  await env.DB.prepare("UPDATE restaurants SET plan_key = ?1, cart_enabled = ?2, analytics_level = ?3, updated_at = CURRENT_TIMESTAMP WHERE id = ?4")
+    .bind(plan.plan_key,Number(plan.cart_enabled),plan.analytics_level,restaurant.id).run();
+  return json({ok:true,restaurant:slug,...plan});
 }
 
 // ---------- Router ----------
@@ -464,6 +488,7 @@ export async function handleAdmin(request, env, path) {
         if (method !== "POST") throw new HttpError(405, "method_not_allowed", "Use POST", { headers: { allow: "POST" } });
         return await createOwner(request, env, slug);
       }
+      if (parts.length === 3 && parts[2] === "plan") return await restaurantPlan(request,env,slug);
       if (parts.length === 3 && parts[2] === "analytics") {
         if(method!=="PUT")throw new HttpError(405,"method_not_allowed","Use PUT",{headers:{allow:"PUT"}});
         return await setRestaurantAnalytics(request,env,slug);
