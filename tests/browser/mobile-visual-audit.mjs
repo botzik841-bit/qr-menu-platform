@@ -287,6 +287,15 @@ try {
   await owner.locator(".overview-action").first().click();
   check(await owner.locator('[data-view="menu"]').getAttribute("aria-current")==="page","overview quick action navigates");
   check(await owner.locator(".category-card").first().isVisible(),"categories shown without expanding bulk tools");
+  check(await owner.locator(".dish-entry[open]").count()===0,"dish edit forms collapsed by default");
+  check(await owner.locator(".dish-row").first().isVisible(),"compact dish row visible");
+  check(await owner.locator(".dish-row-price").first().textContent()==="390 ₽","compact dish price shown");
+  check(await owner.locator("#restaurants").isHidden(),"one restaurant does not show redundant selector");
+  await owner.locator(".dish-row").first().click();
+  check(await owner.locator(".dish-entry[open] input").first().isVisible(),"dish row opens editable form");
+  await owner.locator(".dish-row").first().click();
+  check(await owner.locator(".dish-entry[open]").count()===0,"dish edit form can collapse");
+
   check(await owner.locator("#editor-tools").getAttribute("open")===null,"bulk tools initially collapsed");
   check(await owner.locator("#status").isHidden(),"empty status not obstructing workspace");
   await owner.screenshot({path:join(out,"owner-editor-390-light.png"),fullPage:true,animations:"disabled"});captures++;
@@ -458,6 +467,16 @@ try {
   await owner.getByRole("button",{name:"Добавить в редактор",exact:true}).click();
   check(await owner.locator("#save-menu-button").isEnabled(),"import staged in editor");
   check(await owner.locator('input').evaluateAll(nodes=>nodes.some(n=>n.value==="Суп")&&nodes.some(n=>n.value==="Буррата")&&nodes.some(n=>n.value==="Морс")),"import preserves existing dishes and adds new ones");
+  await owner.locator(".dish-row").first().click();
+  const dishEditor=owner.locator(".dish-entry[open]").first();
+  await dishEditor.getByLabel("Блюдо",{exact:true}).fill("Брускетта — новый вариант");
+  check(await dishEditor.locator(".dish-row-copy strong").textContent()==="Брускетта — новый вариант","dish summary reflects draft name");
+  await dishEditor.getByLabel("Блюдо опубликовано",{exact:true}).uncheck();
+  check(await dishEditor.locator(".dish-row-copy small").textContent()==="Скрыто","dish summary reflects availability");
+  await owner.locator(".category-card").first().getByRole("button",{name:"＋ Добавить блюдо",exact:true}).click();
+  check(await owner.locator(".dish-entry[open]").last().getByLabel("Блюдо",{exact:true}).inputValue()==="Новое блюдо","new dish opens editor");
+  console.log("PASS compact dish editor and draft state");
+
   await owner.close();
   console.log("PASS text import validation and append-only staging");
   for(const width of [320,390,1280]){
