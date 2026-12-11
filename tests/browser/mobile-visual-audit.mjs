@@ -350,7 +350,8 @@ try {
   await admin.locator("#token").fill("fixture-admin-token-not-a-real-secret-123456");
   await admin.locator("#billing-filter").selectOption("paid");
   await admin.locator("#load-directory").click();
-  await admin.waitForFunction(()=>document.querySelector("#billing-summary").textContent.replace(/\\s/g,"").includes("5390₽"));
+  await admin.waitForFunction(()=>Array.from(document.querySelectorAll("#billing-summary .billing-tile strong")).some(el=>Number(el.textContent.replace(/[^0-9]/g,""))===5390));
+  check(billingWrites===2,"refreshing summary must not add payments");
   check(await admin.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth),"billing admin mobile width");
   await admin.screenshot({path:join(out,"admin-billing-390.png"),fullPage:true,animations:"disabled"});captures++;
   console.log("PASS admin directory and confirmed payment workflow");
@@ -368,7 +369,7 @@ try {
   console.log("PASS admin plan assignment and owner entitlement display");
 
 } catch(error) {
-  failures.push("Setup/misc: "+error.message);
+  failures.push("Setup/misc: "+(error.stack||error.message));
 } finally {
   await browser?.close();
   await new Promise(resolve=>server.close(resolve));
