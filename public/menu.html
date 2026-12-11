@@ -566,9 +566,9 @@ h1,h2,.dish h3{font-family:var(--heading)}
 }
 
 
-/* Improve dish-name readability only in Luxury and Warm templates. */
-:root[data-template="luxury"] #content>section>.dish .dish-title-row h3{font-weight:800}
-:root[data-template="warm"] #content>section>.dish .dish-title-row h3{font-weight:900}
+/* Stronger dish-name emphasis for Luxury and Warm, including mobile overrides. */
+:root[data-template="luxury"] #content>section>.dish .dish-title-row h3{font-weight:900!important;-webkit-text-stroke:.35px currentColor}
+:root[data-template="warm"] #content>section>.dish .dish-title-row h3{font-weight:900!important;-webkit-text-stroke:.35px currentColor}
 </style>
 </head>
 <body>
