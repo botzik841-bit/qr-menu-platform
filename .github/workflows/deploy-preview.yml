@@ -110,7 +110,7 @@ jobs:
         env:
           E2E_SLUG: e2e-${{ github.run_id }}
         run: node scripts/preview-e2e.mjs
-      - name: Provision four visual theme comparison demos
+      - name: Provision five visual theme comparison demos
         run: node scripts/preview-theme-demos.mjs
       - name: Ensure isolated R2 restore test buckets exist
         run: |
