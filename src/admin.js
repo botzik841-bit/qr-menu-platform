@@ -1,6 +1,7 @@
 import { snapshotStatement } from "./snapshot.js";
 import { hashPassword } from "./auth.js";
 import { getPlan, planKey } from "./plans.js";
+import { listRestaurants, restaurantBilling, recordPayment } from "./billing.js";
 
 // ---------- Settings ----------
 const MAX_BODY_BYTES = 256 * 1024;
@@ -479,6 +480,10 @@ export async function handleAdmin(request, env, path) {
 
     if (parts[0] === "restaurants") {
       if (parts.length === 1) {
+        if(method==="GET"){
+          const data=await listRestaurants(env,new URL(request.url));
+          return json(data,data.error?422:200);
+        }
         if (method !== "POST") throw new HttpError(405, "method_not_allowed", "Use POST", { headers: { allow: "POST" } });
         return await createRestaurant(request, env);
       }
@@ -487,6 +492,17 @@ export async function handleAdmin(request, env, path) {
       if (parts.length === 3 && parts[2] === "owner") {
         if (method !== "POST") throw new HttpError(405, "method_not_allowed", "Use POST", { headers: { allow: "POST" } });
         return await createOwner(request, env, slug);
+      }
+      if(parts.length===3&&parts[2]==="billing"){
+        if(method==="GET"){
+          const data=await restaurantBilling(env,slug);
+          return data?json(data):json({error:"restaurant_not_found"},404);
+        }
+        if(method==="POST"){
+          const result=await recordPayment(env,slug,await readJsonObject(request));
+          return result.data?json(result.data):json({error:result.error},result.status);
+        }
+        return json({error:"method_not_allowed"},405,{allow:"GET, POST"});
       }
       if (parts.length === 3 && parts[2] === "plan") return await restaurantPlan(request,env,slug);
       if (parts.length === 3 && parts[2] === "analytics") {

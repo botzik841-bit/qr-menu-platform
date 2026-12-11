@@ -4,7 +4,7 @@
 :root[data-theme="dark"]{color-scheme:dark;--page:#15191f;--surface:#20252d;--ink:#edf0f4;--muted:#a1a8b3;--line:#343a45;--accent:#a9bdff;--accent-hover:#c0ceff;--soft:#2a303a;--danger:#ff9b9b;--shadow:0 12px 36px rgba(0,0,0,.22)}
 *{box-sizing:border-box}
 body{margin:0;min-height:100vh;background:var(--page);color:var(--ink);font:15px/1.55 Inter,system-ui,-apple-system,"Segoe UI",sans-serif;-webkit-font-smoothing:antialiased}
-main{max-width:720px;margin:0 auto;padding:42px 22px 72px}
+main{max-width:1080px;margin:0 auto;padding:42px 22px 72px}
 .topline{display:flex;align-items:center;justify-content:space-between;gap:14px;margin-bottom:28px}
 .brand{font-size:13px;font-weight:750;letter-spacing:.02em}
 .brand span{color:var(--muted);font-weight:500}
@@ -37,8 +37,23 @@ button.action.tertiary:hover{color:var(--ink);background:var(--soft)}
 button:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
 @media(max-width:560px){main{padding:24px 14px 46px}.topline{margin-bottom:24px}.panel{padding:18px 15px;border-radius:15px}.form-grid{grid-template-columns:1fr;gap:0}.intro{margin-bottom:20px}.actions button{min-height:46px}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important}}
-</style></head><body><main><div class="topline"><div class="brand">QR MENU <span>· ADMIN</span></div><button id="theme-toggle" type="button">Тёмная тема</button></div><p class="eyebrow">Управление платформой</p><h1>Новый ресторан</h1><p class="intro">Создайте ресторан, настройте доступ владельца и получите готовую ссылку с QR-кодом.</p><section class="panel"><h2 class="panel-heading">Данные ресторана и владельца</h2><p class="panel-copy">Поля со звёздочкой обязательны для заполнения.</p><form id="form">
+.directory-panel{margin:22px 0 26px;padding-bottom:22px;border-bottom:1px solid var(--line)}.billing-summary{display:grid;grid-template-columns:repeat(auto-fit,minmax(135px,1fr));gap:8px;margin:12px 0}.billing-tile{padding:12px;border:1px solid var(--line);border-radius:11px;background:var(--soft);min-width:0}.billing-tile strong{display:block;font-size:21px;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}.billing-tile span{font-size:11px;color:var(--muted)}.directory-controls{display:grid;grid-template-columns:1.4fr 1fr auto;align-items:end;gap:9px}.directory-controls .field{margin:0}.directory-controls button{min-height:44px}.restaurant-list{display:grid;gap:8px;margin:12px 0}.restaurant-record{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr) minmax(0,1fr) auto;align-items:center;gap:10px;border:1px solid var(--line);padding:12px;border-radius:10px}.restaurant-record strong,.restaurant-record span{display:block;overflow-wrap:anywhere}.restaurant-record span{font-size:12px;color:var(--muted)}.restaurant-record .overdue{color:var(--danger);font-weight:650}.restaurant-record button{min-width:100px}.billing-detail{border:1px solid var(--line);border-radius:12px;background:var(--soft);padding:14px;margin:14px 0}.billing-detail[hidden],#directory-next[hidden]{display:none}.billing-detail h3{margin:0 0 8px}.billing-detail p{font-size:13px;overflow-wrap:anywhere}.payment-row{padding:8px 0;border-top:1px solid var(--line);font-size:12px;overflow-wrap:anywhere}.billing-actions{display:grid;gap:8px}.billing-actions button{width:auto}.billing-detail .payment-notice{color:var(--muted)}@media(max-width:650px){.directory-controls{grid-template-columns:1fr 1fr}.directory-controls button{grid-column:1/-1}.restaurant-record{grid-template-columns:1fr 1fr}.restaurant-record button{grid-column:1/-1}.billing-summary{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style></head><body><main><div class="topline"><div class="brand">QR MENU <span>· ADMIN</span></div><button id="theme-toggle" type="button">Тёмная тема</button></div><p class="eyebrow">Управление платформой</p><h1>Управление ресторанами</h1><p class="intro">Рестораны, тарифы, поступления и сроки обслуживания в одном месте.</p><section class="panel"><h2 class="panel-heading">Данные ресторана и владельца</h2><p class="panel-copy">Поля со звёздочкой обязательны для заполнения.</p><form id="form">
 <label class="field">Токен администратора<input id="token" type="password" autocomplete="off" required minlength="32"></label>
+<section id="directory-panel" class="directory-panel" aria-label="Реестр ресторанов">
+<h2 class="panel-heading">Рестораны и обслуживание</h2>
+<p class="panel-copy">Введите токен администратора и загрузите реестр. Просрочка не отключает меню автоматически.</p>
+<div id="billing-summary" class="billing-summary" aria-live="polite"></div>
+<div class="directory-controls">
+<label class="field">Поиск<input id="restaurant-search" placeholder="Название или адрес" maxlength="80"></label>
+<label class="field">Обслуживание<select id="billing-filter"><option value="all">Все</option><option value="paid">Оплачено</option><option value="overdue">Просрочено</option><option value="untracked">Без учёта</option></select></label>
+<button class="action secondary" id="load-directory" type="button">Загрузить / обновить</button>
+</div>
+<p id="directory-status" class="panel-copy" role="status"></p><div id="restaurant-list" class="restaurant-list"></div>
+<button class="action secondary" id="directory-next" type="button" hidden>Следующие 50</button>
+<section id="billing-detail" class="billing-detail" hidden aria-label="Оплаты ресторана"></section>
+</section>
+<h2 class="panel-heading">Подключение и настройки</h2>
 <div class="form-grid"><label class="field">Название ресторана<input id="name" required maxlength="80" placeholder="Например, Luna"></label>
 <label class="field">Адрес меню (slug)<input id="slug" required maxlength="48" pattern="[a-z0-9][a-z0-9-]{0,46}[a-z0-9]" placeholder="luna"></label>
 <label class="field">Почта владельца<input id="email" type="email" required autocomplete="off"></label>
@@ -79,6 +94,76 @@ async function planRequest(method){
  finally{planBusy=false;syncPlanButtons();}
 }
 loadPlan.addEventListener("click",()=>planRequest("GET"));savePlan.addEventListener("click",()=>planRequest("PUT"));syncPlanButtons();
+const directoryList=document.getElementById("restaurant-list"),directoryStatus=document.getElementById("directory-status"),billingDetail=document.getElementById("billing-detail"),summaryNode=document.getElementById("billing-summary"),loadDirectory=document.getElementById("load-directory"),nextDirectory=document.getElementById("directory-next"),searchDirectory=document.getElementById("restaurant-search"),billingFilter=document.getElementById("billing-filter");
+let directoryCursor=null,directoryBusy=false,billingBusy=false,detailSequence=0,selectedBilling=null,pendingPayment=null;
+const rub=value=>new Intl.NumberFormat("ru-RU").format(value)+" ₽";
+const statusLabel=value=>({paid:"Оплачено",overdue:"Просрочено",untracked:"Без учёта"}[value]||"—");
+const node=(tag,cls,label)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(label!==undefined)n.textContent=label;return n;};
+function tokenValue(){const token=document.getElementById("token").value;if(token.length<32)throw Error("Введите токен администратора.");return token;}
+async function adminCall(path,method="GET",body,token=tokenValue()){
+  const response=await fetch("/api/admin/"+path,{method,headers:{authorization:"Bearer "+token,"content-type":"application/json"},...(body?{body:JSON.stringify(body)}:{})});
+  const data=await response.json();if(!response.ok)throw Error(data.message||data.error||"Ошибка API");return data;
+}
+function invalidateDirectory(){directoryCursor=null;nextDirectory.hidden=true;directoryStatus.textContent="Нажмите «Загрузить / обновить» для нового поиска.";}
+searchDirectory.addEventListener("input",invalidateDirectory);billingFilter.addEventListener("change",invalidateDirectory);
+async function fetchDirectory(append=false){
+ if(directoryBusy||billingBusy)return;
+ directoryBusy=true;loadDirectory.disabled=true;nextDirectory.disabled=true;
+ try{
+  const query=new URLSearchParams({q:searchDirectory.value,status:billingFilter.value});
+  if(append&&directoryCursor)query.set("after",directoryCursor);
+  const data=await adminCall("restaurants?"+query);
+  if(!append)directoryList.replaceChildren();
+  summaryNode.replaceChildren();
+  for(const [value,label] of [[data.summary.restaurants,"Всего ресторанов"],[data.summary.active,"Активных"],[data.summary.overdue,"Просрочено"],[rub(data.summary.received_rub),"Получено в этом месяце"],[rub(data.summary.monthly_expected_rub),"Расчёт в месяц · подключённые"]]){
+    const tile=node("div","billing-tile");tile.append(node("strong","",String(value)),node("span","",label));summaryNode.append(tile);
+  }
+  for(const restaurant of data.restaurants){
+    const record=node("div","restaurant-record");
+    const name=node("div");name.append(node("strong","",restaurant.name),node("span","","/"+restaurant.slug+(restaurant.is_active?"":" · отключено")));
+    const plan=node("div");plan.append(node("strong","",planNames[restaurant.plan_key]||"Не назначен"),node("span","",restaurant.monthly_rub===null?"—":rub(restaurant.monthly_rub)+"/мес."));
+    const state=node("div");state.append(node("strong",restaurant.billing_status==="overdue"?"overdue":"",statusLabel(restaurant.billing_status)),node("span","",restaurant.service_until?"Следующая дата: "+restaurant.service_until:"Срок не установлен"));
+    const choose=node("button","action secondary","Управлять");choose.type="button";choose.onclick=()=>{if(billingBusy)return;slugInput.value=restaurant.slug;slugInput.dispatchEvent(new Event("input"));loadBilling(restaurant.slug);};
+    record.append(name,plan,state,choose);directoryList.append(record);
+  }
+  directoryCursor=data.next_cursor;nextDirectory.hidden=!directoryCursor;directoryStatus.textContent=directoryList.children.length?"Показано: "+directoryList.children.length+" · Данные на "+data.today:"Рестораны не найдены.";
+ }catch(error){directoryStatus.textContent="Не удалось загрузить реестр: "+error.message;}
+ finally{directoryBusy=false;loadDirectory.disabled=false;nextDirectory.disabled=false;}
+}
+loadDirectory.onclick=()=>fetchDirectory();nextDirectory.onclick=()=>fetchDirectory(true);
+function showBilling(data){
+ selectedBilling=data;billingDetail.hidden=false;billingDetail.replaceChildren();
+ billingDetail.append(node("h3","",data.name+" · /"+data.slug),node("p","", (planNames[data.plan_key]||"Тариф не назначен")+" · "+statusLabel(data.billing_status)+(data.service_until?" · Следующая дата: "+data.service_until:"")));
+ const note=node("p","payment-notice","Учитываются только фактически полученные платежи в рублях. Первый месяц включён в подключение; продление на календарный месяц. Просрочка не блокирует меню.");
+ billingDetail.append(note);
+ const kind=data.service_until?"renewal":"connection",amount=kind==="connection"?data.connection_rub:data.monthly_rub;
+ const action=node("button","action",kind==="connection"?"Подтвердить подключение · "+rub(amount||0):"Подтвердить продление · "+rub(amount||0));action.type="button";
+ action.disabled=!data.is_active||data.legacy_locked||!data.plan_key||!amount;action.onclick=()=>savePayment(data,kind,amount,action);
+ const refresh=node("button","action secondary","Обновить историю");refresh.type="button";refresh.onclick=()=>loadBilling(data.slug);
+ const actions=node("div","billing-actions");actions.append(action,refresh);billingDetail.append(actions);
+ if(action.disabled)billingDetail.append(node("p","payment-notice","Для учёта оплат нужен активный ресторан с назначенным тарифом. Исходное меню Cartel защищено."));
+ billingDetail.append(node("h4","","История оплат (последние 100)"));
+ if(!data.payments.length)billingDetail.append(node("p","payment-notice","Оплат пока нет."));
+ for(const payment of data.payments)billingDetail.append(node("div","payment-row",payment.paid_on+" · "+(payment.kind==="connection"?"Подключение":"Продление")+" · "+planNames[payment.plan_key]+" · "+rub(payment.amount_rub)+" · "+payment.service_from+" — "+payment.service_until));
+}
+async function loadBilling(slug){
+ if(billingBusy)return;
+ const seq=++detailSequence;pendingPayment=null;selectedBilling=null;billingDetail.hidden=false;billingDetail.replaceChildren(node("p","","Загрузка истории..."));
+ try{const data=await adminCall("restaurants/"+encodeURIComponent(slug)+"/billing");if(seq===detailSequence)showBilling(data);}
+ catch(error){if(seq===detailSequence)billingDetail.replaceChildren(node("p","","Не удалось загрузить историю: "+error.message));}
+}
+async function savePayment(data,kind,amount,button){
+ if(billingBusy||selectedBilling!==data)return;
+ let token;try{token=tokenValue();}catch(error){directoryStatus.textContent=error.message;return;}
+ if(!confirm("Подтвердить фактически полученные "+rub(amount)+" за "+(kind==="connection"?"подключение":"продление")+" ресторана "+data.name+"?"))return;
+ if(!pendingPayment)pendingPayment={id:crypto.randomUUID(),kind,expected_plan:data.plan_key,expected_amount_rub:amount,expected_until:data.service_until};
+ billingBusy=true;button.disabled=true;
+ try{
+  const result=await adminCall("restaurants/"+encodeURIComponent(data.slug)+"/billing","POST",pendingPayment,token);
+  pendingPayment=null;showBilling(result);directoryStatus.textContent="Оплата записана. Обновите реестр для пересчёта итогов.";document.getElementById("token").value="";
+ }catch(error){directoryStatus.textContent="Запись не подтверждена: "+error.message+". Повтор использует тот же идентификатор; при изменении тарифа обновите историю.";}
+ finally{billingBusy=false;button.disabled=false;}
+}
 form.addEventListener("submit",async event=>{event.preventDefault();submit.disabled=true;status.textContent="Создаём ресторан и владельца одним действием…";document.getElementById("result").style.display="none";
 const token=document.getElementById("token").value,slug=document.getElementById("slug").value.trim(),name=document.getElementById("name").value.trim(),email=document.getElementById("email").value.trim(),password=document.getElementById("password").value,currency=document.getElementById("currency").value.trim(),timezone=document.getElementById("timezone").value.trim(),template_key=document.getElementById("template").value;
 try{const r=await fetch("/api/admin/onboard",{method:"POST",headers:{"authorization":"Bearer "+token,"content-type":"application/json"},body:JSON.stringify({slug,name,email,password,currency,timezone,template_key,plan_key:planSelect.value})});const data=await r.json();if(!r.ok)throw Error(data.message||data.error||"Ошибка API");

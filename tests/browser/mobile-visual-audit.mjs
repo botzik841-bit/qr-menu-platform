@@ -42,6 +42,8 @@ const dashboard = await readFile(join(process.cwd(),"public","dashboard.html"),"
 const adminHtml=await readFile(join(process.cwd(),"public","platform-admin.html"),"utf8");
 let publishedTemplate="minimal";
 let fixturePlan="premium",planWrites=0;
+let billingWrites=0,fixturePayments=[];
+const fixtureBilling=()=>({slug:"owner-demo",name:"Демо владельца",plan_key:fixturePlan,is_active:true,legacy_locked:false,created_at:"2026-12-11",today:"2026-12-12",service_until:fixturePayments[0]?.service_until||null,connection_rub:{start:4900,business:7900,premium:11900}[fixturePlan],monthly_rub:{start:490,business:690,premium:990}[fixturePlan],billing_status:fixturePayments.length?"paid":"untracked",payments:fixturePayments});
 let writes=0;
 const recordedEvents=[];
 let analyticsFixtureLevel="advanced";
@@ -51,6 +53,23 @@ const server = createServer((req,res)=>{
   const path = decodeURIComponent(url.pathname);
   if(path==="/dashboard"){res.writeHead(200,{"content-type":"text/html;charset=utf-8"});res.end(dashboard);}
   else if(path==="/platform-admin"){res.writeHead(200,{"content-type":"text/html;charset=utf-8"});res.end(adminHtml);}
+  else if(path==="/api/admin/restaurants"){
+    const data=fixtureBilling(),q=url.searchParams.get("q")||"",filter=url.searchParams.get("status")||"all";
+    const matches=data.slug.includes(q)&&(filter==="all"||filter===data.billing_status);
+    res.writeHead(200,{"content-type":"application/json"});res.end(JSON.stringify({today:data.today,summary:{restaurants:1,active:1,overdue:0,received_rub:fixturePayments.reduce((n,p)=>n+p.amount_rub,0),monthly_expected_rub:fixturePayments.length?data.monthly_rub:0},restaurants:matches?[data]:[],next_cursor:null}));
+  }
+  else if(path==="/api/admin/restaurants/owner-demo/billing"){
+    const respond=()=>{res.writeHead(200,{"content-type":"application/json"});res.end(JSON.stringify(fixtureBilling()));};
+    if(req.method==="GET")respond();
+    else{let body="";req.on("data",chunk=>body+=chunk);req.on("end",()=>{
+      const payment=JSON.parse(body);
+      if(!fixturePayments.some(p=>p.id===payment.id)){
+        const data=fixtureBilling();
+        fixturePayments.unshift({id:payment.id,kind:payment.kind,plan_key:data.plan_key,amount_rub:payment.expected_amount_rub,paid_on:data.today,service_from:data.service_until||data.today,service_until:payment.kind==="connection"?"2027-01-12":"2027-02-12"});
+        billingWrites++;
+      }respond();
+    });}
+  }
   else if(path==="/api/admin/restaurants/owner-demo/plan"){
     const respond=()=>{res.writeHead(200,{"content-type":"application/json"});res.end(JSON.stringify({ok:true,restaurant:"owner-demo",plan_key:fixturePlan,cart_enabled:fixturePlan!=="start",analytics_level:analyticsFixtureLevel,legacy_locked:false}));};
     if(req.method==="GET")respond();
@@ -306,6 +325,36 @@ try {
   await admin.locator("#slug").fill("another-cafe");
   check(await admin.locator("#savePlan").isDisabled(),"changing restaurant invalidates checked state");
   await admin.screenshot({path:join(out,"admin-plan-390.png"),fullPage:true,animations:"disabled"});captures++;
+  await admin.locator("#token").fill("fixture-admin-token-not-a-real-secret-123456");
+  await admin.locator("#restaurant-search").fill("owner-demo");
+  await admin.locator("#load-directory").click();
+  await admin.locator(".restaurant-record").waitFor();
+  check(await admin.locator(".restaurant-record").count()===1,"directory search result");
+  await admin.getByRole("button",{name:"Управлять",exact:true}).click();
+  await admin.getByRole("button",{name:"Подтвердить подключение",exact:false}).waitFor();
+  check(billingWrites===0,"opening billing is read only");
+  admin.once("dialog",dialog=>dialog.dismiss());
+  await admin.getByRole("button",{name:"Подтвердить подключение",exact:false}).click();
+  check(billingWrites===0,"cancelled confirmation does not record payment");
+  admin.once("dialog",dialog=>dialog.accept());
+  await admin.getByRole("button",{name:"Подтвердить подключение",exact:false}).click();
+  await admin.locator(".payment-row").waitFor();
+  check(billingWrites===1&&fixturePayments[0].amount_rub===4900,"confirmed START connection");
+  check(await admin.locator("#token").inputValue()==="","payment clears token");
+  await admin.locator("#token").fill("fixture-admin-token-not-a-real-secret-123456");
+  await admin.getByRole("button",{name:"Подтвердить продление",exact:false}).waitFor();
+  admin.once("dialog",dialog=>dialog.accept());
+  await admin.getByRole("button",{name:"Подтвердить продление",exact:false}).click();
+  await admin.waitForFunction(()=>document.querySelectorAll(".payment-row").length===2);
+  check(billingWrites===2&&fixturePayments[0].amount_rub===490,"renewal records exact monthly amount");
+  await admin.locator("#token").fill("fixture-admin-token-not-a-real-secret-123456");
+  await admin.locator("#billing-filter").selectOption("paid");
+  await admin.locator("#load-directory").click();
+  await admin.waitForFunction(()=>Array.from(document.querySelectorAll("#billing-summary .billing-tile strong")).some(el=>Number(el.textContent.replace(/[^0-9]/g,""))===5390));
+  check(billingWrites===2,"refreshing summary must not add payments");
+  check(await admin.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth),"billing admin mobile width");
+  await admin.screenshot({path:join(out,"admin-billing-390.png"),fullPage:true,animations:"disabled"});captures++;
+  console.log("PASS admin directory and confirmed payment workflow");
   await admin.close();
   await owner.reload();
   await owner.locator('[data-view="overview"]').click();
@@ -320,7 +369,7 @@ try {
   console.log("PASS admin plan assignment and owner entitlement display");
 
 } catch(error) {
-  failures.push("Setup/misc: "+error.message);
+  failures.push("Setup/misc: "+(error.stack||error.message));
 } finally {
   await browser?.close();
   await new Promise(resolve=>server.close(resolve));
