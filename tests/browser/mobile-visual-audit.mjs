@@ -41,6 +41,7 @@ const jsonFor = (slug) => {
 const dashboard = await readFile(join(process.cwd(),"public","dashboard.html"),"utf8");
 const adminHtml=await readFile(join(process.cwd(),"public","platform-admin.html"),"utf8");
 const qrBundle=await readFile(join(process.cwd(),"public","qr-code.js"));
+const commercialHtml=await readFile(join(process.cwd(),"public","platform-info.html"),"utf8");
 let publishedTemplate="minimal";
 let fixtureBrand={subtitle:null,accent:null,logo:null},brandWrites=0;
 let fixturePlan="premium",planWrites=0;
@@ -54,6 +55,7 @@ const server = createServer((req,res)=>{
   const url = new URL(req.url, "http://localhost");
   const path = decodeURIComponent(url.pathname);
   if(path==="/dashboard"){res.writeHead(200,{"content-type":"text/html;charset=utf-8"});res.end(dashboard);}
+  else if(path==="/platform/info"){res.writeHead(200,{"content-type":"text/html;charset=utf-8"});res.end(commercialHtml);}
   else if(path==="/platform-admin"){res.writeHead(200,{"content-type":"text/html;charset=utf-8"});res.end(adminHtml);}
   else if(path==="/api/admin/restaurants"){
     const data=fixtureBilling(),q=url.searchParams.get("q")||"",filter=url.searchParams.get("status")||"all";
@@ -426,6 +428,21 @@ try {
   check(await owner.locator('input').evaluateAll(nodes=>nodes.some(n=>n.value==="Суп")&&nodes.some(n=>n.value==="Буррата")&&nodes.some(n=>n.value==="Морс")),"import preserves existing dishes and adds new ones");
   await owner.close();
   console.log("PASS text import validation and append-only staging");
+  for(const width of [320,390,1280]){
+    const sales=await browser.newPage({viewport:{width,height:900}});
+    await sales.route("**/*",route=>route.request().url().startsWith(origin)?route.continue():route.abort());
+    await sales.goto(origin+"/platform/info");
+    check(await sales.locator(".plan").count()===3,"three commercial plans");
+    check(await sales.locator(".demo").count()===5,"five commercial designs");
+    check(await sales.locator(".plan .monthly").allTextContents().then(values=>values.join("|")==="490 ₽ / мес.|690 ₽ / мес.|990 ₽ / мес."),"approved commercial prices");
+    check(await sales.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth),"commercial page no horizontal overflow");
+    await sales.getByRole("button",{name:"Выбрать PREMIUM",exact:true}).click();
+    check(await sales.locator("#request-plan").inputValue()==="PREMIUM","request selected tariff");
+    check((await sales.locator("#request-text").inputValue()).includes("PREMIUM"),"request text updated");
+    await sales.screenshot({path:join(out,"commercial-"+width+".png"),fullPage:true,animations:"disabled"});captures++;
+    await sales.close();
+  }
+  console.log("PASS commercial page pricing and mobile layout");
 
 } catch(error) {
   failures.push("Setup/misc: "+(error.stack||error.message));
