@@ -639,6 +639,26 @@ h1,h2,.dish h3{font-family:var(--heading)}
 :root[data-template="cartel"][data-cartel-theme="svet"] .cart-qty button,:root[data-template="cartel"][data-cartel-theme="svet"] .cart-close,:root[data-template="cartel"][data-cartel-theme="svet"] .cart-clear{background:#eee5d8;color:#1e1a15;border-color:rgba(127,95,28,.3)}
 @media(max-width:560px){:root[data-template="cartel"] .head{min-height:132px;padding:22px 14px}:root[data-template="cartel"] .head h1{font-size:31px;letter-spacing:.1em}:root[data-template="cartel"] #theme-toggle{padding:8px 9px;font-size:11px}}
 
+
+/* Cartel polish: make prices easier to scan and category labels readable in Graphite. */
+:root[data-template="cartel"] #content>section>.dish .dish-title-row>.price{font-size:15px!important;font-weight:900!important;letter-spacing:.01em;padding:5px 9px}
+:root[data-template="cartel"][data-cartel-theme="grafit"] .category-name,
+:root[data-template="cartel"][data-cartel-theme="grafit"] .category-meta,
+:root[data-template="cartel"][data-cartel-theme="grafit"] .overview-heading h2,
+:root[data-template="cartel"][data-cartel-theme="grafit"] .overview-heading p,
+:root[data-template="cartel"][data-cartel-theme="grafit"] .category-total,
+:root[data-template="cartel"][data-cartel-theme="grafit"] #categories a,
+:root[data-template="cartel"][data-cartel-theme="grafit"] #content>section>.section-heading h2,
+:root[data-template="cartel"][data-cartel-theme="grafit"] #content>section>.section-heading .item-count{color:#f5f5f2!important}
+:root[data-template="cartel"][data-cartel-theme="grafit"] #categories a{border-color:rgba(255,255,255,.3)}
+:root[data-template="cartel"][data-cartel-theme="grafit"] .category-tile{background:#252525;border-color:rgba(255,255,255,.25)}
+@media(max-width:700px){
+ :root[data-template="cartel"] #content>section>.dish .dish-title-row>.price{font-size:14px!important;padding:4px 8px}
+}
+@media(max-width:380px){
+ :root[data-template="cartel"] #content>section>.dish .dish-title-row>.price{font-size:13px!important;padding:4px 7px}
+}
+
 </style>
 </head>
 <body>
