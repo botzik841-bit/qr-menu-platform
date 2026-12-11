@@ -131,24 +131,32 @@ if(crossTenant.status!==404)throw Error("Cross-tenant template update was not re
 // Test aggregate analytics on this disposable tenant only.
 const statsPath="/api/owner/"+slug+"/analytics?days=7";
 const analyticsPath="/api/public/"+slug+"/analytics";
-const setAnalytics=async level=>request("/api/admin/restaurants/"+slug+"/analytics",{method:"PUT",headers:{authorization:"Bearer "+adminToken,"content-type":"application/json"},body:JSON.stringify({level})});
+const setPlan=async plan_key=>request("/api/admin/restaurants/"+slug+"/plan",{method:"PUT",headers:{authorization:"Bearer "+adminToken,"content-type":"application/json"},body:JSON.stringify({plan_key})});
+const initialPlan=(await request("/api/admin/restaurants/"+slug+"/plan",{headers:{authorization:"Bearer "+adminToken}})).data;
+if(initialPlan.plan_key!=="start"||initialPlan.cart_enabled!==false||initialPlan.analytics_level!=="off")throw Error("New restaurant must start on START");
+const forbiddenPlan=await fetch(base+"/api/admin/restaurants/"+slug+"/plan",{method:"PUT",headers:{cookie,"content-type":"application/json"},body:JSON.stringify({plan_key:"premium"})});
+if(forbiddenPlan.status!==401)throw Error("Owner could change their plan");
 const sendEvent=async(kind,subject_id)=>{
   const event=await fetch(base+analyticsPath,{method:"POST",headers:{origin:base,referer:base+"/"+slug,"content-type":"application/json"},body:JSON.stringify({kind,subject_id})});
   if(event.status!==204)throw Error("Analytics event returned HTTP "+event.status);
 };
 if((await request(statsPath,{headers:{cookie}})).data.level!=="off")throw Error("Analytics must default to off");
-await setAnalytics("basic");
+const businessPlan=(await setPlan("business")).data;
+if(businessPlan.plan_key!=="business"||businessPlan.cart_enabled!==true||businessPlan.analytics_level!=="basic")throw Error("BUSINESS features incorrect");
 await sendEvent("view");await sendEvent("view");await sendEvent("category","e2e-menu");
 const basicStats=(await request(statsPath,{headers:{cookie}})).data;
 if(basicStats.level!=="basic"||basicStats.total!==2||basicStats.daily.length!==7||basicStats.hourly.length!==24||basicStats.categories!==undefined)throw Error("Basic analytics counters incorrect");
-await setAnalytics("advanced");
-await request("/api/admin/restaurants/"+slug+"/cart",{method:"PUT",headers:{authorization:"Bearer "+adminToken,"content-type":"application/json"},body:JSON.stringify({enabled:true})});
+const premiumPlan=(await setPlan("premium")).data;
+if(premiumPlan.plan_key!=="premium"||premiumPlan.cart_enabled!==true||premiumPlan.analytics_level!=="advanced")throw Error("PREMIUM features incorrect");
 await sendEvent("category","e2e-menu");await sendEvent("cart_add",savedDish[6]);await sendEvent("cart_add","not-a-real-dish");
 const advancedStats=(await request(statsPath,{headers:{cookie}})).data;
 if(advancedStats.level!=="advanced"||advancedStats.total!==2||advancedStats.categories?.[0]?.count!==1||advancedStats.cart_additions?.length!==1||advancedStats.cart_additions[0].count!==1)throw Error("Advanced analytics counters incorrect");
 const anonymousStats=await fetch(base+statsPath);if(anonymousStats.status!==401)throw Error("Anonymous analytics read allowed");
 const otherStats=await fetch(base+"/api/owner/cartel/analytics?days=7",{headers:{cookie}});if(otherStats.status!==404)throw Error("Cross-tenant analytics read allowed");
-await setAnalytics("off");
+const startPlan=(await setPlan("start")).data;
+if(startPlan.plan_key!=="start"||startPlan.cart_enabled!==false||startPlan.analytics_level!=="off")throw Error("START downgrade incorrect");
+const afterPlans=(await request("/api/public/"+slug+"/menu")).data;
+if(JSON.stringify(afterPlans.sections)!==JSON.stringify(publicMenuWithPhoto.data.sections)||afterPlans.restaurant.id!==publicMenuWithPhoto.data.restaurant.id)throw Error("Plan changes modified content or URL");
 if((await request(statsPath,{headers:{cookie}})).data.level!=="off")throw Error("Analytics feature did not disable");
 const publicPage = await request("/" + slug);
 if (publicPage.response.url !== base + "/" + slug ||
@@ -207,6 +215,8 @@ console.log(JSON.stringify({
   ownerTemplateSwitch: "ok",
   ownerTemplatePreview: "ok",
   ownerTemplateIsolation: "ok",
+  planTransitions: "ok",
+  planIsolation: "ok",
   analyticsBasic: "ok",
   analyticsAdvanced: "ok",
   analyticsIsolation: "ok",
