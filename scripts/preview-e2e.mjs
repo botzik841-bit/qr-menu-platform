@@ -110,6 +110,24 @@ const publicDishWithPhoto = publicMenuWithPhoto.data.sections.find(item => item.
 if (publicDishWithPhoto?.[5] !== photoResult.image_url) {
   throw new Error("Uploaded photo URL was not published in the public menu snapshot");
 }
+// Template selection must be isolated from content, photos, QR and cart flags.
+const oldTemplate=publicMenuWithPhoto.data.restaurant.template_key;
+const templatePreview=await request("/api/owner/"+slug+"/preview?template=warm",{headers:{cookie}});
+if(!templatePreview.raw.includes('window.__QR_MENU_PREVIEW_TEMPLATE__="warm"'))throw Error("Owner preview did not select Warm");
+const afterPreview=await request("/api/public/"+slug+"/menu");
+if(afterPreview.data.restaurant.template_key!==oldTemplate)throw Error("Preview published a change");
+for(const template_key of ["luxury","minimal","modern","warm","cartel",oldTemplate]){
+  const selected=await request("/api/owner/"+slug+"/template",{method:"PUT",headers:{cookie,"content-type":"application/json"},body:JSON.stringify({template_key})});
+  if(selected.data.template_key!==template_key||selected.data.public_url!=="/"+slug)throw Error("Template selection changed the menu URL");
+  const live=await request("/api/public/"+slug+"/menu");
+  if(live.data.restaurant.template_key!==template_key||JSON.stringify(live.data.sections)!==JSON.stringify(publicMenuWithPhoto.data.sections)||live.data.restaurant.cart_enabled!==publicMenuWithPhoto.data.restaurant.cart_enabled)throw Error("Template switch modified published menu content or cart setting");
+}
+const forbiddenTemplate=await fetch(base+"/api/owner/"+slug+"/template",{method:"PUT",headers:{"content-type":"application/json"},body:JSON.stringify({template_key:"warm"})});
+if(forbiddenTemplate.status!==401)throw Error("Anonymous template update was not rejected");
+const invalidTemplate=await fetch(base+"/api/owner/"+slug+"/template",{method:"PUT",headers:{cookie,"content-type":"application/json"},body:JSON.stringify({template_key:"invalid"})});
+if(invalidTemplate.status!==422)throw Error("Invalid template was not rejected");
+const crossTenant=await fetch(base+"/api/owner/cartel/template",{method:"PUT",headers:{cookie,"content-type":"application/json"},body:JSON.stringify({template_key:"warm"})});
+if(crossTenant.status!==404)throw Error("Cross-tenant template update was not rejected");
 const publicPage = await request("/" + slug);
 if (publicPage.response.url !== base + "/" + slug ||
     !publicPage.raw.includes('window.__QR_MENU_SLUG__="' + slug + '"')) {
@@ -164,6 +182,9 @@ console.log(JSON.stringify({
   publicPhotoSnapshot: "ok",
   publicMenu: "ok",
   tenantUrl: "ok",
+  ownerTemplateSwitch: "ok",
+  ownerTemplatePreview: "ok",
+  ownerTemplateIsolation: "ok",
   localQrAsset: "ok",
   passwordChange: "ok",
   passwordSessionRotation: "ok",

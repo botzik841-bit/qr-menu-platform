@@ -745,6 +745,7 @@ h1,h2,.dish h3{font-family:var(--heading)}
  :root[data-template][data-theme="dark"] #theme-toggle::before,
  :root[data-template="cartel"][data-cartel-theme] #theme-toggle::before{content:""}
 }
+.preview-notice{margin:0 0 12px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--surface);color:var(--ink);font-size:13px;text-align:center;font-weight:700}
 </style>
 </head>
 <body>
@@ -768,7 +769,7 @@ h1,h2,.dish h3{font-family:var(--heading)}
     </section>
   </div>
 </main>
-<script>const themeKey="qr-menu-public-theme";let isCartelMenu=false,cartelTheme="klen",cartelThemeKey="";function applyTheme(theme){document.documentElement.dataset.theme=theme;const button=document.getElementById("theme-toggle");if(button){button.textContent=theme==="dark"?"Светлая тема":"Тёмная тема";button.setAttribute("aria-label",theme==="dark"?"Включить светлую тему":"Включить тёмную тему")}}function applyCartelTheme(theme){cartelTheme=theme;document.documentElement.dataset.cartelTheme=theme;applyTheme(theme==="svet"?"light":"dark");const button=document.getElementById("theme-toggle");if(button){button.textContent=({klen:"Клён",grafit:"Графит",svet:"Светлая"})[theme]+" · тема";button.setAttribute("aria-label","Сменить тему Cartel")}}const savedTheme=localStorage.getItem(themeKey);applyTheme(savedTheme||"light");document.getElementById("theme-toggle").addEventListener("click",()=>{if(isCartelMenu){const order=["klen","grafit","svet"];const next=order[(order.indexOf(cartelTheme)+1)%order.length];localStorage.setItem(cartelThemeKey,next);applyCartelTheme(next);return;}const next=document.documentElement.dataset.theme==="dark"?"light":"dark";localStorage.setItem(themeKey,next);applyTheme(next)});(async()=>{
+<script>const previewTemplate=window.__QR_MENU_PREVIEW_TEMPLATE__;const previewMode=typeof previewTemplate==="string";const localThemeState=new Map();const menuStorage=previewMode?{getItem:key=>localThemeState.get(key)??null,setItem:(key,value)=>localThemeState.set(key,String(value))}:localStorage;const themeKey="qr-menu-public-theme";let isCartelMenu=false,cartelTheme="klen",cartelThemeKey="";function applyTheme(theme){document.documentElement.dataset.theme=theme;const button=document.getElementById("theme-toggle");if(button){button.textContent=theme==="dark"?"Светлая тема":"Тёмная тема";button.setAttribute("aria-label",theme==="dark"?"Включить светлую тему":"Включить тёмную тему")}}function applyCartelTheme(theme){cartelTheme=theme;document.documentElement.dataset.cartelTheme=theme;applyTheme(theme==="svet"?"light":"dark");const button=document.getElementById("theme-toggle");if(button){button.textContent=({klen:"Клён",grafit:"Графит",svet:"Светлая"})[theme]+" · тема";button.setAttribute("aria-label","Сменить тему Cartel")}}const savedTheme=menuStorage.getItem(themeKey);applyTheme(savedTheme||"light");document.getElementById("theme-toggle").addEventListener("click",()=>{if(isCartelMenu){const order=["klen","grafit","svet"];const next=order[(order.indexOf(cartelTheme)+1)%order.length];menuStorage.setItem(cartelThemeKey,next);applyCartelTheme(next);return;}const next=document.documentElement.dataset.theme==="dark"?"light":"dark";menuStorage.setItem(themeKey,next);applyTheme(next)});(async()=>{
   const pathSlug=location.pathname.split("/").filter(Boolean)[0]||"";
   const slug=window.__QR_MENU_SLUG__||pathSlug;
   const content=document.getElementById("content");
@@ -818,9 +819,9 @@ h1,h2,.dish h3{font-family:var(--heading)}
     }
 
     const allowedTemplates=new Set(["luxury","minimal","modern","warm","cartel"]);
-    const selectedTemplate=allowedTemplates.has(data.restaurant.template_key)?data.restaurant.template_key:"minimal";
-    document.documentElement.dataset.template=selectedTemplate;isCartelMenu=selectedTemplate==="cartel";if(isCartelMenu){cartelThemeKey="qr-menu-cartel-theme:"+slug;const savedCartelTheme=localStorage.getItem(cartelThemeKey);applyCartelTheme(["klen","grafit","svet"].includes(savedCartelTheme)?savedCartelTheme:"klen");}
-    document.title=data.restaurant.name+" — меню";
+    const selectedTemplate=allowedTemplates.has(previewTemplate)?previewTemplate:allowedTemplates.has(data.restaurant.template_key)?data.restaurant.template_key:"minimal";
+    document.documentElement.dataset.template=selectedTemplate;isCartelMenu=selectedTemplate==="cartel";if(isCartelMenu){cartelThemeKey="qr-menu-cartel-theme:"+slug;const savedCartelTheme=menuStorage.getItem(cartelThemeKey);applyCartelTheme(["klen","grafit","svet"].includes(savedCartelTheme)?savedCartelTheme:"klen");}
+    document.title=data.restaurant.name+" — меню";if(previewMode){document.title="Предпросмотр · "+document.title;const note=el("p","preview-notice","Предпросмотр оформления · изменения не опубликованы");document.querySelector("main").prepend(note);}
     const cartEnabled=data.restaurant.cart_enabled===true;
     restaurantHeading.textContent=data.restaurant.name;
     content.replaceChildren();
@@ -892,11 +893,11 @@ h1,h2,.dish h3{font-family:var(--heading)}
       const shade=document.getElementById("cart-shade"),lines=document.getElementById("cart-lines"),grand=document.getElementById("cart-grand-total");
       const money=value=>new Intl.NumberFormat("ru-RU",{maximumFractionDigits:2}).format(value)+" "+(data.restaurant.currency||"");
       let cart={};
-      try{const saved=JSON.parse(localStorage.getItem(cartKey)||"{}");if(saved&&typeof saved==="object"&&!Array.isArray(saved))cart=saved;}catch{}
+      try{const saved=JSON.parse(menuStorage.getItem(cartKey)||"{}");if(saved&&typeof saved==="object"&&!Array.isArray(saved))cart=saved;}catch{}
       const dishMap=new Map();
       visibleSections.forEach(section=>(section.items||[]).forEach(item=>{if(Array.isArray(item)&&item[6]){const price=typeof item[1]==="number"?item[1]:(typeof item[1]==="string"&&/^\d+(?:[.,]\d{1,2})?$/.test(item[1].trim())?Number(item[1].trim().replace(",",".")):NaN);if(Number.isFinite(price)&&price>=0&&item[7]!==false)dishMap.set(String(item[6]),{id:String(item[6]),name:String(item[0]||""),price});}}));
       Object.keys(cart).forEach(id=>{if(!dishMap.has(id)||!Number.isInteger(cart[id])||cart[id]<1||cart[id]>99)delete cart[id];});
-      const save=()=>{try{localStorage.setItem(cartKey,JSON.stringify(cart));}catch{}};
+      const save=()=>{try{menuStorage.setItem(cartKey,JSON.stringify(cart));}catch{}};
       const count=()=>Object.values(cart).reduce((sum,n)=>sum+n,0);
       const total=()=>Object.entries(cart).reduce((sum,[id,n])=>sum+(dishMap.get(id)?.price||0)*n,0);
       const render=()=>{

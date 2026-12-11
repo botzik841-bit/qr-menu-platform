@@ -38,10 +38,32 @@ const jsonFor = (slug) => {
     sections:[{title:"Закуски",items:items.slice(0,2)},{title:"Основные блюда",items:items.slice(2)},{title:"Напитки",items:[dish("Чай",150,"dish-5","","Чёрный чай","250 мл")]}]
   };
 };
+const dashboard = await readFile(join(process.cwd(),"public","dashboard.html"),"utf8");
+let publishedTemplate="minimal";
+let writes=0;
+const ownerFixture=()=>({restaurant:{id:"owner-demo",name:"Демо владельца",currency:"₽",template_key:publishedTemplate,cart_enabled:true},sections:[{id:"food",title:"Закуски",group:"kitchen",visible:true,items:items.slice(0,2)}]});
 const server = createServer((req,res)=>{
   const url = new URL(req.url, "http://localhost");
   const path = decodeURIComponent(url.pathname);
-  if (path.startsWith("/api/public/") && path.endsWith("/menu")) {
+  if(path==="/dashboard"){res.writeHead(200,{"content-type":"text/html;charset=utf-8"});res.end(dashboard);}
+  else if(path==="/qr-code.js"){res.writeHead(200,{"content-type":"application/javascript"});res.end("window.QRMenuCode={render:async()=>{}};");}
+  else if(path==="/api/owner"){res.writeHead(200,{"content-type":"application/json"});res.end(JSON.stringify({restaurants:[{slug:"owner-demo",name:"Демо владельца"}]}));}
+  else if(path==="/api/owner/owner-demo"){res.writeHead(200,{"content-type":"application/json"});res.end(JSON.stringify({menu:ownerFixture()}));}
+  else if(path==="/api/owner/owner-demo/template"&&req.method==="PUT"){
+    let body="";req.on("data",chunk=>body+=chunk);req.on("end",()=>{
+      const key=JSON.parse(body).template_key;
+      publishedTemplate=key;writes++;
+      res.writeHead(200,{"content-type":"application/json"});res.end(JSON.stringify({ok:true,template_key:key,public_url:"/owner-demo"}));
+    });
+  }
+  else if(path==="/api/owner/owner-demo/preview"){
+    const key=url.searchParams.get("template");
+    res.writeHead(200,{"content-type":"text/html;charset=utf-8"});
+    res.end(html.toString().replace("</head>","<script>window.__QR_MENU_SLUG__='owner-demo';window.__QR_MENU_PREVIEW_TEMPLATE__="+JSON.stringify(key)+";</script></head>"));
+  }
+  else if(path==="/api/public/owner-demo/menu"){res.writeHead(200,{"content-type":"application/json"});res.end(JSON.stringify(ownerFixture()));}
+  else if(path==="/owner-demo"){res.writeHead(200,{"content-type":"text/html;charset=utf-8"});res.end(html);}
+  else if (path.startsWith("/api/public/") && path.endsWith("/menu")) {
     const slug = path.slice("/api/public/".length,-"/menu".length);
     const data = jsonFor(slug);
     res.writeHead(data ? 200 : 404, {"content-type":"application/json;charset=utf-8"});
@@ -191,6 +213,32 @@ try {
     else check(await misc.locator(".cart-stepper").count()===0&&await misc.locator("#cart-bar").isHidden(),"disabled calculator");
   }
   await misc.close();
+  const owner=await browser.newPage({viewport:{width:390,height:844}});
+  await owner.route("**/*",route=>route.request().url().startsWith(origin)?route.continue():route.abort());
+  await owner.goto(origin+"/dashboard",{waitUntil:"domcontentloaded"});
+  await owner.locator('[data-view="appearance"]').click();
+  check(await owner.locator(".template-choice").count()===5,"owner appearance lists five templates");
+  await owner.locator('[data-template-key="warm"]').click();
+  check(writes===0,"choosing a template must not publish");
+  const previewLink=owner.locator(".template-preview");
+  const [popup]=await Promise.all([owner.waitForEvent("popup"),previewLink.click()]);
+  await popup.locator(".dish").first().waitFor();
+  check(await popup.locator("html").getAttribute("data-template")==="warm","preview renders selected skin");
+  check(await popup.locator(".preview-notice").isVisible(),"preview notice visible");
+  check(publishedTemplate==="minimal"&&writes===0,"preview never publishes");
+  await popup.locator(".cart-stepper-plus").first().click();
+  check(await popup.evaluate(()=>localStorage.getItem("qr-menu-cart:owner-demo"))===null,"preview cart must not persist");
+  await popup.close();
+  await owner.getByRole("button",{name:"Сохранить оформление",exact:true}).click();
+  await owner.waitForFunction(()=>document.querySelector(".template-current")?.textContent.includes("Warm"));
+  check(publishedTemplate==="warm"&&writes===1,"owner explicitly publishes selected template");
+  await owner.reload();
+  await owner.locator('[data-template-key="warm"][aria-pressed="true"]').waitFor();
+  check(await owner.getByRole("button",{name:"Сохранить оформление",exact:true}).isDisabled(),"published template remains selected after reload");
+  await owner.screenshot({path:join(out,"owner-template-picker-390.png"),fullPage:true,animations:"disabled"});captures++;
+  await owner.close();
+  console.log("PASS owner template preview and publication");
+
 } catch(error) {
   failures.push("Setup/misc: "+error.message);
 } finally {
