@@ -46,8 +46,9 @@ button:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid var(-
 <div class="field"><label for="currency">Валюта</label><input id="currency" value="₽" maxlength="8"></div>
 <label class="field">Часовой пояс<input id="timezone" value="Europe/Moscow" required></label>
 <label class="field">Дизайн публичного меню<select id="template"><option value="minimal" selected>Минимализм — светлый и чистый</option><option value="luxury">Премиум — тёмный и элегантный</option><option value="modern">Современный — выразительный и контрастный</option><option value="warm">Тёплый — уютный и натуральный</option><option value="cartel">Cartel — клён, графит и светлая тема</option></select></label>
+<label class="field">Аналитика существующего ресторана<select id="analyticsLevel"><option value="off">Выключена · START</option><option value="basic">Базовая · BUSINESS</option><option value="advanced">Расширенная · PREMIUM</option></select></label>
 <label class="field">Корзина-калькулятор для существующего ресторана<select id="cartEnabled"><option value="false" selected>Выключена</option><option value="true">Включена</option></select></label>
-</div><div class="actions"><button class="action" id="submit">Создать ресторан и владельца</button><button class="action secondary" id="recover" type="button">Назначить владельца существующему ресторану</button><button class="action tertiary" id="resetPassword" type="button">Сбросить пароль владельца</button><button class="action secondary" id="cartAccess" type="button">Сохранить настройку корзины для ресторана</button></div><div id="status" role="status"></div>
+</div><div class="actions"><button class="action" id="submit">Создать ресторан и владельца</button><button class="action secondary" id="recover" type="button">Назначить владельца существующему ресторану</button><button class="action tertiary" id="resetPassword" type="button">Сбросить пароль владельца</button><button class="action secondary" id="analyticsAccess" type="button">Сохранить настройку аналитики</button><button class="action secondary" id="cartAccess" type="button">Сохранить настройку корзины для ресторана</button></div><div id="status" role="status"></div>
 <div class="result" id="result"><strong>Ресторан создан</strong><p><a id="menuLink" target="_blank" rel="noopener"></a></p><p><a href="/login">Вход владельца</a></p><img id="qr" alt="QR-код меню" width="180" height="180"></div>
 </form></section><p class="warning">Токен администратора предоставляет полный доступ к управлению платформой. Используйте эту страницу только по HTTPS на доверенном устройстве. Токен не сохраняется в браузере и очищается после успешного действия.</p></main>
 <script src="/qr-code.js"></script><script>const themeKey="qr-menu-admin-theme";function applyTheme(theme){document.documentElement.dataset.theme=theme;const button=document.getElementById("theme-toggle");button.textContent=theme==="dark"?"Светлая тема":"Тёмная тема"}const savedTheme=localStorage.getItem(themeKey);applyTheme(savedTheme||(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light"));document.getElementById("theme-toggle").addEventListener("click",()=>{const next=document.documentElement.dataset.theme==="dark"?"light":"dark";localStorage.setItem(themeKey,next);applyTheme(next)});
@@ -66,6 +67,15 @@ status.textContent=enabled?"Корзина-калькулятор включен
 document.getElementById("token").value="";
 }catch(error){status.textContent="Не удалось изменить доступ к корзине: "+error.message;}
 finally{button.disabled=false;}
+});
+document.getElementById("analyticsAccess").addEventListener("click",async()=>{
+ const token=document.getElementById("token").value,slug=document.getElementById("slug").value.trim(),level=document.getElementById("analyticsLevel").value,button=document.getElementById("analyticsAccess");
+ if(!token||token.length<32||!slug){status.textContent="Укажите ADMIN_TOKEN и slug ресторана.";return;}
+ if(!confirm("Изменить уровень аналитики для "+slug+"?"))return;
+ button.disabled=true;status.textContent="Сохраняем настройку аналитики…";
+ try{const r=await fetch("/api/admin/restaurants/"+encodeURIComponent(slug)+"/analytics",{method:"PUT",headers:{authorization:"Bearer "+token,"content-type":"application/json"},body:JSON.stringify({level})});const data=await r.json();if(!r.ok)throw Error(data.message||data.error||"Ошибка API");status.textContent="Настройка аналитики сохранена: "+level;document.getElementById("token").value="";}
+ catch(error){status.textContent="Не удалось изменить аналитику: "+error.message;}
+ finally{button.disabled=false;}
 });
 form.addEventListener("submit",async event=>{event.preventDefault();submit.disabled=true;status.textContent="Создаём ресторан и владельца одним действием…";document.getElementById("result").style.display="none";
 const token=document.getElementById("token").value,slug=document.getElementById("slug").value.trim(),name=document.getElementById("name").value.trim(),email=document.getElementById("email").value.trim(),password=document.getElementById("password").value,currency=document.getElementById("currency").value.trim(),timezone=document.getElementById("timezone").value.trim(),template_key=document.getElementById("template").value;

@@ -41,7 +41,9 @@ const jsonFor = (slug) => {
 const dashboard = await readFile(join(process.cwd(),"public","dashboard.html"),"utf8");
 let publishedTemplate="minimal";
 let writes=0;
-const ownerFixture=()=>({restaurant:{id:"owner-demo",name:"Демо владельца",currency:"₽",template_key:publishedTemplate,cart_enabled:true},sections:[{id:"food",title:"Закуски",group:"kitchen",visible:true,items:items.slice(0,2)}]});
+const recordedEvents=[];
+let analyticsFixtureLevel="advanced";
+const ownerFixture=()=>({restaurant:{id:"owner-demo",name:"Демо владельца",currency:"₽",template_key:publishedTemplate,cart_enabled:true,analytics_level:analyticsFixtureLevel},sections:[{id:"food",title:"Закуски",group:"kitchen",visible:true,items:items.slice(0,2)}]});
 const server = createServer((req,res)=>{
   const url = new URL(req.url, "http://localhost");
   const path = decodeURIComponent(url.pathname);
@@ -49,6 +51,16 @@ const server = createServer((req,res)=>{
   else if(path==="/qr-code.js"){res.writeHead(200,{"content-type":"application/javascript"});res.end("window.QRMenuCode={render:async()=>{}};");}
   else if(path==="/api/owner"){res.writeHead(200,{"content-type":"application/json"});res.end(JSON.stringify({restaurants:[{slug:"owner-demo",name:"Демо владельца"}]}));}
   else if(path==="/api/owner/owner-demo"){res.writeHead(200,{"content-type":"application/json"});res.end(JSON.stringify({menu:ownerFixture()}));}
+  else if(path==="/api/public/owner-demo/analytics"&&req.method==="POST"){
+    let body="";req.on("data",chunk=>body+=chunk);req.on("end",()=>{recordedEvents.push(JSON.parse(body));res.writeHead(204);res.end();});
+  }
+  else if(path==="/api/owner/owner-demo/analytics"){
+    const days=Number(url.searchParams.get("days")||7);
+    const total=recordedEvents.filter(e=>e.kind==="view").length;
+    const data={level:analyticsFixtureLevel,days,timezone:"Europe/Istanbul",total,daily:[{day:"2026-12-11",count:total}],hourly:[{hour:19,count:total}]};
+    if(analyticsFixtureLevel==="advanced"){data.previous_total=0;data.categories=[{id:"food",name:"Закуски",count:recordedEvents.filter(e=>e.kind==="category").length}];data.cart_additions=[{id:"dish-1",name:"Брускетта с томатами",count:recordedEvents.filter(e=>e.kind==="cart_add").length}];}
+    res.writeHead(200,{"content-type":"application/json"});res.end(JSON.stringify(analyticsFixtureLevel==="off"?{level:"off"}:data));
+  }
   else if(path==="/api/owner/owner-demo/template"&&req.method==="PUT"){
     let body="";req.on("data",chunk=>body+=chunk);req.on("end",()=>{
       const key=JSON.parse(body).template_key;
@@ -229,6 +241,7 @@ try {
   await popup.locator(".cart-stepper-plus").first().click();
   check(await popup.evaluate(()=>localStorage.getItem("qr-menu-cart:owner-demo"))===null,"preview cart must not persist");
   await popup.close();
+  check(recordedEvents.length===0,"owner preview must not produce analytics");
   await owner.getByRole("button",{name:"Сохранить оформление",exact:true}).click();
   await owner.waitForFunction(()=>document.querySelector(".template-current")?.textContent.includes("Warm"));
   check(publishedTemplate==="warm"&&writes===1,"owner explicitly publishes selected template");
@@ -236,8 +249,36 @@ try {
   await owner.locator('[data-template-key="warm"][aria-pressed="true"]').waitFor();
   check(await owner.getByRole("button",{name:"Сохранить оформление",exact:true}).isDisabled(),"published template remains selected after reload");
   await owner.screenshot({path:join(out,"owner-template-picker-390.png"),fullPage:true,animations:"disabled"});captures++;
-  await owner.close();
   console.log("PASS owner template preview and publication");
+  const guest=await browser.newPage({viewport:{width:390,height:844}});
+  await guest.route("**/*",route=>route.request().url().startsWith(origin)?route.continue():route.abort());
+  await guest.goto(origin+"/owner-demo",{waitUntil:"domcontentloaded"});
+  await guest.locator(".dish").first().waitFor();
+  await guest.locator("#categories a").first().click();
+  await guest.locator(".cart-stepper-plus").first().click();
+  await guest.waitForTimeout(400);
+  check(recordedEvents.filter(e=>e.kind==="view").length===1,"one view per page opening");
+  check(recordedEvents.some(e=>e.kind==="category"&&e.subject_id==="food"),"category click recorded");
+  check(recordedEvents.some(e=>e.kind==="cart_add"&&e.subject_id==="dish-1"),"cart addition recorded");
+  await guest.close();
+  await owner.locator('[data-view="analytics"]').click();
+  await owner.locator(".analytics-metric").first().waitFor();
+  check(await owner.locator(".analytics-metric strong").first().textContent()==="1","analytics dashboard view count");
+  check(await owner.getByText("Переходы к категориям",{exact:true}).isVisible(),"advanced category report");
+  await owner.locator(".analytics-controls select").selectOption("30");
+  await owner.getByText("Открытий меню за 30 дней",{exact:true}).waitFor();
+  check(await owner.locator("#save-menu-button").isDisabled(),"analytics controls must not dirty menu");
+  await owner.screenshot({path:join(out,"owner-analytics-390.png"),fullPage:true,animations:"disabled"});captures++;
+  analyticsFixtureLevel="basic";
+  await owner.getByRole("button",{name:"Обновить",exact:true}).click();
+  await owner.getByText("Открытий меню за 30 дней",{exact:true}).waitFor();
+  check(await owner.getByText("Переходы к категориям",{exact:true}).count()===0,"basic hides advanced analytics");
+  analyticsFixtureLevel="off";
+  await owner.getByRole("button",{name:"Обновить",exact:true}).click();
+  await owner.getByText("Статистика пока не подключена.",{exact:false}).waitFor();
+  check(await owner.locator(".analytics-controls").isHidden(),"off level shows no statistics");
+  await owner.close();
+  console.log("PASS public analytics collection and owner tier reports");
 
 } catch(error) {
   failures.push("Setup/misc: "+error.message);
