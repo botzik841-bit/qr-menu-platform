@@ -430,6 +430,16 @@ async function setRestaurantCart(request, env, slug) {
   return json({ ok: true, restaurant: slug, cart_enabled: body.enabled });
 }
 
+async function setRestaurantAnalytics(request, env, slug) {
+  const body=await readJsonObject(request);
+  if(!["off","basic","advanced"].includes(body.level))throw invalid("level","level must be off, basic or advanced");
+  const restaurant=await env.DB.prepare("SELECT id, slug FROM restaurants WHERE slug = ?1 LIMIT 1").bind(slug).first();
+  if(!restaurant)throw new HttpError(404,"restaurant_not_found","Restaurant not found");
+  if(restaurant.slug==="cartel"&&body.level!=="off")throw new HttpError(409,"legacy_analytics_locked","Legacy menu does not support analytics");
+  await env.DB.prepare("UPDATE restaurants SET analytics_level = ?1 WHERE id = ?2").bind(body.level,restaurant.id).run();
+  return json({ok:true,restaurant:slug,analytics_level:body.level});
+}
+
 // ---------- Router ----------
 export async function handleAdmin(request, env, path) {
   try {
@@ -453,6 +463,10 @@ export async function handleAdmin(request, env, path) {
       if (parts.length === 3 && parts[2] === "owner") {
         if (method !== "POST") throw new HttpError(405, "method_not_allowed", "Use POST", { headers: { allow: "POST" } });
         return await createOwner(request, env, slug);
+      }
+      if (parts.length === 3 && parts[2] === "analytics") {
+        if(method!=="PUT")throw new HttpError(405,"method_not_allowed","Use PUT",{headers:{allow:"PUT"}});
+        return await setRestaurantAnalytics(request,env,slug);
       }
       if (parts.length === 3 && parts[2] === "cart") {
         if (method !== "PUT") throw new HttpError(405, "method_not_allowed", "Use PUT", { headers: { allow: "PUT" } });
