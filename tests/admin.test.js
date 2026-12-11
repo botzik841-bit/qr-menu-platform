@@ -7,6 +7,7 @@ import { join } from "node:path";
 import { getPlatformProxy } from "wrangler";
 import worker from "../src/index.js";
 import { hashPassword } from "../src/auth.js";
+import { addMonth, billingDay, recordPayment, restaurantBilling, listRestaurants } from "../src/billing.js";
 
 // Integration tests: real D1 (local, in a temp dir) + all checked-in migrations. Nothing remote is touched.
 const TOKEN = "test-admin-token-0123456789-abcdefghijklmnop";
@@ -1026,4 +1027,82 @@ test("managed plans: onboarding, atomic feature transitions, owner read-only acc
   await assert.rejects(env.DB.prepare("UPDATE restaurants SET cart_enabled = 1 WHERE slug = ?1").bind(slug).run(),/plan_features_mismatch/);
   // Old restaurants keep their actual configuration until an explicit assignment.
   const legacy=await call("GET","/api/admin/restaurants/luna/plan");assert.equal(legacy.status,200);assert.equal((await legacy.json()).plan_key,null);
+});
+
+
+test("billing: calendar months and Moscow calendar boundary",()=>{
+  assert.equal(addMonth("2027-01-31"),"2027-02-28");
+  assert.equal(addMonth("2028-01-31"),"2028-02-29");
+  assert.equal(addMonth("2026-12-31"),"2027-01-31");
+  assert.equal(billingDay(new Date("2026-12-31T21:00:00Z")),"2027-01-01");
+});
+
+test("billing: admin-only directory, actual receipts, idempotent periods and plan changes",async()=>{
+  const slug="billing-test",email="billing-owner@example.com",password="billing-password-123!";
+  const created=await call("POST","/api/admin/onboard",{slug,name:"Billing Test Cafe",email,password,plan_key:"business"});
+  assert.equal(created.status,201);
+  const login=await call("POST","/api/auth/login",{email,password});
+  assert.equal(login.status,200);
+  const cookie=login.headers.get("set-cookie").split(";")[0];
+  const auth={token:null,headers:{cookie}};
+  const path="/api/admin/restaurants/"+slug+"/billing";
+  const list="/api/admin/restaurants";
+  const read=async()=>{const r=await call("GET",path);assert.equal(r.status,200);return r.json();};
+  assert.equal((await call("GET",list,undefined,auth)).status,401);
+  assert.equal((await call("GET",path,undefined,auth)).status,401);
+  assert.equal((await call("POST",path,{},auth)).status,401);
+  assert.equal((await call("GET","/api/admin/restaurants/not-found/billing")).status,404);
+  assert.equal((await call("GET",list+"?status=bad")).status,422);
+  const before=await read();
+  assert.equal(before.billing_status,"untracked");
+  assert.equal(before.service_until,null);
+  assert.equal(before.connection_rub,7900);assert.equal(before.monthly_rub,690);
+  const listBefore=await (await call("GET",list+"?q=billing-test&status=untracked")).json();
+  assert.equal(listBefore.restaurants.length,1);
+  assert.equal(listBefore.restaurants[0].slug,slug);
+  assert.equal(listBefore.summary.received_rub,0);
+  const original=(await publicMenu(slug)).body;
+  const connection={id:crypto.randomUUID(),kind:"connection",expected_plan:"business",expected_amount_rub:7900,expected_until:null};
+  assert.equal((await call("POST",path,{...connection,expected_amount_rub:1})).status,409);
+  assert.equal((await call("POST",path,{...connection,id:"bad"})).status,422);
+  assert.equal((await call("POST",path,{...connection,kind:"renewal",expected_amount_rub:690})).status,409);
+  const first=await call("POST",path,connection);assert.equal(first.status,200);
+  const paid=await first.json();
+  assert.equal(paid.billing_status,"paid");assert.equal(paid.payments.length,1);
+  assert.equal(paid.payments[0].amount_rub,7900);
+  assert.equal(paid.service_until,addMonth(paid.today));
+  const same=await call("POST",path,connection);assert.equal(same.status,200);
+  assert.equal((await same.json()).payments.length,1);
+  assert.equal((await call("POST",path,{...connection,id:crypto.randomUUID()})).status,409);
+  assert.equal((await call("PUT","/api/admin/restaurants/"+slug+"/plan",{plan_key:"premium"})).status,200);
+  const renewal={id:crypto.randomUUID(),kind:"renewal",expected_plan:"premium",expected_amount_rub:990,expected_until:paid.service_until};
+  assert.equal((await call("POST",path,{...renewal,expected_plan:"business",expected_amount_rub:690})).status,409);
+  const renewed=await call("POST",path,renewal);assert.equal(renewed.status,200);
+  const result=await renewed.json();
+  assert.equal(result.service_until,addMonth(paid.service_until));
+  assert.equal(result.payments.length,2);
+  assert.equal(result.payments[0].amount_rub,990);
+  assert.equal(result.payments[1].amount_rub,7900);
+  assert.equal((await call("POST",path,{...renewal,id:crypto.randomUUID()})).status,409);
+  assert.equal((await call("POST",path,renewal)).status,200);
+  const directory=await (await call("GET",list+"?q=Billing%20Test&status=paid")).json();
+  assert.equal(directory.restaurants.length,1);
+  assert.equal(directory.summary.received_rub,8890);
+  assert.equal(directory.summary.monthly_expected_rub,990);
+  assert.deepEqual((await publicMenu(slug)).body.sections,original.sections);
+  assert.equal((await publicMenu(slug)).body.restaurant.id,original.restaurant.id);
+  const overdueAt=new Date(result.service_until+"T12:00:00Z");
+  const overdue=await restaurantBilling(env,slug,overdueAt);
+  assert.equal(overdue.billing_status,"overdue");
+  assert.equal((await publicMenu(slug)).status,200);
+  const oldList=await listRestaurants(env,new URL("https://example.test/?q=billing-test&status=overdue"),overdueAt);
+  assert.equal(oldList.restaurants.length,1);assert.equal(oldList.summary.overdue,1);
+  const later=await recordPayment(env,slug,{...renewal,id:crypto.randomUUID(),expected_until:result.service_until},new Date("2030-01-31T12:00:00Z"));
+  assert.equal(later.data.service_until,"2030-02-28");assert.equal(later.data.payments[0].service_from,"2030-01-31");
+  assert.equal((await call("PUT","/api/admin/restaurants/"+slug+"/status",{is_active:false})).status,200);
+  const disabled=await read();
+  assert.equal((await call("POST",path,{...renewal,id:crypto.randomUUID(),expected_until:disabled.service_until})).status,409);
+  const legacy=await (await call("GET","/api/admin/restaurants/cartel/billing")).json();
+  assert.equal(legacy.legacy_locked,true);
+  assert.equal((await call("POST","/api/admin/restaurants/cartel/billing",connection)).status,409);
 });
