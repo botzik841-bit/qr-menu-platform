@@ -183,9 +183,9 @@ test("cart controls preserve right-aligned dish prices and are manageable by pla
   const addPosition = menu.indexOf("titleRow.append(stepper)");
   const pricePosition = menu.indexOf('titleRow.append(el("div","price"');
   assert.ok(addPosition >= 0 && pricePosition > addPosition, "cart control must appear before the price so the price stays rightmost");
-  assert.match(admin, /id="cartEnabled"/);
-  assert.match(admin, /id="cartAccess"/);
-  assert.ok(admin.includes('fetch("/api/admin/restaurants/"+encodeURIComponent(slug)+"/cart"'));
+  assert.match(admin, /id="planKey"/);
+  assert.match(admin, /id="savePlan"/);
+  assert.ok(admin.includes('fetch("/api/admin/restaurants/"+encodeURIComponent(slug)+"/plan"'));
   assert.match(menu, /data-cart-stepper/);
   assert.match(menu, /cart-stepper-minus/);
   assert.match(menu, /cart-stepper-plus/);
@@ -197,9 +197,9 @@ test("cart controls preserve right-aligned dish prices and are manageable by pla
   assert.match(menu, /plus\.disabled=qty>=99/);
 });
 
-test("preview theme demos enable and verify the cart calculator", () => {
+test("preview theme demos assign BUSINESS and verify the cart calculator", () => {
   const script = readFileSync(join(root, "scripts", "preview-theme-demos.mjs"), "utf8");
-  assert.match(script, /\/api\/admin\/restaurants\/" \+ item\.slug \+ "\/cart/);
+  assert.match(script, /plan_key: "business"/);
   assert.match(script, /cart_enabled !== true/);
   assert.match(script, /Number\.isInteger\(dish\[7\]\)/);
 });

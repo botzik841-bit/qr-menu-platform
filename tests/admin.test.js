@@ -172,7 +172,8 @@ test("add category and dishes → public menu reflects them", async () => {
 
 
 
-test("cart feature flag can be enabled and disabled for a restaurant", async () => {
+test("legacy unassigned restaurant can still use individual cart flags", async () => {
+  await env.DB.prepare("UPDATE restaurants SET plan_key = NULL WHERE slug = 'luna'").run();
   const enabled = await call("PUT", "/api/admin/restaurants/luna/cart", { enabled: true });
   assert.equal(enabled.status, 200);
   assert.deepEqual(await enabled.json(), { ok: true, restaurant: "luna", cart_enabled: true });
@@ -920,6 +921,8 @@ test("analytics: opt-in counters, real D1 aggregation, tenant isolation and tier
   assert.equal(login.status,200);
   const cookie=login.headers.get("set-cookie").split(";")[0];
   const auth={token:null,headers:{cookie}};
+  // Test compatibility for tenants created before the managed-plan migration.
+  await env.DB.prepare("UPDATE restaurants SET plan_key = NULL WHERE slug = ?1").bind(slug).run();
   const reportPath="/api/owner/"+slug+"/analytics?days=7";
   const eventPath="/api/public/"+slug+"/analytics";
   const event=(kind,subject_id,headers={})=>call("POST",eventPath,{kind,subject_id},{token:null,headers:{origin:"https://example.test",referer:"https://example.test/"+slug,...headers}});
@@ -970,4 +973,57 @@ test("analytics: opt-in counters, real D1 aggregation, tenant isolation and tier
   assert.deepEqual(await report(),{level:"off"});
   assert.equal((await setLevel("basic")).status,200);
   assert.equal((await report()).total,3);
+});
+
+
+test("managed plans: onboarding, atomic feature transitions, owner read-only access and preservation of menu content",async()=>{
+  const slug="managed-plan-test",email="plans-owner@example.com",password="plans-password-123!";
+  const created=await call("POST","/api/admin/onboard",{slug,name:"Plans Cafe",email,password,plan_key:"premium"});
+  assert.equal(created.status,201);
+  const initial=(await created.json()).restaurant;
+  assert.equal(initial.plan_key,"premium");assert.equal(initial.cart_enabled,true);assert.equal(initial.analytics_level,"advanced");
+  const login=await call("POST","/api/auth/login",{email,password});
+  assert.equal(login.status,200);
+  const cookie=login.headers.get("set-cookie").split(";")[0];
+  const auth={token:null,headers:{cookie}};
+  const ownerPath="/api/owner/"+slug;
+  const planPath="/api/admin/restaurants/"+slug+"/plan";
+  const reportPath=ownerPath+"/analytics?days=7";
+  const update=plan_key=>call("PUT",planPath,{plan_key});
+  assert.equal((await call("PUT",ownerPath+"/menu",{sections:[{id:"food-menu",title:"Menu",group:"kitchen",items:[["Dish",290,"180 g","Description","New"]]}]},auth)).status,200);
+  const beforeMenu=(await publicMenu(slug)).body;
+  const beforeId=beforeMenu.sections[0].items[0][6];assert.ok(beforeId);
+  const beforeRow=await env.DB.prepare("SELECT id, slug FROM restaurants WHERE slug = ?1").bind(slug).first();
+  assert.equal((await call("GET",planPath,undefined,auth)).status,401);
+  assert.equal((await call("PUT",planPath,{plan_key:"start"},auth)).status,401);
+  assert.equal((await call("PUT",ownerPath+"/plan",{plan_key:"premium"},auth)).status,404);
+  assert.equal((await call("PUT",planPath,{plan_key:"invalid"})).status,422);
+  assert.equal((await call("PUT",planPath,{plan_key:"__proto__"})).status,422);
+  assert.equal((await call("PUT",planPath,{plan_key:null})).status,422);
+  assert.equal((await call("POST","/api/admin/restaurants",{slug:"invalid-plan-cafe",name:"Invalid",plan_key:"unknown"})).status,422);
+  assert.equal((await call("PUT","/api/admin/restaurants/cartel/plan",{plan_key:"premium"})).status,409);
+  for(const [plan_key,cart_enabled,analytics_level] of [["start",false,"off"],["business",true,"basic"],["premium",true,"advanced"],["start",false,"off"]]){
+    const changed=await update(plan_key);assert.equal(changed.status,200);
+    assert.deepEqual(await changed.json(),{ok:true,restaurant:slug,plan_key,cart_enabled,analytics_level});
+    const state=await call("GET",planPath);assert.equal(state.status,200);
+    assert.deepEqual(await state.json(),{restaurant:slug,plan_key,cart_enabled,analytics_level,legacy_locked:false});
+    const owner=await call("GET",ownerPath,undefined,auth);assert.equal(owner.status,200);
+    const ownerRestaurant=(await owner.json()).menu.restaurant;
+    assert.equal(ownerRestaurant.plan_key,plan_key);assert.equal(ownerRestaurant.cart_enabled,cart_enabled);assert.equal(ownerRestaurant.analytics_level,analytics_level);
+    const live=(await publicMenu(slug)).body;
+    assert.equal(live.restaurant.cart_enabled,cart_enabled);assert.equal(live.restaurant.analytics_level,analytics_level);
+    assert.deepEqual(live.sections,beforeMenu.sections);
+    assert.equal(live.sections[0].items[0][6],beforeId);
+    assert.equal(live.restaurant.id,beforeMenu.restaurant.id);
+    const report=await call("GET",reportPath,undefined,auth);assert.equal(report.status,200);assert.equal((await report.json()).level,analytics_level);
+    assert.equal((await call("PUT","/api/admin/restaurants/"+slug+"/cart",{enabled:!cart_enabled})).status,409);
+    assert.equal((await call("PUT","/api/admin/restaurants/"+slug+"/analytics",{level:analytics_level==="off"?"basic":"off"})).status,409);
+    const selected=await call("PUT",ownerPath+"/template",{template_key:"warm"},auth);assert.equal(selected.status,200);
+    assert.equal((await publicMenu(slug)).body.restaurant.template_key,"warm");
+  }
+  const afterRow=await env.DB.prepare("SELECT id, slug FROM restaurants WHERE slug = ?1").bind(slug).first();
+  assert.deepEqual(afterRow,beforeRow);
+  await assert.rejects(env.DB.prepare("UPDATE restaurants SET cart_enabled = 1 WHERE slug = ?1").bind(slug).run(),/plan_features_mismatch/);
+  // Old restaurants keep their actual configuration until an explicit assignment.
+  const legacy=await call("GET","/api/admin/restaurants/luna/plan");assert.equal(legacy.status,200);assert.equal((await legacy.json()).plan_key,null);
 });
