@@ -262,13 +262,14 @@ a{color:var(--accent);font-weight:650}
 .bulk-file-label{display:flex;align-items:center;gap:8px;min-width:0;font-size:12px;overflow-wrap:anywhere}.bulk-thumb{width:48px;height:48px;object-fit:cover;border-radius:6px;flex:none}.bulk-thumb[hidden]{display:none}
 .qr-info a{overflow-wrap:anywhere}.qr-table-card{box-sizing:border-box;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;width:min(100%,320px);aspect-ratio:105/148;background:#fff;color:#193d32;border:2px solid #193d32;padding:22px 15px;margin:24px auto 16px;text-align:center;break-inside:avoid}.qr-table-kicker{font-size:11px;letter-spacing:.12em;font-weight:750}.qr-table-name{font-size:clamp(18px,5vw,25px);line-height:1.2;overflow-wrap:anywhere;color:#193d32;margin:0}.qr-table-rule{height:2px;width:60px;background:#193d32}.qr-table-image{width:78%;aspect-ratio:1;object-fit:contain;background:white}.qr-table-call{font-size:18px;line-height:1.2}.qr-table-copy{font-size:12px;margin:0}.qr-actions{justify-content:center;flex-wrap:wrap}.qr-panel a{overflow-wrap:anywhere}
 @media print{@page{size:A6 portrait;margin:0}html,body{margin:0!important;padding:0!important;width:105mm!important;height:148mm!important;background:white!important;color:#193d32!important}body *{visibility:hidden!important}.qr-table-card,.qr-table-card *{visibility:visible!important}.qr-table-card{position:absolute!important;left:4mm!important;top:4mm!important;width:97mm!important;height:140mm!important;max-width:none!important;margin:0!important;padding:8mm 5mm!important;border:1mm solid #193d32!important;box-sizing:border-box!important;box-shadow:none!important;print-color-adjust:exact;-webkit-print-color-adjust:exact;gap:4mm!important}.qr-table-name{font-size:18pt!important}.qr-table-kicker{font-size:9pt!important}.qr-table-call{font-size:15pt!important}.qr-table-copy{font-size:10pt!important}.qr-table-image{width:70mm!important;height:70mm!important}.qr,.qr *{visibility:hidden!important}header,main{position:static!important}body>header,main>:not(#editor),#editor>.section-nav,#editor>.view-panel:not(.active),#editor>.view-panel.active>.panel>:not(.qr-table-card){display:none!important}main,#editor,#editor>.view-panel.active,#editor>.view-panel.active>.panel{display:block!important;width:100%!important;margin:0!important;padding:0!important;border:0!important;box-shadow:none!important;background:transparent!important}}
+.brand-preview{display:flex;gap:12px;align-items:center;background:var(--surface-soft);border:1px solid var(--line);border-bottom:3px solid var(--line);border-radius:10px;padding:12px;margin:12px 0;overflow-wrap:anywhere}.brand-preview img{width:60px;height:60px;object-fit:contain;background:#fff;border-radius:8px}.brand-preview img[hidden]{display:none}#brand-settings-panel input[type=color]{width:70px;min-height:42px;padding:3px}#brand-settings-panel .toolbar{flex-wrap:wrap}
 </style></head><body><header><strong>QR Menu · Панель ресторана</strong><div class="toolbar"><button class="secondary theme-toggle" id="theme-toggle" type="button" aria-label="Сменить тему">☾ Тёмная тема</button><button class="secondary" id="logout">Выйти</button></div></header><main><h1>Рабочее пространство</h1><p class="muted">Всё необходимое для управления меню вашего заведения — в одном месте.</p><div id="restaurants" class="panel">Загрузка…</div><div id="editor"></div><div id="status" role="status"></div></main><script src="/qr-code.js"></script><script>
 const restaurants=document.getElementById("restaurants"),editor=document.getElementById("editor"),status=document.getElementById("status");
 const themeKey="qr-menu-dashboard-theme";function applyTheme(theme){const resolved=theme==="system"?(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light"):theme;document.documentElement.dataset.theme=resolved;document.querySelectorAll("[data-theme-choice]").forEach(button=>button.setAttribute("aria-pressed",String(button.dataset.themeChoice===theme)));const toggle=document.getElementById("theme-toggle");if(toggle){toggle.textContent=resolved==="dark"?"☀ Светлая тема":"☾ Тёмная тема";toggle.setAttribute("aria-label",resolved==="dark"?"Включить светлую тему":"Включить тёмную тему");}}let selectedTheme=localStorage.getItem(themeKey)||"system";applyTheme(selectedTheme);document.getElementById("theme-toggle").addEventListener("click",()=>{selectedTheme=document.documentElement.dataset.theme==="dark"?"light":"dark";localStorage.setItem(themeKey,selectedTheme);applyTheme(selectedTheme)});
 let current=null,menu=null,dirty=false;
 function markDirty(){dirty=true;const save=document.getElementById("save-menu-button");if(save)save.disabled=false;status.textContent="Есть несохранённые изменения. Не забудьте сохранить меню."}
-editor.addEventListener("input",event=>{if(event.target.type!=="file"&&!event.target.closest("#password-form")&&!event.target.closest("#bulk-photo-panel")&&!event.target.closest("#menu-analytics-panel")&&!event.target.closest("#text-import-panel"))markDirty()});
-editor.addEventListener("change",event=>{if(event.target.type!=="file"&&!event.target.closest("#password-form")&&!event.target.closest("#bulk-photo-panel")&&!event.target.closest("#menu-analytics-panel")&&!event.target.closest("#text-import-panel"))markDirty()});
+editor.addEventListener("input",event=>{if(event.target.type!=="file"&&!event.target.closest("#password-form")&&!event.target.closest("#bulk-photo-panel")&&!event.target.closest("#menu-analytics-panel")&&!event.target.closest("#text-import-panel")&&!event.target.closest("#brand-settings-panel"))markDirty()});
+editor.addEventListener("change",event=>{if(event.target.type!=="file"&&!event.target.closest("#password-form")&&!event.target.closest("#bulk-photo-panel")&&!event.target.closest("#menu-analytics-panel")&&!event.target.closest("#text-import-panel")&&!event.target.closest("#brand-settings-panel"))markDirty()});
 window.addEventListener("beforeunload",event=>{if(dirty){event.preventDefault();event.returnValue=""}});
 const el=(tag,cls,text)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=text;return n};
 async function api(path,options={}){const r=await fetch(path,{...options,headers:{"content-type":"application/json",...(options.headers||{})}});if(r.status===401){location.href="/login";throw Error("unauthorized")}const data=await r.json();if(!r.ok)throw Error(data.message||data.error||"Ошибка");return data}
@@ -361,6 +362,64 @@ const templateActions=el("div","toolbar");templateActions.append(preview,publish
 appearance.append(templateGrid,selectedLabel,templateActions);
 if(locked)appearance.append(el("p","muted","Для исходного меню Cartel используется отдельная устаревшая версия. Изменение шаблона пока недоступно."));
 views.appearance.append(appearance);refreshTemplates();
+const brandPanel=el("section","panel");brandPanel.id="brand-settings-panel";
+brandPanel.append(el("h2","","Фирменное оформление"),el("p","muted","Логотип, собственный подзаголовок и цветовой акцент в шапке. Основной дизайн, читаемость и QR-код сохраняются."));
+views.appearance.append(brandPanel);
+if(menu.restaurant.plan_key!=="premium"||locked){
+ brandPanel.append(el("p","muted","Доступно на тарифе PREMIUM для новых меню."));
+}else{
+ const originalBrand=menu.restaurant.branding||{subtitle:null,accent:null,logo:null};
+ let brandLogo=originalBrand.logo||null,brandLoading=false,brandSaving=false,brandGeneration=0;
+ const brandSubtitle=field(brandPanel,"Подзаголовок меню",originalBrand.subtitle||"");brandSubtitle.maxLength=80;brandSubtitle.placeholder="Выберите то, что вам по вкусу";
+ const accentLabel=el("label","field","Фирменный акцент"),accentInput=el("input");accentInput.type="color";accentInput.value=originalBrand.accent||"#315bd6";accentLabel.append(accentInput);
+ const enableAccent=el("label","field","Использовать фирменный акцент"),accentEnabled=el("input");accentEnabled.type="checkbox";accentEnabled.checked=Boolean(originalBrand.accent);enableAccent.append(accentEnabled);brandPanel.append(enableAccent,accentLabel);
+ const brandPreview=el("div","brand-preview"),brandPreviewImage=el("img");brandPreviewImage.alt="Предпросмотр логотипа";brandPreview.append(brandPreviewImage,el("strong","",menu.restaurant.name));
+ const brandFile=el("input");brandFile.type="file";brandFile.accept="image/png,image/jpeg,image/webp";brandFile.setAttribute("aria-label","Выбрать логотип");
+ const removeBrand=el("button","secondary","Убрать логотип");removeBrand.type="button";
+ const brandSave=el("button","","Сохранить фирменное оформление");brandSave.type="button";
+ const brandStatus=el("p","muted");brandStatus.setAttribute("role","status");
+ function showBrand(){
+   brandPreviewImage.hidden=!brandLogo;if(brandLogo)brandPreviewImage.src=brandLogo;else brandPreviewImage.removeAttribute("src");
+   brandPreview.style.borderBottomColor=accentEnabled.checked?accentInput.value:"var(--line)";
+   brandSave.disabled=brandLoading||brandSaving;brandFile.disabled=brandSaving;removeBrand.disabled=brandSaving;brandSubtitle.disabled=brandSaving;accentEnabled.disabled=brandSaving;accentInput.disabled=brandSaving||!accentEnabled.checked;
+ }
+ brandFile.onchange=async()=>{
+   const file=brandFile.files?.[0];if(!file||brandSaving)return;
+   const gen=++brandGeneration;brandLoading=true;showBrand();
+   try{
+     if(!["image/png","image/jpeg","image/webp"].includes(file.type)||file.size<1||file.size>5*1024*1024)throw Error("Выберите JPG, PNG или WebP до 5 МБ.");
+     const source=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(reader.result);reader.onerror=reject;reader.readAsDataURL(file);});
+     const image=await new Promise((resolve,reject)=>{const img=new Image();img.onload=()=>resolve(img);img.onerror=reject;img.src=source;});
+     if(!image.naturalWidth||!image.naturalHeight||image.naturalWidth*image.naturalHeight>40000000)throw Error("Слишком большое изображение.");
+     let data=null;
+     for(const limit of [256,192,128,96]){
+       const scale=Math.min(1,limit/Math.max(image.naturalWidth,image.naturalHeight)),canvas=document.createElement("canvas");
+       canvas.width=Math.max(1,Math.round(image.naturalWidth*scale));canvas.height=Math.max(1,Math.round(image.naturalHeight*scale));
+       const ctx=canvas.getContext("2d");if(!ctx)throw Error("Не удалось подготовить логотип.");ctx.drawImage(image,0,0,canvas.width,canvas.height);
+       data=canvas.toDataURL("image/png");if(data.length<=131094)break;
+     }
+     if(!data||data.length>131094)throw Error("Не удалось уменьшить логотип.");
+     if(gen!==brandGeneration||!brandPanel.isConnected)return;
+     brandLogo=data;brandStatus.textContent="Логотип подготовлен. Нажмите «Сохранить» для публикации.";
+   }catch(error){if(gen===brandGeneration)brandStatus.textContent=error.message||"Не удалось прочитать изображение.";}
+   finally{if(gen===brandGeneration){brandLoading=false;showBrand();}}
+ };
+ removeBrand.onclick=()=>{brandGeneration++;brandLoading=false;brandLogo=null;brandFile.value="";showBrand();};
+ accentInput.oninput=showBrand;accentEnabled.onchange=showBrand;
+ brandSave.onclick=async()=>{
+   if(brandLoading||brandSaving||current!==restaurantSlug)return;
+   brandSaving=true;showBrand();
+   try{
+     const result=await api("/api/owner/"+encodeURIComponent(restaurantSlug)+"/branding",{method:"PUT",body:JSON.stringify({subtitle:brandSubtitle.value.trim()||null,accent:accentEnabled.checked?accentInput.value:null,logo:brandLogo})});
+     if(!result.ok)throw Error("Не удалось сохранить.");
+     if(current===restaurantSlug&&brandPanel.isConnected){menu.restaurant.branding=result.branding;brandStatus.textContent="Фирменное оформление сохранено. Откройте меню для проверки.";}
+   }catch(error){brandStatus.textContent="Ошибка: "+error.message;}
+   finally{brandSaving=false;showBrand();}
+ };
+ const brandActions=el("div","toolbar");brandActions.append(removeBrand,brandSave);
+ brandPanel.append(brandPreview,brandFile,el("p","muted","Фото логотипа до 5 МБ автоматически уменьшается в браузере. Смена тарифа скрывает фирменные элементы."),brandActions,brandStatus);showBrand();
+}
+
 const analyticsPanel=el("section","panel");analyticsPanel.id="menu-analytics-panel";
 analyticsPanel.append(el("h2","","Статистика меню"),el("p","muted","Открытия меню и действия гостей. Это не уникальные посетители, не заказы и не продажи."));
 const analyticsControls=el("div","toolbar analytics-controls");
