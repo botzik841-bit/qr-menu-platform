@@ -569,6 +569,73 @@ h1,h2,.dish h3{font-family:var(--heading)}
 /* Stronger dish-name emphasis for Luxury and Warm, including mobile overrides. */
 :root[data-template="luxury"] #content>section>.dish .dish-title-row h3{font-weight:900!important;-webkit-text-stroke:.35px currentColor}
 :root[data-template="warm"] #content>section>.dish .dish-title-row h3{font-weight:900!important;-webkit-text-stroke:.35px currentColor}
+
+/* Cartel — original restaurant identity adapted to the shared QR Menu layout. */
+:root[data-template="cartel"]{--page:#14110f;--surface:#1e1916;--surface-2:#29211c;--ink:#f5ecdf;--muted:#b3a898;--line:rgba(217,187,106,.24);--accent:#ee7d45;--accent-ink:#1b0e06;--shadow:0 14px 34px rgba(0,0,0,.32);--radius:14px;--heading:"Forum","Palatino Linotype",Georgia,serif;--body:"Manrope",system-ui,-apple-system,"Segoe UI",sans-serif;color-scheme:dark}
+:root[data-template="cartel"] body{background-image:radial-gradient(ellipse at 50% -18%,rgba(238,125,69,.13),transparent 52%)}
+:root[data-template="cartel"] .head{min-height:150px;align-items:center;padding:28px 26px;background:linear-gradient(135deg,#211914,#302019 58%,#171310);border:1px solid rgba(217,187,106,.28);border-radius:13px;box-shadow:0 18px 40px rgba(0,0,0,.3)}
+:root[data-template="cartel"] .head h1{font:400 clamp(32px,6vw,46px)/1.05 var(--heading);letter-spacing:.13em;text-transform:uppercase;color:#f5ecdf}
+:root[data-template="cartel"] .eyebrow{color:#ee7d45;letter-spacing:.24em}
+:root[data-template="cartel"] .subtitle{color:#b3a898;letter-spacing:.035em}
+:root[data-template="cartel"] #theme-toggle{background:#29211c;border:1px solid rgba(217,187,106,.38);border-radius:10px;color:#f5ecdf}
+:root[data-template="cartel"] nav a{background:transparent;border-color:rgba(217,187,106,.28);border-radius:999px;color:#d6c8b6}
+:root[data-template="cartel"] nav a.active{background:#ee7d45;border-color:#ee7d45;color:#1b0e06}
+:root[data-template="cartel"] .menu-search,:root[data-template="cartel"] .category-overview{background:#1e1916;border-color:rgba(217,187,106,.24);border-radius:13px}
+:root[data-template="cartel"] .search-control{background:#29211c;border-color:rgba(217,187,106,.35);border-radius:10px}
+:root[data-template="cartel"] .search-control>span,:root[data-template="cartel"] .category-arrow{color:#f39a68}
+:root[data-template="cartel"] .category-tile{background:#29211c;border-color:rgba(217,187,106,.2);border-radius:10px}
+:root[data-template="cartel"] .category-icon{background:#1e1916;border:1px solid rgba(217,187,106,.2);border-radius:9px}
+:root[data-template="cartel"] .category-name{font-family:var(--heading);font-size:16px;font-weight:600;color:#f5ecdf}
+:root[data-template="cartel"] .section-heading{border-color:rgba(217,187,106,.25)}
+:root[data-template="cartel"] .section-heading h2{font:400 27px/1.2 var(--heading);letter-spacing:.035em;color:#f5ecdf}
+:root[data-template="cartel"] .item-count{color:#b3a898}
+:root[data-template="cartel"] #content>section>.dish{background:linear-gradient(135deg,#211b17,#1b1714);border:1px solid rgba(217,187,106,.2);border-radius:10px;box-shadow:0 8px 22px rgba(0,0,0,.22)}
+:root[data-template="cartel"] #content>section>.dish h3{font-family:var(--body);font-weight:750;color:#f5ecdf;letter-spacing:0}
+:root[data-template="cartel"] #content>section>.dish .desc,:root[data-template="cartel"] #content>section>.dish .weight{color:#b3a898}
+:root[data-template="cartel"] #content>section>.dish .price{background:transparent;border:0;color:#ee9a6e;font-weight:800}
+:root[data-template="cartel"] .dish-photo{border-radius:7px}
+:root[data-template="cartel"] .cart-stepper-btn{background:#30241d;border-color:rgba(217,187,106,.38);color:#f5ecdf}
+:root[data-template="cartel"] .cart-stepper-value{color:#f5ecdf}
+:root[data-template="cartel"] .cart-bar{background:linear-gradient(120deg,#302019,#1e1916);border-color:rgba(217,187,106,.5);border-radius:10px;color:#f5ecdf}
+:root[data-template="cartel"] .cart-bar-total{background:#ee7d45;color:#1b0e06;border-radius:7px}
+:root[data-template="cartel"] .cart-panel{background:#1e1916;border-color:rgba(217,187,106,.35);border-radius:12px;color:#f5ecdf}
+:root[data-template="cartel"] .cart-panel-head h2{font-family:var(--heading);font-weight:400}
+:root[data-template="cartel"] .cart-line{border-color:rgba(217,187,106,.18)}
+:root[data-template="cartel"] .cart-qty button,:root[data-template="cartel"] .cart-close,:root[data-template="cartel"] .cart-clear{background:#29211c;border-color:rgba(217,187,106,.3);color:#f5ecdf}
+:root[data-template="cartel"][data-cartel-theme="grafit"]{--page:#0e0e0e;--surface:#1a1a1a;--surface-2:#252525;--ink:#f6f6f2;--muted:#a6a6a0;--line:rgba(255,255,255,.2);--accent:#fff;--accent-ink:#0e0e0e;--shadow:0 14px 34px rgba(0,0,0,.38);color-scheme:dark}
+:root[data-template="cartel"][data-cartel-theme="grafit"] body{background-image:radial-gradient(ellipse at 50% -18%,rgba(255,255,255,.07),transparent 52%)}
+:root[data-template="cartel"][data-cartel-theme="grafit"] .head{background:linear-gradient(135deg,#171717,#252525 60%,#101010);border-color:rgba(255,255,255,.2)}
+:root[data-template="cartel"][data-cartel-theme="grafit"] .eyebrow,:root[data-template="cartel"][data-cartel-theme="grafit"] .category-arrow{color:#fff}
+:root[data-template="cartel"][data-cartel-theme="grafit"] nav a.active{background:#fff;border-color:#fff;color:#0e0e0e}
+:root[data-template="cartel"][data-cartel-theme="grafit"] #content>section>.dish{border-color:rgba(255,255,255,.17);background:linear-gradient(135deg,#202020,#171717)}
+:root[data-template="cartel"][data-cartel-theme="grafit"] #content>section>.dish .price{color:#e5493b}
+:root[data-template="cartel"][data-cartel-theme="grafit"] .cart-bar{background:#1a1a1a;border-color:rgba(255,255,255,.28)}
+:root[data-template="cartel"][data-cartel-theme="grafit"] .cart-bar-total{background:#fff;color:#0e0e0e}
+:root[data-template="cartel"][data-cartel-theme="grafit"] .cart-stepper-btn{background:#252525;border-color:rgba(255,255,255,.3)}
+:root[data-template="cartel"][data-cartel-theme="svet"]{--page:#f4eee3;--surface:#fcf8f0;--surface-2:#eee5d8;--ink:#1e1a15;--muted:#6a6254;--line:rgba(127,95,28,.3);--accent:#b2481e;--accent-ink:#fff7ee;--shadow:0 12px 28px rgba(75,52,24,.09);color-scheme:light}
+:root[data-template="cartel"][data-cartel-theme="svet"] body{background-image:radial-gradient(ellipse at 50% -18%,#e6d7c2,transparent 56%)}
+:root[data-template="cartel"][data-cartel-theme="svet"] .head{background:linear-gradient(135deg,#fcf8f0,#e9ddca 65%,#dfcdb4);border-color:rgba(127,95,28,.3)}
+:root[data-template="cartel"][data-cartel-theme="svet"] .head h1{color:#1e1a15}
+:root[data-template="cartel"][data-cartel-theme="svet"] .eyebrow{color:#b2481e}
+:root[data-template="cartel"][data-cartel-theme="svet"] .subtitle{color:#6a6254}
+:root[data-template="cartel"][data-cartel-theme="svet"] #theme-toggle{background:#fcf8f0;color:#1e1a15;border-color:rgba(127,95,28,.35)}
+:root[data-template="cartel"][data-cartel-theme="svet"] nav a{background:#fcf8f0;color:#4b4032;border-color:rgba(127,95,28,.28)}
+:root[data-template="cartel"][data-cartel-theme="svet"] nav a.active{background:#b2481e;color:#fff7ee;border-color:#b2481e}
+:root[data-template="cartel"][data-cartel-theme="svet"] .menu-search,:root[data-template="cartel"][data-cartel-theme="svet"] .category-overview{background:#fcf8f0;border-color:rgba(127,95,28,.3)}
+:root[data-template="cartel"][data-cartel-theme="svet"] .search-control{background:#eee5d8;border-color:rgba(127,95,28,.3)}
+:root[data-template="cartel"][data-cartel-theme="svet"] .category-tile{background:#f5eee3;border-color:rgba(127,95,28,.25)}
+:root[data-template="cartel"][data-cartel-theme="svet"] .category-icon{background:#fcf8f0;border-color:rgba(127,95,28,.25)}
+:root[data-template="cartel"][data-cartel-theme="svet"] .category-name,:root[data-template="cartel"][data-cartel-theme="svet"] .section-heading h2{color:#1e1a15}
+:root[data-template="cartel"][data-cartel-theme="svet"] #content>section>.dish{background:#fcf8f0;border-color:rgba(127,95,28,.25);box-shadow:0 7px 18px rgba(75,52,24,.07)}
+:root[data-template="cartel"][data-cartel-theme="svet"] #content>section>.dish h3{color:#1e1a15}
+:root[data-template="cartel"][data-cartel-theme="svet"] #content>section>.dish .desc,:root[data-template="cartel"][data-cartel-theme="svet"] #content>section>.dish .weight{color:#6a6254}
+:root[data-template="cartel"][data-cartel-theme="svet"] #content>section>.dish .price{color:#b2481e}
+:root[data-template="cartel"][data-cartel-theme="svet"] .cart-bar{background:#fcf8f0;color:#1e1a15;border-color:rgba(127,95,28,.35)}
+:root[data-template="cartel"][data-cartel-theme="svet"] .cart-bar-total{background:#b2481e;color:#fff7ee}
+:root[data-template="cartel"][data-cartel-theme="svet"] .cart-panel{background:#fcf8f0;color:#1e1a15;border-color:rgba(127,95,28,.3)}
+:root[data-template="cartel"][data-cartel-theme="svet"] .cart-qty button,:root[data-template="cartel"][data-cartel-theme="svet"] .cart-close,:root[data-template="cartel"][data-cartel-theme="svet"] .cart-clear{background:#eee5d8;color:#1e1a15;border-color:rgba(127,95,28,.3)}
+@media(max-width:560px){:root[data-template="cartel"] .head{min-height:132px;padding:22px 14px}:root[data-template="cartel"] .head h1{font-size:31px;letter-spacing:.1em}:root[data-template="cartel"] #theme-toggle{padding:8px 9px;font-size:11px}}
+
 </style>
 </head>
 <body>
@@ -592,7 +659,7 @@ h1,h2,.dish h3{font-family:var(--heading)}
     </section>
   </div>
 </main>
-<script>const themeKey="qr-menu-public-theme";function applyTheme(theme){document.documentElement.dataset.theme=theme;const button=document.getElementById("theme-toggle");if(button){button.textContent=theme==="dark"?"Светлая тема":"Тёмная тема";button.setAttribute("aria-label",theme==="dark"?"Включить светлую тему":"Включить тёмную тему")}}const savedTheme=localStorage.getItem(themeKey);applyTheme(savedTheme||"light");document.getElementById("theme-toggle").addEventListener("click",()=>{const next=document.documentElement.dataset.theme==="dark"?"light":"dark";localStorage.setItem(themeKey,next);applyTheme(next)});(async()=>{
+<script>const themeKey="qr-menu-public-theme";let isCartelMenu=false,cartelTheme="klen",cartelThemeKey="";function applyTheme(theme){document.documentElement.dataset.theme=theme;const button=document.getElementById("theme-toggle");if(button){button.textContent=theme==="dark"?"Светлая тема":"Тёмная тема";button.setAttribute("aria-label",theme==="dark"?"Включить светлую тему":"Включить тёмную тему")}}function applyCartelTheme(theme){cartelTheme=theme;document.documentElement.dataset.cartelTheme=theme;applyTheme(theme==="svet"?"light":"dark");const button=document.getElementById("theme-toggle");if(button){button.textContent=({klen:"Клён",grafit:"Графит",svet:"Светлая"})[theme]+" · тема";button.setAttribute("aria-label","Сменить тему Cartel")}}const savedTheme=localStorage.getItem(themeKey);applyTheme(savedTheme||"light");document.getElementById("theme-toggle").addEventListener("click",()=>{if(isCartelMenu){const order=["klen","grafit","svet"];const next=order[(order.indexOf(cartelTheme)+1)%order.length];localStorage.setItem(cartelThemeKey,next);applyCartelTheme(next);return;}const next=document.documentElement.dataset.theme==="dark"?"light":"dark";localStorage.setItem(themeKey,next);applyTheme(next)});(async()=>{
   const pathSlug=location.pathname.split("/").filter(Boolean)[0]||"";
   const slug=window.__QR_MENU_SLUG__||pathSlug;
   const content=document.getElementById("content");
@@ -641,9 +708,9 @@ h1,h2,.dish h3{font-family:var(--heading)}
       throw new Error("Сервер вернул меню в неожиданном формате.");
     }
 
-    const allowedTemplates=new Set(["luxury","minimal","modern","warm"]);
+    const allowedTemplates=new Set(["luxury","minimal","modern","warm","cartel"]);
     const selectedTemplate=allowedTemplates.has(data.restaurant.template_key)?data.restaurant.template_key:"minimal";
-    document.documentElement.dataset.template=selectedTemplate;
+    document.documentElement.dataset.template=selectedTemplate;isCartelMenu=selectedTemplate==="cartel";if(isCartelMenu){cartelThemeKey="qr-menu-cartel-theme:"+slug;const savedCartelTheme=localStorage.getItem(cartelThemeKey);applyCartelTheme(["klen","grafit","svet"].includes(savedCartelTheme)?savedCartelTheme:"klen");}
     document.title=data.restaurant.name+" — меню";
     const cartEnabled=data.restaurant.cart_enabled===true;
     restaurantHeading.textContent=data.restaurant.name;
