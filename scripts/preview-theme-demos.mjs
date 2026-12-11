@@ -39,10 +39,10 @@ for (const theme of themes) {
     headers: { authorization: "Bearer " + adminToken, "content-type": "application/json" },
     body: JSON.stringify({
       slug, name: "Демо — " + ({ luxury: "Luxury", minimal: "Minimal", modern: "Modern", warm: "Warm", cartel: "Cartel" }[theme]),
-      email: ownerEmail, password: ownerPassword, currency: "₽", timezone: "Europe/Moscow", template_key: theme
+      email: ownerEmail, password: ownerPassword, currency: "₽", timezone: "Europe/Moscow", template_key: theme, plan_key: "business"
     })
   });
-  if (onboard.response.status !== 201 || onboard.data.restaurant?.template_key !== theme) {
+  if (onboard.response.status !== 201 || onboard.data.restaurant?.template_key !== theme || onboard.data.restaurant?.plan_key !== "business") {
     throw new Error("Could not create " + theme + " demo restaurant: " + JSON.stringify(onboard.data));
   }
   created.push({ slug, theme, url: base + "/" + slug });
@@ -85,16 +85,11 @@ for (const item of created) {
     form.append("file", imageBlob, "demo-dish-" + (index + 1) + ".jpg");
     await request("/api/owner/" + item.slug + "/media", { method: "POST", headers: { cookie }, body: form });
   }
-  await request("/api/admin/restaurants/" + item.slug + "/cart", {
-    method: "PUT",
-    headers: { authorization: "Bearer " + adminToken, "content-type": "application/json" },
-    body: JSON.stringify({ enabled: true })
-  });
   const published = await request("/api/public/" + item.slug + "/menu");
   if (published.data.restaurant?.template_key !== item.theme) {
     throw new Error("Published theme mismatch for " + item.slug + ": " + JSON.stringify(published.data.restaurant));
   }
-  if (published.data.restaurant?.cart_enabled !== true) {
+  if (published.data.restaurant?.cart_enabled !== true || published.data.restaurant?.analytics_level !== "basic") {
     throw new Error("Cart calculator was not enabled for " + item.slug);
   }
   const publicDishes = (published.data.sections || []).flatMap(section => section.items || []);
