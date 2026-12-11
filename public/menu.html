@@ -686,24 +686,37 @@ h1,h2,.dish h3{font-family:var(--heading)}
 }
 
 
-/* Mobile visual audit: preserve theme identity and improve contrast. */
+/* Mobile visual audit: contrast, compact controls, and safe scrolling. */
 :root[data-template="luxury"]:not([data-theme="dark"]) #content>section>.dish .dish-title-row>.price{color:#65491e!important;background:#f3e8d2!important;border-color:#a88b59!important}
 :root[data-template="luxury"]:not([data-theme="dark"]) .cart-stepper-btn{color:#65491e;border-color:#a88b59}
 :root[data-template="cartel"][data-cartel-theme="svet"] .cart-stepper-value{color:#1e1a15}
 :root[data-template="cartel"][data-cartel-theme="svet"] .section-heading .item-count{color:#6a6254}
 :root[data-template="warm"] .head .eyebrow,:root[data-template="warm"] .head .subtitle{color:#fffdf3}
-:root[data-template="warm"] #categories{background:var(--page);border-radius:14px}
+:root[data-template="warm"] #categories{background:color-mix(in srgb,var(--page) 92%,transparent);border-radius:0}
+.dish-meta{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 10px}
+.dish-meta .weight{margin:0}
 @media(max-width:700px){
- :root[data-template] .head{min-height:0;padding:16px 14px}
+ :root[data-template] .head{min-height:0;padding:16px 14px;gap:10px}
  :root[data-template] .head h1{font-size:clamp(27px,7vw,36px)}
+ :root[data-template] #theme-toggle{display:inline-flex;align-items:center;justify-content:center;min-width:44px;min-height:44px;padding:8px;font-size:0;line-height:1}
+ :root[data-template] #theme-toggle::before{content:"☾";font-size:22px;font-family:Arial,sans-serif}
+ :root[data-template][data-theme="dark"] #theme-toggle::before{content:"☀"}
+ :root[data-template="cartel"] #theme-toggle::before{content:"◐"}
  :root[data-template] .menu-search{margin:9px 0 5px;padding:9px 12px}
+ :root[data-template] .menu-search>label{margin-bottom:3px}
+ :root[data-template] .search-status{margin-top:3px}
  :root[data-template] #categories{padding:7px 0;margin-bottom:4px}
  :root[data-template] #content>section{row-gap:8px}
  :root[data-template] #content>section>.dish{margin-bottom:0}
- :root[data-template] .cart-stepper-btn{position:relative}
- :root[data-template] .cart-stepper-btn::after{content:"";position:absolute;inset:-5px -2px}
+ :root[data-template] #content>section>.dish .cart-stepper-btn{position:relative}
+ :root[data-template] #content>section>.dish .cart-stepper-btn::after{content:"";position:absolute;inset:-6px -3px}
+ :root[data-template] main{padding-bottom:calc(112px + env(safe-area-inset-bottom))}
 }
-
+@media(max-width:340px){
+ :root[data-template] #content>section>.dish .dish-title-row{flex-wrap:wrap}
+ :root[data-template] #content>section>.dish .dish-title-row h3{flex:1 1 calc(100% - 72px)}
+ :root[data-template] #content>section>.dish .dish-title-row .cart-stepper{margin-left:auto}
+}
 </style>
 </head>
 <body>
@@ -835,8 +848,10 @@ h1,h2,.dish h3{font-family:var(--heading)}
         }
         info.append(titleRow);
         if(item[3]) info.append(el("div","desc",item[3]));
-        if(item[4]) info.append(el("div","weight",item[4]));
-        if(item[2]) info.append(el("div","weight",item[2]));
+        const meta=el("div","dish-meta");
+        if(item[4]) meta.append(el("span","weight",item[4]));
+        if(item[2]) meta.append(el("span","weight",item[2]));
+        if(meta.childElementCount) info.append(meta);
         card.append(info);
         block.append(card);
       });
