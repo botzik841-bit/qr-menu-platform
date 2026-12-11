@@ -660,27 +660,29 @@ h1,h2,.dish h3{font-family:var(--heading)}
 }
 
 
-/* Improve price visibility in Luxury and Minimal without changing other themes. */
+/* Price labels tuned to the more readable Warm and Cartel treatments. */
 :root[data-template="luxury"] #content>section>.dish .dish-title-row>.price{
-  font-size:17px!important;font-weight:900!important;padding:7px 11px!important;
-  border:1px solid #b99b63!important;color:#f1d9a7!important;
-  background:rgba(197,168,117,.13)!important;letter-spacing:.01em
+  font-size:15px!important;font-weight:800!important;padding:6px 9px!important;
+  border:1px solid #9f895f!important;border-radius:6px!important;
+  color:#ead7ae!important;background:rgba(197,168,117,.12)!important;
+  letter-spacing:.01em
 }
 :root[data-template="minimal"] #content>section>.dish .dish-title-row>.price{
-  font-size:17px!important;font-weight:900!important;padding:6px 10px!important;
-  border:1px solid #b9c9bd!important;border-radius:8px!important;
-  color:#263e30!important;background:#e8efe9!important;letter-spacing:.01em
+  font-size:15px!important;font-weight:800!important;padding:6px 9px!important;
+  border:1px solid #d5dccc!important;border-radius:8px!important;
+  color:#40583e!important;background:#e8e6d7!important;
+  letter-spacing:.01em
 }
 :root[data-theme="dark"][data-template="minimal"] #content>section>.dish .dish-title-row>.price{
-  color:#eff7f0!important;background:#34483b!important;border-color:#657d6c!important
+  color:#f2f0e6!important;background:#354233!important;border-color:#65745e!important
 }
 @media(max-width:560px){
   :root[data-template="luxury"] #content>section>.dish .dish-title-row>.price,
-  :root[data-template="minimal"] #content>section>.dish .dish-title-row>.price{font-size:16px!important;padding:6px 9px!important}
+  :root[data-template="minimal"] #content>section>.dish .dish-title-row>.price{font-size:14px!important;padding:5px 8px!important}
 }
 @media(max-width:380px){
   :root[data-template="luxury"] #content>section>.dish .dish-title-row>.price,
-  :root[data-template="minimal"] #content>section>.dish .dish-title-row>.price{font-size:15px!important;padding:5px 8px!important}
+  :root[data-template="minimal"] #content>section>.dish .dish-title-row>.price{font-size:13px!important;padding:4px 7px!important}
 }
 
 </style>
