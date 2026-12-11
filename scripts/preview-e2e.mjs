@@ -148,6 +148,12 @@ const basicStats=(await request(statsPath,{headers:{cookie}})).data;
 if(basicStats.level!=="basic"||basicStats.total!==2||basicStats.daily.length!==7||basicStats.hourly.length!==24||basicStats.categories!==undefined)throw Error("Basic analytics counters incorrect");
 const premiumPlan=(await setPlan("premium")).data;
 if(premiumPlan.plan_key!=="premium"||premiumPlan.cart_enabled!==true||premiumPlan.analytics_level!=="advanced")throw Error("PREMIUM features incorrect");
+const brandPath="/api/owner/"+slug+"/branding";
+const brand={subtitle:"Сезонное меню",accent:"#123456",logo:"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/pN8AAAAASUVORK5CYII="};
+const branded=await request(brandPath,{method:"PUT",headers:{cookie,"content-type":"application/json"},body:JSON.stringify(brand)});
+if(!branded.data.ok||branded.data.branding.logo!==brand.logo)throw Error("Premium branding save failed");
+const liveBrand=(await request("/api/public/"+slug+"/menu")).data.restaurant.branding;
+if(liveBrand?.subtitle!==brand.subtitle||liveBrand?.accent!==brand.accent||liveBrand?.logo!==brand.logo)throw Error("Premium branding not public");
 await sendEvent("category","e2e-menu");await sendEvent("cart_add",savedDish[6]);await sendEvent("cart_add","not-a-real-dish");
 const advancedStats=(await request(statsPath,{headers:{cookie}})).data;
 if(advancedStats.level!=="advanced"||advancedStats.total!==2||advancedStats.categories?.[0]?.count!==1||advancedStats.cart_additions?.length!==1||advancedStats.cart_additions[0].count!==1)throw Error("Advanced analytics counters incorrect");
@@ -156,6 +162,9 @@ const otherStats=await fetch(base+"/api/owner/cartel/analytics?days=7",{headers:
 const startPlan=(await setPlan("start")).data;
 if(startPlan.plan_key!=="start"||startPlan.cart_enabled!==false||startPlan.analytics_level!=="off")throw Error("START downgrade incorrect");
 const afterPlans=(await request("/api/public/"+slug+"/menu")).data;
+if(afterPlans.restaurant.branding!==undefined)throw Error("START exposed premium branding");
+const deniedBrand=await fetch(base+brandPath,{method:"PUT",headers:{cookie,"content-type":"application/json"},body:JSON.stringify(brand)});
+if(deniedBrand.status!==403)throw Error("START permitted premium branding writes");
 if(JSON.stringify(afterPlans.sections)!==JSON.stringify(publicMenuWithPhoto.data.sections)||afterPlans.restaurant.id!==publicMenuWithPhoto.data.restaurant.id)throw Error("Plan changes modified content or URL");
 if((await request(statsPath,{headers:{cookie}})).data.level!=="off")throw Error("Analytics feature did not disable");
 // Manual payment confirmations on this disposable tenant only.
@@ -236,6 +245,7 @@ console.log(JSON.stringify({
   ownerTemplateIsolation: "ok",
   planTransitions: "ok",
   planIsolation: "ok",
+  premiumBranding: "ok",
   manualBilling: "ok",
   billingIdempotency: "ok",
   billingIsolation: "ok",
