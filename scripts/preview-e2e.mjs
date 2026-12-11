@@ -158,6 +158,25 @@ if(startPlan.plan_key!=="start"||startPlan.cart_enabled!==false||startPlan.analy
 const afterPlans=(await request("/api/public/"+slug+"/menu")).data;
 if(JSON.stringify(afterPlans.sections)!==JSON.stringify(publicMenuWithPhoto.data.sections)||afterPlans.restaurant.id!==publicMenuWithPhoto.data.restaurant.id)throw Error("Plan changes modified content or URL");
 if((await request(statsPath,{headers:{cookie}})).data.level!=="off")throw Error("Analytics feature did not disable");
+// Manual payment confirmations on this disposable tenant only.
+const billingPath="/api/admin/restaurants/"+slug+"/billing";
+const billingHeaders={authorization:"Bearer "+adminToken,"content-type":"application/json"};
+const initialBilling=(await request(billingPath,{headers:billingHeaders})).data;
+if(initialBilling.billing_status!=="untracked"||initialBilling.monthly_rub!==490||initialBilling.connection_rub!==4900)throw Error("Initial billing state incorrect");
+const connection={id:crypto.randomUUID(),kind:"connection",expected_plan:"start",expected_amount_rub:4900,expected_until:null};
+const paid=(await request(billingPath,{method:"POST",headers:billingHeaders,body:JSON.stringify(connection)})).data;
+if(paid.billing_status!=="paid"||paid.payments.length!==1||paid.payments[0].amount_rub!==4900)throw Error("Connection receipt incorrect");
+const retry=(await request(billingPath,{method:"POST",headers:billingHeaders,body:JSON.stringify(connection)})).data;
+if(retry.payments.length!==1||retry.service_until!==paid.service_until)throw Error("Duplicate receipt");
+const renewal={id:crypto.randomUUID(),kind:"renewal",expected_plan:"start",expected_amount_rub:490,expected_until:paid.service_until};
+const renewed=(await request(billingPath,{method:"POST",headers:billingHeaders,body:JSON.stringify(renewal)})).data;
+if(renewed.payments.length!==2||renewed.payments[0].amount_rub!==490||renewed.service_until<=paid.service_until)throw Error("Renewal receipt incorrect");
+const registry=(await request("/api/admin/restaurants?q="+encodeURIComponent(slug)+"&status=paid",{headers:billingHeaders})).data;
+if(!registry.restaurants.some(row=>row.slug===slug&&row.service_until===renewed.service_until))throw Error("Paid restaurant missing from directory");
+const forbiddenBilling=await fetch(base+billingPath,{headers:{cookie}});
+if(forbiddenBilling.status!==401)throw Error("Owner can read admin-only payment ledger");
+const preservedBillingMenu=(await request("/api/public/"+slug+"/menu")).data;
+if(JSON.stringify(preservedBillingMenu.sections)!==JSON.stringify(publicMenuWithPhoto.data.sections))throw Error("Billing changed public menu");
 const publicPage = await request("/" + slug);
 if (publicPage.response.url !== base + "/" + slug ||
     !publicPage.raw.includes('window.__QR_MENU_SLUG__="' + slug + '"')) {
@@ -217,6 +236,9 @@ console.log(JSON.stringify({
   ownerTemplateIsolation: "ok",
   planTransitions: "ok",
   planIsolation: "ok",
+  manualBilling: "ok",
+  billingIdempotency: "ok",
+  billingIsolation: "ok",
   analyticsBasic: "ok",
   analyticsAdvanced: "ok",
   analyticsIsolation: "ok",
