@@ -140,6 +140,7 @@ jobs:
         with:
           node-version: 22
       - run: npm install
+      - run: npm run build
       - run: npx playwright install --with-deps chromium
       - name: Test real menu HTML in Chromium and capture every theme
         run: npm run test:browser

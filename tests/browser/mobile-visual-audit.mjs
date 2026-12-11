@@ -40,6 +40,7 @@ const jsonFor = (slug) => {
 };
 const dashboard = await readFile(join(process.cwd(),"public","dashboard.html"),"utf8");
 const adminHtml=await readFile(join(process.cwd(),"public","platform-admin.html"),"utf8");
+const qrBundle=await readFile(join(process.cwd(),"public","qr-code.js"));
 let publishedTemplate="minimal";
 let fixturePlan="premium",planWrites=0;
 let billingWrites=0,fixturePayments=[];
@@ -75,7 +76,7 @@ const server = createServer((req,res)=>{
     if(req.method==="GET")respond();
     else{let body="";req.on("data",chunk=>body+=chunk);req.on("end",()=>{fixturePlan=JSON.parse(body).plan_key;analyticsFixtureLevel={start:"off",business:"basic",premium:"advanced"}[fixturePlan];planWrites++;respond();});}
   }
-  else if(path==="/qr-code.js"){res.writeHead(200,{"content-type":"application/javascript"});res.end("window.QRMenuCode={render:async()=>{}};");}
+  else if(path==="/qr-code.js"){res.writeHead(200,{"content-type":"application/javascript"});res.end(qrBundle);}
   else if(path==="/api/owner"){res.writeHead(200,{"content-type":"application/json"});res.end(JSON.stringify({restaurants:[{slug:"owner-demo",name:"Демо владельца"}]}));}
   else if(path==="/api/owner/owner-demo"){res.writeHead(200,{"content-type":"application/json"});res.end(JSON.stringify({menu:ownerFixture()}));}
   else if(path==="/api/public/owner-demo/analytics"&&req.method==="POST"){
@@ -366,6 +367,23 @@ try {
   await owner.locator('[data-view="overview"]').click();
   await owner.screenshot({path:join(out,"owner-plan-390.png"),fullPage:true,animations:"disabled"});captures++;
   console.log("PASS admin plan assignment and owner entitlement display");
+  await owner.locator('[data-view="qr"]').click();
+  const table=owner.locator(".qr-table-card");
+  await owner.getByRole("button",{name:"Скачать табличку (PNG)",exact:true}).waitFor();
+  await owner.waitForFunction(()=>document.querySelector(".qr-table-image")?.naturalWidth===900);
+  check(await table.isVisible(),"table sign preview visible");
+  const [qrDownload]=await Promise.all([owner.waitForEvent("download"),owner.getByRole("button",{name:"Скачать QR (PNG)",exact:true}).click()]);
+  const rawQR=await readFile(await qrDownload.path());
+  check(rawQR.readUInt32BE(16)===900&&rawQR.readUInt32BE(20)===900,"QR PNG dimensions");
+  const [cardDownload]=await Promise.all([owner.waitForEvent("download"),owner.getByRole("button",{name:"Скачать табличку (PNG)",exact:true}).click()]);
+  const rawCard=await readFile(await cardDownload.path());
+  check(rawCard.readUInt32BE(16)===1240&&rawCard.readUInt32BE(20)===1748,"A6 card PNG dimensions");
+  await owner.screenshot({path:join(out,"owner-qr-table-390.png"),fullPage:true,animations:"disabled"});captures++;
+  await owner.emulateMedia({media:"print"});
+  check(await table.isVisible()&&await owner.locator("body>header").isHidden(),"print isolates card");
+  await owner.pdf({path:join(out,"owner-qr-table-a6.pdf"),preferCSSPageSize:true,printBackground:true});
+  await owner.emulateMedia({media:"screen"});
+  console.log("PASS local QR and printable A6 exports");
   await owner.locator('[data-view="menu"]').click();
   await owner.locator('#bulk-photo-panel input[type="file"]').setInputFiles({name:"Буррата.png",mimeType:"image/png",buffer:Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/pN8AAAAASUVORK5CYII=","base64")});
   await owner.locator(".bulk-thumb:not([hidden])").waitFor();
