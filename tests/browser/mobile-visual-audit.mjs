@@ -104,6 +104,15 @@ try {
         if (width<=700) check(metrics.toggleWidth>=43&&metrics.toggleHeight>=43,id+": theme toggle too small");
         if (template==="luxury"&&variant==="light") check(metrics.priceColor==="rgb(101, 73, 30)",id+": Luxury light price contrast");
         if (template==="warm") check(metrics.eyebrowColor==="rgb(255, 253, 243)",id+": Warm header contrast");
+        if (template==="minimal"&&variant==="light") check(metrics.eyebrowColor==="rgb(89, 99, 93)",id+": Minimal header contrast");
+        if (template==="warm") {
+          check(await page.locator("#categories").evaluate(el=>getComputedStyle(el).backgroundColor==="rgba(0, 0, 0, 0)"),id+": Warm category background at page top");
+        }
+        if (width<=700) {
+          const glyph=await page.locator("#theme-toggle").evaluate(el=>{const s=getComputedStyle(el,"::before");return {content:s.content,mask:s.maskImage||s.webkitMaskImage};});
+          check(glyph.content==='""'&&glyph.mask.includes("data:image/svg+xml"),id+": monochrome theme glyph");
+        }
+
         await page.screenshot({path:join(out,id+".png"),fullPage:true,animations:"disabled"}); captures++;
 
         if (width===390) {
@@ -128,6 +137,19 @@ try {
           await page.locator("#cart-bar").click();
           check(await page.locator("#cart-shade").getAttribute("aria-hidden")==="false",id+": cart dialog not open");
           check(integerPrice(await page.locator("#cart-grand-total").textContent())===1040,id+": dialog total");
+          const contrast = await page.evaluate(()=>{
+            const panel=document.querySelector(".cart-panel");
+            const parse=value=>{const numbers=value.match(/[\d.]+/g)?.map(Number);return numbers?.length>=3?numbers:null;};
+            const luminance=rgb=>rgb.slice(0,3).map(v=>{const x=v/255;return x<=.04045?x/12.92:((x+.055)/1.055)**2.4;}).reduce((s,v,i)=>s+v*[.2126,.7152,.0722][i],0);
+            const ratio=(a,b)=>{const x=luminance(a),y=luminance(b);return (Math.max(x,y)+.05)/(Math.min(x,y)+.05);};
+            const background=el=>{for(let p=el;p;p=p.parentElement){const rgb=parse(getComputedStyle(p).backgroundColor);if(rgb&&(rgb[3]===undefined||rgb[3]>=.99))return rgb;if(p===panel)break;}return null;};
+            return [".cart-panel-head h2",".cart-line-name",".cart-line-price",".cart-qty output",".cart-qty button",".cart-close",".cart-clear",".cart-total-row span","#cart-grand-total"].map(selector=>{
+              const el=panel.querySelector(selector);const fg=parse(getComputedStyle(el).color),bg=background(el);
+              return {selector,ratio:fg&&bg?ratio(fg,bg):0};
+            });
+          });
+          for(const entry of contrast) check(entry.ratio>=4.5,id+": cart text contrast "+entry.selector+" "+entry.ratio.toFixed(2));
+
           await page.screenshot({path:join(out,id+"-cart.png"),animations:"disabled"});captures++;
           await page.locator("#cart-close").click();
           await page.locator(".cart-stepper-minus").nth(0).click();
