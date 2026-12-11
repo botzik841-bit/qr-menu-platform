@@ -254,6 +254,6 @@ test("mobile dish cards keep title, price and cart controls inline in a compact 
   assert.match(menu, /\.dish-title-row h3\{[\s\S]*?font-weight:850/);
   assert.match(menu, /\.dish-title-row>\.price\{[\s\S]*?order:2/);
   assert.match(menu, /\.dish-title-row \.cart-stepper\{[\s\S]*?order:3/);
-  assert.match(menu, /cart-stepper-minus[\\s\\S]*?hidden=true/);
+  assert.match(menu, /cart-stepper-minus[\\s\\S]*?minus\\.hidden=true/);
   assert.match(menu, /@media\(max-width:390px\)[\s\S]*?grid-template-columns:68px/);
 });
