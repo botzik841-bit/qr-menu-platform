@@ -42,13 +42,14 @@ const dashboard = await readFile(join(process.cwd(),"public","dashboard.html"),"
 const adminHtml=await readFile(join(process.cwd(),"public","platform-admin.html"),"utf8");
 const qrBundle=await readFile(join(process.cwd(),"public","qr-code.js"));
 let publishedTemplate="minimal";
+let fixtureBrand={subtitle:null,accent:null,logo:null},brandWrites=0;
 let fixturePlan="premium",planWrites=0;
 let billingWrites=0,fixturePayments=[];
 const fixtureBilling=()=>({slug:"owner-demo",name:"Демо владельца",plan_key:fixturePlan,is_active:true,legacy_locked:false,created_at:"2026-12-11",today:"2026-12-12",service_until:fixturePayments[0]?.service_until||null,connection_rub:{start:4900,business:7900,premium:11900}[fixturePlan],monthly_rub:{start:490,business:690,premium:990}[fixturePlan],billing_status:fixturePayments.length?"paid":"untracked",payments:fixturePayments});
 let writes=0;
 const recordedEvents=[];
 let analyticsFixtureLevel="advanced";
-const ownerFixture=()=>({restaurant:{id:"owner-demo",name:"Демо владельца",currency:"₽",template_key:publishedTemplate,plan_key:fixturePlan,cart_enabled:fixturePlan!=="start",analytics_level:analyticsFixtureLevel},sections:[{id:"food",title:"Закуски",group:"kitchen",visible:true,items:items.slice(0,2)}]});
+const ownerFixture=()=>({restaurant:{id:"owner-demo",name:"Демо владельца",currency:"₽",template_key:publishedTemplate,plan_key:fixturePlan,cart_enabled:fixturePlan!=="start",analytics_level:analyticsFixtureLevel,...(fixturePlan==="premium"?{branding:fixtureBrand}:{})},sections:[{id:"food",title:"Закуски",group:"kitchen",visible:true,items:items.slice(0,2)}]});
 const server = createServer((req,res)=>{
   const url = new URL(req.url, "http://localhost");
   const path = decodeURIComponent(url.pathname);
@@ -88,6 +89,9 @@ const server = createServer((req,res)=>{
     const data={level:analyticsFixtureLevel,days,timezone:"Europe/Istanbul",total,daily:[{day:"2026-12-11",count:total}],hourly:[{hour:19,count:total}]};
     if(analyticsFixtureLevel==="advanced"){data.previous_total=0;data.categories=[{id:"food",name:"Закуски",count:recordedEvents.filter(e=>e.kind==="category").length}];data.cart_additions=[{id:"dish-1",name:"Брускетта с томатами",count:recordedEvents.filter(e=>e.kind==="cart_add").length}];}
     res.writeHead(200,{"content-type":"application/json"});res.end(JSON.stringify(analyticsFixtureLevel==="off"?{level:"off"}:data));
+  }
+  else if(path==="/api/owner/owner-demo/branding"&&req.method==="PUT"){
+    let body="";req.on("data",chunk=>body+=chunk);req.on("end",()=>{fixtureBrand=JSON.parse(body);brandWrites++;res.writeHead(200,{"content-type":"application/json"});res.end(JSON.stringify({ok:true,branding:fixtureBrand}));});
   }
   else if(path==="/api/owner/owner-demo/template"&&req.method==="PUT"){
     let body="";req.on("data",chunk=>body+=chunk);req.on("end",()=>{
@@ -278,10 +282,26 @@ try {
   check(await owner.getByRole("button",{name:"Сохранить оформление",exact:true}).isDisabled(),"published template remains selected after reload");
   await owner.screenshot({path:join(out,"owner-template-picker-390.png"),fullPage:true,animations:"disabled"});captures++;
   console.log("PASS owner template preview and publication");
+  await owner.locator('[data-view="appearance"]').click();
+  await owner.getByLabel("Подзаголовок меню",{exact:true}).fill("Сезонное меню");
+  await owner.getByLabel("Использовать фирменный акцент",{exact:true}).check();
+  await owner.locator('#brand-settings-panel input[type="color"]').fill("#123456");
+  await owner.locator('#brand-settings-panel input[type="file"]').setInputFiles({name:"logo.png",mimeType:"image/png",buffer:Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/pN8AAAAASUVORK5CYII=","base64")});
+  await owner.locator(".brand-preview img:not([hidden])").waitFor();
+  check(brandWrites===0,"brand draft not published automatically");
+  check(await owner.locator("#save-menu-button").isDisabled(),"brand settings independent of menu changes");
+  await owner.getByRole("button",{name:"Сохранить фирменное оформление",exact:true}).click();
+  await owner.getByText("Фирменное оформление сохранено.",{exact:false}).waitFor();
+  check(brandWrites===1&&fixtureBrand.subtitle==="Сезонное меню"&&fixtureBrand.accent==="#123456"&&fixtureBrand.logo.startsWith("data:image/png;base64,"),"brand save data");
+  await owner.screenshot({path:join(out,"owner-branding-390.png"),fullPage:true,animations:"disabled"});captures++;
+  console.log("PASS premium branding editor");
   const guest=await browser.newPage({viewport:{width:390,height:844}});
   await guest.route("**/*",route=>route.request().url().startsWith(origin)?route.continue():route.abort());
   await guest.goto(origin+"/owner-demo",{waitUntil:"domcontentloaded"});
   await guest.locator(".dish").first().waitFor();
+  check(await guest.locator(".head .subtitle").textContent()==="Сезонное меню","public branded subtitle");
+  await guest.locator(".brand-logo").waitFor();
+  check(await guest.locator(".head").evaluate(el=>el.style.getPropertyValue("--brand-accent"))==="#123456","public decorative accent");
   await guest.locator("#categories a").first().click();
   await guest.locator(".cart-stepper-plus").first().click();
   await guest.waitForTimeout(400);
@@ -364,6 +384,7 @@ try {
   check((await owner.locator(".owner-plan-info").textContent()).includes("Калькулятор: выключен"),"owner sees disabled calculator");
   await owner.locator('[data-view="appearance"]').click();
   check(await owner.locator(".template-choice:not([disabled])").count()===5,"START retains all five templates");
+  check(await owner.locator("#brand-settings-panel input").count()===0,"START cannot edit PREMIUM branding");
   await owner.locator('[data-view="overview"]').click();
   await owner.screenshot({path:join(out,"owner-plan-390.png"),fullPage:true,animations:"disabled"});captures++;
   console.log("PASS admin plan assignment and owner entitlement display");
