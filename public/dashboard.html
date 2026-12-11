@@ -258,13 +258,14 @@ a{color:var(--accent);font-weight:650}
 .template-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(125px,1fr));gap:12px;margin:16px 0}.template-choice{display:flex;flex-direction:column;gap:6px;text-align:left;background:var(--surface);color:var(--ink);border:1px solid var(--line);padding:9px;min-width:0;white-space:normal}.template-choice:hover,.template-choice[aria-pressed="true"]{background:var(--surface-tint);border-color:var(--accent)}.template-choice[aria-pressed="true"]{outline:1px solid var(--accent)}.template-choice strong{font-size:14px}.template-choice .muted{font-size:11px}.template-sample{display:grid;gap:6px;border-radius:8px;padding:8px;background:var(--sample-bg);color:var(--sample-ink);width:100%;aspect-ratio:4/5;align-content:center}.template-sample-heading{display:block;text-align:center;background:var(--sample-accent);color:#fff;border-radius:5px;padding:9px 3px;font-size:11px}.template-sample-row{display:grid;grid-template-columns:22% 1fr 15%;gap:5px;align-items:center;background:color-mix(in srgb,var(--sample-ink) 7%,var(--sample-bg));padding:5px;border-radius:5px}.template-sample-photo{aspect-ratio:1;background:var(--sample-accent);opacity:.65;border-radius:3px}.template-sample-lines{height:16px;background:linear-gradient(var(--sample-ink),var(--sample-ink)) left 1px/90% 4px no-repeat,linear-gradient(var(--sample-ink),var(--sample-ink)) left 9px/75% 2px no-repeat;opacity:.7}.template-sample-price{height:8px;background:var(--sample-accent);border-radius:2px}.template-preview{display:inline-flex;align-items:center;min-height:42px;border:1px solid var(--line);color:var(--ink);border-radius:10px;padding:9px 14px;text-decoration:none}.template-preview[hidden]{display:none}.template-current{font-weight:650}.template-choice:focus-visible,.template-preview:focus-visible{outline:2px solid var(--accent);outline-offset:3px}@media(max-width:480px){.template-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.template-sample{aspect-ratio:5/4}.template-grid .template-choice:last-child{max-width:none}}
 .analytics-controls{margin:12px 0;align-items:center}.analytics-controls[hidden]{display:none}.analytics-controls select{width:auto;max-width:100%;min-height:42px}.analytics-summary{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px;margin:16px 0}.analytics-metric{border:1px solid var(--line);border-radius:12px;padding:16px;background:var(--surface-soft);display:flex;flex-direction:column;gap:4px}.analytics-metric strong{font-size:30px;line-height:1.2;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}.analytics-chart{margin-top:20px;border-top:1px solid var(--line);padding-top:14px}.analytics-chart h3{font-size:15px;margin:0 0 12px}.analytics-bars{display:grid;gap:8px}.analytics-row{display:grid;grid-template-columns:minmax(70px,1.1fr) minmax(50px,2fr) minmax(34px,auto);align-items:center;gap:9px;font-size:12px}.analytics-label{overflow-wrap:anywhere}.analytics-row strong{text-align:right;font-variant-numeric:tabular-nums}.analytics-track{display:block;background:var(--surface-soft);border-radius:4px;height:10px;overflow:hidden}.analytics-fill{display:block;height:100%;background:var(--accent);border-radius:4px}.analytics-results>p{font-size:12px;margin-top:12px}
 .owner-plan-info{margin-top:16px;padding:14px 16px;border:1px solid var(--line);background:var(--surface-soft);border-radius:12px}.owner-plan-title{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}.owner-plan-title strong{font-size:15px;letter-spacing:.035em;color:var(--accent)}.owner-plan-info p{font-size:12px;margin:6px 0 0}
+#text-import-panel textarea{display:block;width:100%;min-height:130px;resize:vertical;background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:12px;font:inherit;line-height:1.5}#text-import-panel .toolbar{flex-wrap:wrap;margin:10px 0}.import-result p{font-size:13px;margin:7px 0;overflow-wrap:anywhere}.import-error{color:#b74a4a!important}:root[data-theme="dark"] .import-error{color:#ffaaaa!important}.import-preview{border:1px solid var(--line);border-radius:8px;padding:10px;margin:7px 0}.import-preview summary{font-weight:650;cursor:pointer}
 </style></head><body><header><strong>QR Menu · Панель ресторана</strong><div class="toolbar"><button class="secondary theme-toggle" id="theme-toggle" type="button" aria-label="Сменить тему">☾ Тёмная тема</button><button class="secondary" id="logout">Выйти</button></div></header><main><h1>Рабочее пространство</h1><p class="muted">Всё необходимое для управления меню вашего заведения — в одном месте.</p><div id="restaurants" class="panel">Загрузка…</div><div id="editor"></div><div id="status" role="status"></div></main><script src="/qr-code.js"></script><script>
 const restaurants=document.getElementById("restaurants"),editor=document.getElementById("editor"),status=document.getElementById("status");
 const themeKey="qr-menu-dashboard-theme";function applyTheme(theme){const resolved=theme==="system"?(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light"):theme;document.documentElement.dataset.theme=resolved;document.querySelectorAll("[data-theme-choice]").forEach(button=>button.setAttribute("aria-pressed",String(button.dataset.themeChoice===theme)));const toggle=document.getElementById("theme-toggle");if(toggle){toggle.textContent=resolved==="dark"?"☀ Светлая тема":"☾ Тёмная тема";toggle.setAttribute("aria-label",resolved==="dark"?"Включить светлую тему":"Включить тёмную тему");}}let selectedTheme=localStorage.getItem(themeKey)||"system";applyTheme(selectedTheme);document.getElementById("theme-toggle").addEventListener("click",()=>{selectedTheme=document.documentElement.dataset.theme==="dark"?"light":"dark";localStorage.setItem(themeKey,selectedTheme);applyTheme(selectedTheme)});
 let current=null,menu=null,dirty=false;
 function markDirty(){dirty=true;const save=document.getElementById("save-menu-button");if(save)save.disabled=false;status.textContent="Есть несохранённые изменения. Не забудьте сохранить меню."}
-editor.addEventListener("input",event=>{if(event.target.type!=="file"&&!event.target.closest("#password-form")&&!event.target.closest("#bulk-photo-panel")&&!event.target.closest("#menu-analytics-panel"))markDirty()});
-editor.addEventListener("change",event=>{if(event.target.type!=="file"&&!event.target.closest("#password-form")&&!event.target.closest("#bulk-photo-panel")&&!event.target.closest("#menu-analytics-panel"))markDirty()});
+editor.addEventListener("input",event=>{if(event.target.type!=="file"&&!event.target.closest("#password-form")&&!event.target.closest("#bulk-photo-panel")&&!event.target.closest("#menu-analytics-panel")&&!event.target.closest("#text-import-panel"))markDirty()});
+editor.addEventListener("change",event=>{if(event.target.type!=="file"&&!event.target.closest("#password-form")&&!event.target.closest("#bulk-photo-panel")&&!event.target.closest("#menu-analytics-panel")&&!event.target.closest("#text-import-panel"))markDirty()});
 window.addEventListener("beforeunload",event=>{if(dirty){event.preventDefault();event.returnValue=""}});
 const el=(tag,cls,text)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=text;return n};
 async function api(path,options={}){const r=await fetch(path,{...options,headers:{"content-type":"application/json",...(options.headers||{})}});if(r.status===401){location.href="/login";throw Error("unauthorized")}const data=await r.json();if(!r.ok)throw Error(data.message||data.error||"Ошибка");return data}
@@ -385,13 +386,94 @@ menu.sections.forEach((section,si)=>{const box=el("details","category-card");box
 section.items.forEach((item,di)=>{const d=el("div","dish"),grid=el("div","grid");const n=field(grid,"Блюдо",item[0]),p=field(grid,"Цена",item[1]),w=field(grid,"Вес",item[2]),desc=field(grid,"Описание",item[3]);[n,p,w,desc].forEach(x=>x.oninput=()=>{item[0]=n.value;item[1]=p.value||null;item[2]=w.value||null;item[3]=desc.value||null});d.append(grid);if(item[5]){const preview=el("img","dish-photo");preview.src=item[5];preview.alt=item[0]||"Фото блюда";preview.onerror=()=>{preview.hidden=true;const problem=el("span","dish-photo-error","Фото сохранено, но не загружается: "+item[5]);d.append(problem)};d.append(preview);const removePhoto=el("button","danger","Удалить фото");removePhoto.onclick=async()=>{if(dirty){status.textContent="Сначала сохраните изменения меню, затем удаляйте фото.";return}try{const mediaId=item[5].split("/").pop();await api("/api/owner/"+encodeURIComponent(current)+"/media/"+mediaId,{method:"DELETE"});await loadMenu(current);status.textContent="Фото удалено."}catch(error){status.textContent="Не удалось удалить фото: "+error.message}};d.append(removePhoto)}const photoTools=el("div","photo-tools"),fileInput=el("input");fileInput.type="file";fileInput.accept="image/png,image/jpeg,image/webp";const upload=el("button","secondary","Загрузить фото");upload.onclick=async()=>{if(dirty){status.textContent="Сначала сохраните изменения меню, затем загружайте фото.";return}if(!item[6]){status.textContent="Сначала сохраните меню, чтобы создать блюдо.";return}if(!fileInput.files||!fileInput.files[0]){status.textContent="Выберите изображение.";return}const form=new FormData();form.append("file",fileInput.files[0]);form.append("dish_id",item[6]);form.append("alt_text",n.value);try{upload.disabled=true;upload.textContent="Загружаю…";const response=await fetch("/api/owner/"+encodeURIComponent(current)+"/media",{method:"POST",body:form});const result=await response.json();if(!response.ok)throw Error(result.error||"upload_failed");if(!result.image_url)throw Error("Сервер не вернул ссылку на фотографию.");const check=await fetch(result.image_url,{method:"HEAD",cache:"no-store"});if(!check.ok)throw Error("Файл сохранён, но не открывается (HTTP "+check.status+"). Проверьте хранилище изображений.");if(!/^image\/(png|jpeg|webp)$/i.test(check.headers.get("content-type")||""))throw Error("Сервер вернул файл с неверным типом содержимого.");await loadMenu(current);status.textContent="Фото загружено и проверено: файл доступен.";upload.disabled=false;upload.textContent="Загрузить фото"}catch(error){status.textContent="Ошибка загрузки: "+error.message}finally{upload.disabled=false;upload.textContent="Загрузить фото"}};photoTools.append(fileInput,upload);d.append(photoTools);const activeLabel=el("label","field","Блюдо опубликовано"),active=el("input");active.type="checkbox";active.checked=item[7]!==false;active.onchange=()=>item[7]=active.checked;activeLabel.append(active);d.append(activeLabel);const dishOrder=el("div","toolbar"),dishUp=el("button","secondary","↑"),dishDown=el("button","secondary","↓");dishUp.disabled=di===0;dishDown.disabled=di===section.items.length-1;dishUp.onclick=()=>{markDirty();[section.items[di-1],section.items[di]]=[section.items[di],section.items[di-1]];renderEditor()};dishDown.onclick=()=>{markDirty();[section.items[di+1],section.items[di]]=[section.items[di],section.items[di+1]];renderEditor()};dishOrder.append(dishUp,dishDown);d.append(dishOrder);const del=el("button","danger","Удалить блюдо");del.onclick=()=>{markDirty();section.items.splice(di,1);renderEditor()};d.append(del);content.append(d)});
 const add=el("button","secondary","＋ Добавить блюдо");add.onclick=()=>{markDirty();section.items.push(["Новое блюдо",null,null,null,null,null,null,true]);renderEditor()};content.append(add);views.menu.append(box)});
 const editorHeading=el("h2","editor-heading","Редактор меню");views.menu.prepend(editorHeading);
+const importPanel=el("section","panel");importPanel.id="text-import-panel";
+importPanel.append(el("h2","","Добавить меню списком"),el("p","muted","Без Excel: вставьте текст, проверьте результат и добавьте новые блюда. Существующие блюда и фотографии не заменяются."));
+const importText=el("textarea");importText.rows=7;importText.maxLength=180000;importText.setAttribute("aria-label","Текст меню для импорта");
+const importExample="[Кухня: Закуски]\nБрускетта | 390 | 180 г | Томаты и базилик\nБуррата | 650 | 220 г\n[Бар: Напитки]\nЛимонад | 290 | 300 мл";
+importText.placeholder=importExample;
+const exampleButton=el("button","secondary","Вставить пример");exampleButton.type="button";
+const inspectImport=el("button","secondary","Проверить список");inspectImport.type="button";
+const applyImport=el("button","","Добавить в редактор");applyImport.type="button";applyImport.disabled=true;
+const importResult=el("div","import-result");importResult.setAttribute("aria-live","polite");
+let importDraft=null,importSource="";
+const normalName=s=>String(s||"").trim().replace(/\s+/g," ").toLocaleLowerCase("ru").replace(/ё/g,"е");
+function parseImport(source){
+ const errors=[],draft=[],byKey=new Map(),seenNames=new Map();
+ let section=null,total=0;
+ for(const [index,raw] of source.split(/\r?\n/).entries()){
+   const line=raw.trim(),number=index+1;if(!line)continue;
+   const header=/^\[(Кухня|Бар)\s*:\s*(.+)\]$/i.exec(line);
+   if(header){
+     const title=header[2].trim(),group=header[1].toLowerCase()==="бар"?"bar":"kitchen",key=group+":"+normalName(title);
+     section=null;
+     if(!title||title.length>80){errors.push("Строка "+number+": название категории до 80 символов.");continue;}
+     if(byKey.has(key)){section=byKey.get(key);continue;}
+     section={title,group,items:[]};draft.push(section);byKey.set(key,section);seenNames.set(section,new Set());continue;
+   }
+   if(!section){errors.push("Строка "+number+": сначала укажите [Кухня: Название] или [Бар: Название].");continue;}
+   const fields=line.split("|").map(s=>s.trim());
+   if(fields.length<2||fields.length>5){errors.push("Строка "+number+": нужны название | цена | вес | описание | отметка.");continue;}
+   const [name,price,weight="",description="",tag=""]=fields;
+   if(!name||name.length>120||!/^[0-9]{1,7}$/.test(price)||Number(price)>1000000||weight.length>40||description.length>500||tag.length>30||/[\u0000-\u0008\u000b-\u001f\u007f]/.test(line)){errors.push("Строка "+number+": проверьте название, целую цену (0–1000000) и длину полей.");continue;}
+   const key=normalName(name);
+   if(seenNames.get(section).has(key)){errors.push("Строка "+number+": повтор блюда «"+name+"» в этой категории.");continue;}
+   seenNames.get(section).add(key);section.items.push([name,Number(price),weight||null,description||null,tag||null,null,null,true]);total++;
+ }
+ const currentCount=menu.sections.reduce((n,s)=>n+s.items.length,0);
+ let addedCategories=0;
+ for(const section of draft){
+   const existing=menu.sections.filter(s=>s.group===section.group&&normalName(s.title)===normalName(section.title));
+   if(existing.length>1){errors.push("Несколько существующих категорий «"+section.title+"». Уточните названия.");continue;}
+   if(!existing.length)addedCategories++;
+   else{
+     const names=new Set(existing[0].items.map(item=>normalName(item[0])));
+     for(const item of section.items)if(names.has(normalName(item[0])))errors.push("Блюдо «"+item[0]+"» уже есть в категории «"+section.title+"».");
+   }
+   if(!section.items.length)errors.push("Категория «"+section.title+"» пуста.");
+ }
+ if(!total)errors.push("Добавьте хотя бы одно блюдо.");
+ if(menu.sections.length+addedCategories>50||currentCount+total>1000)errors.push("Итоговое меню превышает 50 категорий или 1000 блюд.");
+ return {draft,errors,total,addedCategories};
+}
+function resetImport(){importDraft=null;applyImport.disabled=true;importResult.replaceChildren();}
+importText.addEventListener("input",resetImport);
+exampleButton.onclick=()=>{importText.value=importExample;resetImport();};
+inspectImport.onclick=()=>{
+ resetImport();const parsed=parseImport(importText.value);
+ if(parsed.errors.length){
+   importResult.append(el("p","import-error","Исправьте ошибки: "+parsed.errors.length));
+   for(const error of parsed.errors.slice(0,20))importResult.append(el("p","import-error",error));
+   return;
+ }
+ importDraft=parsed;importSource=importText.value;applyImport.disabled=false;
+ importResult.append(el("p","","Будет добавлено: "+parsed.total+" блюд, "+parsed.addedCategories+" новых категорий."));
+ for(const section of parsed.draft){
+   const group=el("details","import-preview");group.append(el("summary","",section.title+" · "+section.items.length));
+   for(const item of section.items)group.append(el("p","muted",item[0]+" · "+item[1]+" "+menu.restaurant.currency+(item[2]?" · "+item[2]:"")));
+   importResult.append(group);
+ }
+};
+applyImport.onclick=()=>{
+ if(!importDraft||importText.value!==importSource)return;
+ const fresh=parseImport(importSource);
+ if(fresh.errors.length){inspectImport.click();return;}
+ const next=structuredClone(menu.sections);
+ for(const section of fresh.draft){
+   let target=next.find(s=>s.group===section.group&&normalName(s.title)===normalName(section.title));
+   if(!target){target={id:"cat-"+crypto.randomUUID().slice(0,8),title:section.title,group:section.group,visible:true,items:[]};next.push(target);}
+   target.items.push(...section.items);
+ }
+ if(new TextEncoder().encode(JSON.stringify({sections:next})).length>256*1024){importResult.append(el("p","import-error","Меню превышает допустимый объём данных. Сократите описания."));return;}
+ menu.sections=next;markDirty();renderEditor();status.textContent="Добавлено в редактор: "+fresh.total+" блюд. Проверьте и нажмите «Сохранить меню» для публикации.";
+};
+const importActions=el("div","toolbar");importActions.append(exampleButton,inspectImport,applyImport);importPanel.append(importText,importActions,importResult);views.menu.insertBefore(importPanel,editorHeading.nextSibling);
 const bulkPanel=el("section","panel");bulkPanel.id="bulk-photo-panel";
 bulkPanel.append(el("h2","","Массовая загрузка фотографий"));
 bulkPanel.append(el("p","muted","Выберите сразу до 40 фотографий. Система попробует сопоставить имя каждого файла с названием блюда. Перед загрузкой можно проверить и изменить каждое совпадение."));
 const bulkInput=el("input");bulkInput.type="file";bulkInput.accept="image/jpeg,image/png,image/webp";bulkInput.multiple=true;bulkInput.setAttribute("aria-label","Выбрать фотографии блюд");
 const bulkHint=el("p","muted","Лучше назвать файлы по блюдам: Цезарь.jpg, Том Ям.webp, Латте.png. Форматы JPG, PNG и WebP, до 5 МБ на фото.");
 const bulkPreview=el("div","");const bulkUpload=el("button","","Загрузить выбранные фото");bulkUpload.type="button";bulkUpload.disabled=true;
-bulkPanel.append(bulkInput,bulkHint,bulkPreview,bulkUpload);views.menu.insertBefore(bulkPanel,editorHeading.nextSibling);
+bulkPanel.append(bulkInput,bulkHint,bulkPreview,bulkUpload);views.menu.insertBefore(bulkPanel,importPanel.nextSibling);
 const allDishes=menu.sections.flatMap(section=>section.items.map(item=>({item,category:section.title}))).filter(entry=>entry.item[6]);
 const normalizePhotoName=value=>String(value||"").toLocaleLowerCase("ru").replace(/\.[^.]+$/,"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/ё/g,"е").replace(/[^a-zа-я0-9]+/gi,"");
 let bulkRows=[];
