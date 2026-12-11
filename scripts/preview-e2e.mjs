@@ -196,6 +196,8 @@ for (const path of ["/dashboard", "/platform-admin"]) {
   const page = await request(path);
   if (!page.raw.includes('<script src="/qr-code.js"></script>')) throw new Error(path + " does not load the local QR generator");
 }
+const salesPage=await request("/platform/info");
+if(!salesPage.raw.includes("990 ₽ / мес.")||!salesPage.raw.includes("690 ₽ / мес.")||!salesPage.raw.includes("490 ₽ / мес.")||!salesPage.raw.includes('meta name="robots" content="noindex,nofollow"'))throw Error("Commercial preview content missing");
 const qrAsset = await request("/qr-code.js");
 if (!qrAsset.raw.includes("QRMenuCode")) throw new Error("Local QR generator asset is missing");
 
@@ -253,6 +255,7 @@ console.log(JSON.stringify({
   analyticsAdvanced: "ok",
   analyticsIsolation: "ok",
   localQrAsset: "ok",
+  commercialPreview: "ok",
   passwordChange: "ok",
   passwordSessionRotation: "ok",
   newPasswordLogin: "ok",
