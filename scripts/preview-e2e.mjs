@@ -128,6 +128,28 @@ const invalidTemplate=await fetch(base+"/api/owner/"+slug+"/template",{method:"P
 if(invalidTemplate.status!==422)throw Error("Invalid template was not rejected");
 const crossTenant=await fetch(base+"/api/owner/cartel/template",{method:"PUT",headers:{cookie,"content-type":"application/json"},body:JSON.stringify({template_key:"warm"})});
 if(crossTenant.status!==404)throw Error("Cross-tenant template update was not rejected");
+// Test aggregate analytics on this disposable tenant only.
+const statsPath="/api/owner/"+slug+"/analytics?days=7";
+const analyticsPath="/api/public/"+slug+"/analytics";
+const setAnalytics=async level=>request("/api/admin/restaurants/"+slug+"/analytics",{method:"PUT",headers:{authorization:"Bearer "+adminToken,"content-type":"application/json"},body:JSON.stringify({level})});
+const sendEvent=async(kind,subject_id)=>{
+  const event=await fetch(base+analyticsPath,{method:"POST",headers:{origin:base,referer:base+"/"+slug,"content-type":"application/json"},body:JSON.stringify({kind,subject_id})});
+  if(event.status!==204)throw Error("Analytics event returned HTTP "+event.status);
+};
+if((await request(statsPath,{headers:{cookie}})).data.level!=="off")throw Error("Analytics must default to off");
+await setAnalytics("basic");
+await sendEvent("view");await sendEvent("view");await sendEvent("category","e2e-menu");
+const basicStats=(await request(statsPath,{headers:{cookie}})).data;
+if(basicStats.level!=="basic"||basicStats.total!==2||basicStats.daily.length!==7||basicStats.hourly.length!==24||basicStats.categories!==undefined)throw Error("Basic analytics counters incorrect");
+await setAnalytics("advanced");
+await request("/api/admin/restaurants/"+slug+"/cart",{method:"PUT",headers:{authorization:"Bearer "+adminToken,"content-type":"application/json"},body:JSON.stringify({enabled:true})});
+await sendEvent("category","e2e-menu");await sendEvent("cart_add",savedDish[6]);await sendEvent("cart_add","not-a-real-dish");
+const advancedStats=(await request(statsPath,{headers:{cookie}})).data;
+if(advancedStats.level!=="advanced"||advancedStats.total!==2||advancedStats.categories?.[0]?.count!==1||advancedStats.cart_additions?.length!==1||advancedStats.cart_additions[0].count!==1)throw Error("Advanced analytics counters incorrect");
+const anonymousStats=await fetch(base+statsPath);if(anonymousStats.status!==401)throw Error("Anonymous analytics read allowed");
+const otherStats=await fetch(base+"/api/owner/cartel/analytics?days=7",{headers:{cookie}});if(otherStats.status!==404)throw Error("Cross-tenant analytics read allowed");
+await setAnalytics("off");
+if((await request(statsPath,{headers:{cookie}})).data.level!=="off")throw Error("Analytics feature did not disable");
 const publicPage = await request("/" + slug);
 if (publicPage.response.url !== base + "/" + slug ||
     !publicPage.raw.includes('window.__QR_MENU_SLUG__="' + slug + '"')) {
@@ -185,6 +207,9 @@ console.log(JSON.stringify({
   ownerTemplateSwitch: "ok",
   ownerTemplatePreview: "ok",
   ownerTemplateIsolation: "ok",
+  analyticsBasic: "ok",
+  analyticsAdvanced: "ok",
+  analyticsIsolation: "ok",
   localQrAsset: "ok",
   passwordChange: "ok",
   passwordSessionRotation: "ok",
