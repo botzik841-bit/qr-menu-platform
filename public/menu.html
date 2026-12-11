@@ -685,6 +685,25 @@ h1,h2,.dish h3{font-family:var(--heading)}
   :root[data-template="minimal"] #content>section>.dish .dish-title-row>.price{font-size:13px!important;padding:4px 7px!important}
 }
 
+
+/* Mobile visual audit: preserve theme identity and improve contrast. */
+:root[data-template="luxury"]:not([data-theme="dark"]) #content>section>.dish .dish-title-row>.price{color:#65491e!important;background:#f3e8d2!important;border-color:#a88b59!important}
+:root[data-template="luxury"]:not([data-theme="dark"]) .cart-stepper-btn{color:#65491e;border-color:#a88b59}
+:root[data-template="cartel"][data-cartel-theme="svet"] .cart-stepper-value{color:#1e1a15}
+:root[data-template="cartel"][data-cartel-theme="svet"] .section-heading .item-count{color:#6a6254}
+:root[data-template="warm"] .head .eyebrow,:root[data-template="warm"] .head .subtitle{color:#fffdf3}
+:root[data-template="warm"] #categories{background:var(--page);border-radius:14px}
+@media(max-width:700px){
+ :root[data-template] .head{min-height:0;padding:16px 14px}
+ :root[data-template] .head h1{font-size:clamp(27px,7vw,36px)}
+ :root[data-template] .menu-search{margin:9px 0 5px;padding:9px 12px}
+ :root[data-template] #categories{padding:7px 0;margin-bottom:4px}
+ :root[data-template] #content>section{row-gap:8px}
+ :root[data-template] #content>section>.dish{margin-bottom:0}
+ :root[data-template] .cart-stepper-btn{position:relative}
+ :root[data-template] .cart-stepper-btn::after{content:"";position:absolute;inset:-5px -2px}
+}
+
 </style>
 </head>
 <body>
