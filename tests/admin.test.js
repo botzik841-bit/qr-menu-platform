@@ -129,14 +129,14 @@ test("active restaurant slug serves the shared public menu page; unknown slug st
 test("new restaurant is immediately available in the public API with an empty menu", async () => {
   const { status, body } = await publicMenu("luna");
   assert.equal(status, 200);
-  assert.deepEqual(body, { restaurant: { id: "luna", name: "Luna", currency: "₽", template_key: "minimal", cart_enabled: false }, sections: [] });
+  assert.deepEqual(body, { restaurant: { id: "luna", name: "Luna", currency: "₽", template_key: "minimal", cart_enabled: false, analytics_level: "off" }, sections: [] });
 });
 
 test("public menu rebuilds a missing snapshot for an existing active restaurant", async () => {
   await env.DB.prepare("DELETE FROM menu_snapshots WHERE restaurant_id = (SELECT id FROM restaurants WHERE slug = 'luna')").run();
   const rebuilt = await publicMenu("luna");
   assert.equal(rebuilt.status, 200);
-  assert.deepEqual(rebuilt.body, { restaurant: { id: "luna", name: "Luna", currency: "₽", template_key: "minimal", cart_enabled: false }, sections: [] });
+  assert.deepEqual(rebuilt.body, { restaurant: { id: "luna", name: "Luna", currency: "₽", template_key: "minimal", cart_enabled: false, analytics_level: "off" }, sections: [] });
   const snapshot = await env.DB.prepare("SELECT count(*) AS count FROM menu_snapshots WHERE restaurant_id = (SELECT id FROM restaurants WHERE slug = 'luna')").first();
   assert.equal(snapshot.count, 1);
 });
@@ -908,4 +908,66 @@ test("public restaurant page lookup returns a retryable error when D1 is unavail
   assert.equal(response.status, 503);
   assert.equal(response.headers.get("retry-after"), "5");
   assert.equal((await response.json()).error, "database_unavailable");
+});
+
+
+test("analytics: opt-in counters, real D1 aggregation, tenant isolation and tier enforcement", async () => {
+  const slug="analytics-test";
+  const email="analytics-owner@example.com",password="analytics-password-123!";
+  assert.equal((await call("POST","/api/admin/onboard",{slug,name:"Analytics Cafe",email,password,timezone:"Europe/Istanbul"})).status,201);
+  assert.equal((await call("PUT","/api/admin/restaurants/"+slug+"/menu",{sections:[{id:"test-food",title:"Закуски",group:"kitchen",visible:true,items:[["Test dish",290,null,null,null]]}]})).status,200);
+  const login=await call("POST","/api/auth/login",{email,password});
+  assert.equal(login.status,200);
+  const cookie=login.headers.get("set-cookie").split(";")[0];
+  const auth={token:null,headers:{cookie}};
+  const reportPath="/api/owner/"+slug+"/analytics?days=7";
+  const eventPath="/api/public/"+slug+"/analytics";
+  const event=(kind,subject_id,headers={})=>call("POST",eventPath,{kind,subject_id},{token:null,headers:{origin:"https://example.test",referer:"https://example.test/"+slug,...headers}});
+  const setLevel=level=>call("PUT","/api/admin/restaurants/"+slug+"/analytics",{level});
+  const report=async()=>{const r=await call("GET",reportPath,undefined,auth);assert.equal(r.status,200);return r.json();};
+  const publicData=await publicMenu(slug);
+  const dishId=publicData.body.sections[0].items[0][6];
+  assert.ok(dishId);
+  assert.equal(publicData.body.restaurant.analytics_level,"off");
+  assert.equal((await event("view")).status,204);
+  assert.deepEqual(await report(),{level:"off"});
+  assert.equal((await call("PUT","/api/admin/restaurants/"+slug+"/analytics",{level:"advanced"},auth)).status,401);
+  assert.equal((await setLevel("invalid")).status,422);
+  assert.equal((await setLevel("basic")).status,200);
+  assert.equal((await event("view")).status,204);
+  assert.equal((await event("view")).status,204);
+  assert.equal((await event("category","test-food")).status,204);
+  assert.equal((await event("view",null,{origin:"https://evil.test"})).status,403);
+  assert.equal((await event("view",null,{referer:"https://example.test/api/owner/"+slug+"/preview?template=warm"})).status,403);
+  const basic=await report();
+  assert.equal(basic.level,"basic");assert.equal(basic.total,2);assert.equal(basic.timezone,"Europe/Istanbul");
+  assert.equal(basic.daily.length,7);assert.equal(basic.hourly.length,24);
+  assert.equal(basic.daily.reduce((n,x)=>n+x.count,0),2);
+  assert.equal(basic.hourly.reduce((n,x)=>n+x.count,0),2);
+  assert.equal(basic.categories,undefined);
+  assert.equal((await call("GET",reportPath,undefined,{token:null})).status,401);
+  assert.equal((await call("GET","/api/owner/luna/analytics",undefined,auth)).status,404);
+  assert.equal((await call("GET","/api/owner/"+slug+"/analytics?days=999",undefined,auth)).status,422);
+  assert.equal((await setLevel("advanced")).status,200);
+  assert.equal((await event("category","test-food")).status,204);
+  assert.equal((await event("category","test-food")).status,204);
+  assert.equal((await event("category","foreign-category")).status,204);
+  assert.equal((await event("cart_add",dishId)).status,204);
+  assert.equal((await call("PUT","/api/admin/restaurants/"+slug+"/cart",{enabled:true})).status,200);
+  assert.equal((await event("cart_add",dishId)).status,204);
+  assert.equal((await event("cart_add",dishId)).status,204);
+  assert.equal((await event("cart_add","foreign-dish")).status,204);
+  assert.equal((await event("view")).status,204);
+  const advanced=await report();
+  assert.equal(advanced.total,3);assert.equal(advanced.previous_total,0);
+  assert.equal(advanced.categories.length,1);assert.equal(advanced.categories[0].count,2);
+  assert.equal(advanced.cart_additions.length,1);assert.equal(advanced.cart_additions[0].count,2);
+  const monthly=await call("GET","/api/owner/"+slug+"/analytics?days=30",undefined,auth);
+  assert.equal((await monthly.json()).daily.length,30);
+  assert.equal((await event("unknown")).status,422);
+  assert.equal((await setLevel("off")).status,200);
+  assert.equal((await event("view")).status,204);
+  assert.deepEqual(await report(),{level:"off"});
+  assert.equal((await setLevel("basic")).status,200);
+  assert.equal((await report()).total,3);
 });
