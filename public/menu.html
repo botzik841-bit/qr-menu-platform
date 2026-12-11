@@ -746,6 +746,7 @@ h1,h2,.dish h3{font-family:var(--heading)}
  :root[data-template="cartel"][data-cartel-theme] #theme-toggle::before{content:""}
 }
 .preview-notice{margin:0 0 12px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--surface);color:var(--ink);font-size:13px;text-align:center;font-weight:700}
+.head.brand-custom-accent{box-shadow:inset 0 -3px var(--brand-accent)!important}.head .brand-copy{min-width:0}.head .brand-logo{display:block;object-fit:contain;width:52px;height:52px;border-radius:9px;background:#fff;padding:3px;margin:0 0 8px;flex:none}.head .subtitle{overflow-wrap:anywhere}
 </style>
 </head>
 <body>
@@ -836,6 +837,15 @@ h1,h2,.dish h3{font-family:var(--heading)}
       }).catch(()=>{});
     }
     restaurantHeading.textContent=data.restaurant.name;
+    const branding=data.restaurant.branding;
+    if(branding&&typeof branding==="object"){
+      const head=document.querySelector(".head");
+      if(typeof branding.accent==="string"&&/^#[0-9a-f]{6}$/i.test(branding.accent)){head.style.setProperty("--brand-accent",branding.accent);head.classList.add("brand-custom-accent");}
+      if(typeof branding.subtitle==="string"&&branding.subtitle.length<=80)head.querySelector(".subtitle").textContent=branding.subtitle;
+      if(typeof branding.logo==="string"&&branding.logo.startsWith("data:image/png;base64,")&&branding.logo.length<=131094){
+        const logo=el("img","brand-logo");logo.alt="Логотип ресторана";logo.src=branding.logo;logo.onerror=()=>logo.remove();head.querySelector(".brand-copy").prepend(logo);
+      }
+    }
     content.replaceChildren();
     nav.replaceChildren();
 
