@@ -365,8 +365,28 @@ try {
   check(await owner.locator(".template-choice:not([disabled])").count()===5,"START retains all five templates");
   await owner.locator('[data-view="overview"]').click();
   await owner.screenshot({path:join(out,"owner-plan-390.png"),fullPage:true,animations:"disabled"});captures++;
-  await owner.close();
   console.log("PASS admin plan assignment and owner entitlement display");
+  await owner.locator('[data-view="menu"]').click();
+  await owner.locator('#bulk-photo-panel input[type="file"]').setInputFiles({name:"Буррата.png",mimeType:"image/png",buffer:Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/pN8AAAAASUVORK5CYII=","base64")});
+  await owner.locator(".bulk-thumb:not([hidden])").waitFor();
+  check(await owner.locator("#bulk-photo-panel select").inputValue()==="dish-2","filename match and thumbnail");
+  check(await owner.locator("#save-menu-button").isDisabled(),"choosing photo does not dirty menu");
+  console.log("PASS bulk photo thumbnail and matching");
+  const importText=owner.locator("#text-import-panel textarea");
+  await importText.fill("[Кухня: Закуски]\nБуррата | 650");
+  await owner.getByRole("button",{name:"Проверить список",exact:true}).click();
+  check(await owner.locator("#text-import-panel .import-error").count()>0,"duplicate existing dish rejected");
+  check(await owner.getByRole("button",{name:"Добавить в редактор",exact:true}).isDisabled(),"invalid import cannot apply");
+  check(await owner.locator("#save-menu-button").isDisabled(),"typing import does not dirty menu");
+  await importText.fill("[Кухня: Закуски]\nСуп | 490 | 300 г\n[Бар: Напитки]\nМорс | 150 | 250 мл");
+  await owner.getByRole("button",{name:"Проверить список",exact:true}).click();
+  check(await owner.getByRole("button",{name:"Добавить в редактор",exact:true}).isEnabled(),"valid import available");
+  await owner.screenshot({path:join(out,"owner-import-390.png"),fullPage:true,animations:"disabled"});captures++;
+  await owner.getByRole("button",{name:"Добавить в редактор",exact:true}).click();
+  check(await owner.locator("#save-menu-button").isEnabled(),"import staged in editor");
+  check(await owner.locator('input').evaluateAll(nodes=>nodes.some(n=>n.value==="Суп")&&nodes.some(n=>n.value==="Буррата")&&nodes.some(n=>n.value==="Морс")),"import preserves existing dishes and adds new ones");
+  await owner.close();
+  console.log("PASS text import validation and append-only staging");
 
 } catch(error) {
   failures.push("Setup/misc: "+(error.stack||error.message));

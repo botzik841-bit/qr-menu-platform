@@ -1,3 +1,4 @@
+import { BodyTooLarge, readBoundedText, readBoundedBytes } from "./request-body.js";
 import { snapshotStatement } from "./snapshot.js";
 import { hashPassword } from "./auth.js";
 import { getPlan, planKey } from "./plans.js";
@@ -92,10 +93,9 @@ async function readJsonObject(request) {
   if (Number(request.headers.get("content-length") || 0) > MAX_BODY_BYTES) {
     throw new HttpError(413, "payload_too_large", `Body must be at most ${MAX_BODY_BYTES} bytes`);
   }
-  const text = await request.text();
-  if (new TextEncoder().encode(text).length > MAX_BODY_BYTES) {
-    throw new HttpError(413, "payload_too_large", `Body must be at most ${MAX_BODY_BYTES} bytes`);
-  }
+  let text;
+  try{text=await readBoundedText(request,MAX_BODY_BYTES);}
+  catch(error){if(error instanceof BodyTooLarge)throw new HttpError(413,"payload_too_large",`Body must be at most ${MAX_BODY_BYTES} bytes`);throw new HttpError(400,"invalid_json","Body is not valid UTF-8");}
   let data;
   try { data = JSON.parse(text); } catch { throw new HttpError(400, "invalid_json", "Body is not valid JSON"); }
   if (!data || typeof data !== "object" || Array.isArray(data)) {

@@ -22,7 +22,7 @@ before(async () => {
     put: async (key, value, options) => mediaStore.set(key, { bytes: new Uint8Array(value), mime: options.httpMetadata.contentType }),
     get: async (key) => { const item = mediaStore.get(key); return item ? { body: new Response(item.bytes).body, httpEtag: '"mock"', httpMetadata: { contentType: item.mime } } : null; },
     delete: async (key) => mediaStore.delete(key)
-  }, ADMIN_AUTH_RATE_LIMITER: { limit: async () => ({ success: true }) } };
+  }, ADMIN_AUTH_RATE_LIMITER: { limit: async () => ({ success: true }) }, ANALYTICS_VIEW_LIMITER: {limit:async()=>({success:true})}, ANALYTICS_ACTION_LIMITER:{limit:async()=>({success:true})} };
 });
 after(async () => {
   await proxy?.dispose();
@@ -939,6 +939,13 @@ test("analytics: opt-in counters, real D1 aggregation, tenant isolation and tier
   assert.equal((await call("PUT","/api/admin/restaurants/"+slug+"/analytics",{level:"advanced"},auth)).status,401);
   assert.equal((await setLevel("invalid")).status,422);
   assert.equal((await setLevel("basic")).status,200);
+  const blockedEnv={...env,ANALYTICS_VIEW_LIMITER:{limit:async({key})=>{assert.equal(key,"192.0.2.1");return {success:false};}}};
+  const blocked=await call("POST",eventPath,{kind:"view"},{token:null,e:blockedEnv,headers:{origin:"https://example.test","cf-connecting-ip":"192.0.2.1"}});
+  assert.equal(blocked.status,429);assert.equal(blocked.headers.get("retry-after"),"60");
+  const unavailable=await call("POST",eventPath,{kind:"view"},{token:null,e:{...env,ANALYTICS_VIEW_LIMITER:undefined},headers:{origin:"https://example.test"}});
+  assert.equal(unavailable.status,503);
+  const blockedAction=await call("POST",eventPath,{kind:"category",subject_id:"test-food"},{token:null,e:{...env,ANALYTICS_ACTION_LIMITER:{limit:async()=>({success:false})}},headers:{origin:"https://example.test"}});
+  assert.equal(blockedAction.status,429);
   assert.equal((await event("view")).status,204);
   assert.equal((await event("view")).status,204);
   assert.equal((await event("category","test-food")).status,204);
@@ -1106,4 +1113,16 @@ test("billing: admin-only directory, actual receipts, idempotent periods and pla
   const legacy=await (await call("GET","/api/admin/restaurants/cartel/billing")).json();
   assert.equal(legacy.legacy_locked,true);
   assert.equal((await call("POST","/api/admin/restaurants/cartel/billing",connection)).status,409);
+});
+
+test("bounded body reads reject oversized unannounced streams before parsing",async()=>{
+  const {readBoundedBytes,BodyTooLarge}=await import("../src/request-body.js");
+  const bytes=new Uint8Array(1024);
+  const stream=()=>new ReadableStream({start(controller){controller.enqueue(bytes);controller.enqueue(bytes);controller.close();}});
+  const request=new Request("https://example.test",{method:"POST",body:stream(),duplex:"half"});
+  await assert.rejects(readBoundedBytes(request,1024),BodyTooLarge);
+  const exact=await readBoundedBytes(new Request("https://example.test",{method:"POST",body:stream(),duplex:"half"}),2048);
+  assert.equal(exact.length,2048);
+  const oversize=await call("POST","/api/admin/restaurants",{name:"x".repeat(256*1024),slug:"oversize-test"});
+  assert.equal(oversize.status,413);
 });

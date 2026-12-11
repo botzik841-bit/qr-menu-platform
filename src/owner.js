@@ -1,3 +1,4 @@
+import { BodyTooLarge, readBoundedText, readBoundedBytes } from "./request-body.js";
 import { getSessionUser } from "./auth.js";
 import { snapshotStatement } from "./snapshot.js";
 import { analyticsLevel, readMenuAnalytics } from "./analytics.js";
@@ -125,7 +126,10 @@ async function uploadDishPhoto(request, env, restaurant) {
   const requestSize = Number(request.headers.get("content-length") || 0);
   if (requestSize > 5 * 1024 * 1024 + 65536) return json({ error: "upload_too_large" }, 413);
   let form;
-  try { form = await request.formData(); } catch { return json({ error: "invalid_form_data" }, 400); }
+  try {
+    const bytes=await readBoundedBytes(request,5*1024*1024+65536);
+    form=await new Response(bytes,{headers:{"content-type":request.headers.get("content-type")||""}}).formData();
+  }catch(error){return error instanceof BodyTooLarge?json({error:"upload_too_large"},413):json({error:"invalid_form_data"},400);}
   const file = form.get("file"), dishId = form.get("dish_id");
   if (!file || typeof file.arrayBuffer !== "function" || typeof dishId !== "string") return json({ error: "file_and_dish_id_required" }, 422);
   if (file.size < 1 || file.size > 5 * 1024 * 1024) return json({ error: "image_must_be_under_5mb" }, 413);
@@ -188,6 +192,7 @@ async function handleOwnerRequest(request, env, path) {
   if (!slugValid(slug)) return json({ error: "not_found" }, 404);
   const restaurant = await ownedRestaurant(env, user.id, slug);
   if (!restaurant) return json({ error: "not_found" }, 404);
+  if(restaurant.slug==="cartel"&&["PUT","POST","DELETE"].includes(request.method)&&!(parts[1]==="template"))return json({error:"legacy_menu_locked"},409);
   if (parts.length === 2 && parts[1] === "analytics") {
     if(request.method !== "GET")return json({error:"method_not_allowed"},405,{allow:"GET"});
     if(!canManageRestaurant(restaurant))return json({error:"forbidden"},403);
@@ -204,10 +209,8 @@ async function handleOwnerRequest(request, env, path) {
     if (parts[1] === "template" && request.method === "PUT") {
       let body;
       try {
-        const raw = await request.text();
-        if (raw.length > 1024) return json({ error: "payload_too_large" }, 413);
-        body = JSON.parse(raw);
-      } catch { return json({ error: "invalid_json" }, 400); }
+        body=JSON.parse(await readBoundedText(request,1024));
+      }catch(error){return error instanceof BodyTooLarge?json({error:"payload_too_large"},413):json({error:"invalid_json"},400);}
       if (!allowed.has(body?.template_key)) return json({ error: "invalid_template" }, 422);
       if (body.template_key !== restaurant.template_key) {
         // Public API reads the live restaurant template. Keep dishes, media,
@@ -257,10 +260,8 @@ async function handleOwnerRequest(request, env, path) {
     if (!canManageRestaurant(restaurant)) return json({ error: "forbidden" }, 403);
     let body;
     try {
-      const raw = await request.text();
-      if (new TextEncoder().encode(raw).length > 256 * 1024) return json({ error: "payload_too_large" }, 413);
-      body = JSON.parse(raw);
-    } catch { return json({ error: "invalid_json" }, 400); }
+      body=JSON.parse(await readBoundedText(request,256*1024));
+    }catch(error){return error instanceof BodyTooLarge?json({error:"payload_too_large"},413):json({error:"invalid_json"},400);}
     const sections = validateMenu(body);
     if (!sections) return json({ error: "validation_failed" }, 422);
     const existing = await env.DB.prepare("SELECT id FROM dishes WHERE restaurant_id = ?1").bind(restaurant.id).all();

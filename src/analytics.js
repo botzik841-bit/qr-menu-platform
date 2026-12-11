@@ -1,3 +1,4 @@
+import { BodyTooLarge, readBoundedText, readBoundedBytes } from "./request-body.js";
 const levels = new Set(["off","basic","advanced"]);
 export const analyticsLevel = value => levels.has(value) ? value : "off";
 const response = (data,status=200) => Response.json(data,{status,headers:{"cache-control":"no-store"}});
@@ -21,20 +22,7 @@ function dayOffset(day, offset) {
 
 async function smallJson(request) {
   if (!/^application\/json(?:;|$)/i.test(request.headers.get("content-type")||"")) throw Error("type");
-  const reader=request.body?.getReader();
-  if(!reader)throw Error("body");
-  const decoder=new TextDecoder();
-  let bytes=0,raw="";
-  try {
-    while(true){
-      const {done,value}=await reader.read();
-      if(done)break;
-      bytes+=value.byteLength;
-      if(bytes>1024){await reader.cancel();throw Error("size");}
-      raw+=decoder.decode(value,{stream:true});
-    }
-    return JSON.parse(raw+decoder.decode());
-  } finally {reader.releaseLock();}
+  return JSON.parse(await readBoundedText(request,1024));
 }
 
 // These are approximate public interactions, not unique visitors or sales.
@@ -56,6 +44,14 @@ export async function recordMenuEvent(request, env, slug, now=new Date()) {
   if(!event||typeof event!=="object"||Array.isArray(event)||!["view","category","cart_add"].includes(event.kind))return response({error:"invalid_event"},422);
   const kind=event.kind,subject=kind==="view"?"":event.subject_id;
   if(kind!=="view"&&(typeof subject!=="string"||!subjectPattern.test(subject)))return response({error:"invalid_event"},422);
+  // Cloudflare edge counters are approximate per location. The IP is used
+  // only as a transient rate-limit key, never written to our database.
+  const limiter=kind==="view"?env.ANALYTICS_VIEW_LIMITER:env.ANALYTICS_ACTION_LIMITER;
+  if(!limiter||typeof limiter.limit!=="function")return response({error:"analytics_unavailable"},503);
+  try{
+    const ip=request.headers.get("cf-connecting-ip")||"unknown";
+    if(!(await limiter.limit({key:ip}))?.success)return new Response(null,{status:429,headers:{"cache-control":"no-store","retry-after":"60"}});
+  }catch{return response({error:"analytics_unavailable"},503);}
   if(!env.DB)return empty();
   try {
     const restaurant=await env.DB.prepare("SELECT id, timezone, analytics_level, cart_enabled FROM restaurants WHERE slug = ?1 AND is_active = 1 LIMIT 1").bind(slug).first();
