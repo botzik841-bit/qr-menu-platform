@@ -11,7 +11,7 @@ The plan is a server-side entitlement, not a payment system. A platform administ
 Changing plan does not modify the menu, snapshots, photos, dish IDs, owner sessions, slug or QR link. Downgrading switches collection/access off as appropriate; historical aggregate statistics are retained, not deleted. A guest may need to reload an already open menu. Analytics counts approximate interactions, not unique visitors or purchases.
 
 ## Commercial terms
-Approved connection/maintenance prices are START 4,900 RUB / 490 RUB per month; BUSINESS 7,900 / 690; PREMIUM 11,900 / 990. First month included. Individual design, assisted updates and priority support are manual services, not automated features. Agree the scope of manual PREMIUM work before publication. No automatic invoicing, payment collection, expiration blocking, or recurring charges are implemented.
+Approved connection/maintenance prices are START 4,900 RUB / 490 RUB per month; BUSINESS 7,900 / 690; PREMIUM 11,900 / 990. First month included. PREMIUM includes self-service logo, subtitle and decorative accent settings. Bespoke design work beyond those settings, assisted updates and priority support are manual services. Agree the scope of manual PREMIUM work before publication. No automatic invoicing, payment collection, expiration blocking, or recurring charges are implemented.
 
 ## Verification
 - Run npm test and npm run test:browser.
@@ -28,3 +28,6 @@ Approved connection/maintenance prices are START 4,900 RUB / 490 RUB per month; 
 - Dashboard totals: received this calendar month (actual recorded connection and renewal receipts, not profit), expected monthly service revenue (active enrolled restaurants at current rates, not money collected), overdue active restaurants. No receipt data is visible to guests or owners.
 - Payment history shows the latest 100 receipts. This is an internal ledger, not fiscal receipts, invoicing, or a banking integration. Current UI records payments on the confirmation date; corrections/refunds/backdated entries are not implemented. Confirm only genuine receipts; avoid recording test receipts for real customers.
 - Preview E2E and local D1 test billing; no real payment is made. Before production, review bookkeeping and data-retention requirements.
+
+## PREMIUM branding
+Logo (browser-resized PNG, maximum 256 px and 96 KiB binary), subtitle (80 characters) and decorative header accent. Existing templates, text contrast, QR URL and dishes are preserved. Branding is stored in D1 and included in backups. The owner explicitly saves changes. Only PREMIUM can edit and display branding; downgrade hides it without deleting the data. No external image service. Custom full template creation remains a manual service.
