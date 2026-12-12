@@ -534,7 +534,7 @@ try {
 
   await owner.close();
   console.log("PASS text import validation and append-only staging");
-  for(const width of [320,390,1280]){
+  for(const width of [320,375,390,430,1280]){
     const sales=await browser.newPage({viewport:{width,height:900}});
     await sales.route("**/*",route=>route.request().url().startsWith(origin)?route.continue():route.abort());
     await sales.goto(origin+"/platform/info");
@@ -542,6 +542,18 @@ try {
     check(await sales.locator(".demo").count()===5,"five commercial designs");
     check(await sales.locator(".plan .monthly").allTextContents().then(values=>values.join("|")==="490 ₽ / мес.|690 ₽ / мес.|990 ₽ / мес."),"approved commercial prices");
     check(await sales.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth),"commercial page no horizontal overflow");
+    check(await sales.locator(".wordmark").innerText().then(t=>t.trim()==="QR menu chr"),"commercial brand");
+    check(await sales.locator(".plan .included").count()===3,"first month in each plan");
+    check(await sales.locator(".plan .common").count()===3,"shared features in each plan");
+    if(width<=800){
+      check(await sales.locator("#plan-carousel").evaluate(el=>el.scrollWidth>el.clientWidth),"mobile pricing carousel scrolls");
+      await sales.locator('[data-slide="2"]').click();
+      await sales.waitForFunction(()=>document.querySelector('[data-slide="2"]').getAttribute("aria-current")==="true");
+      check(await sales.locator(".plan").nth(2).evaluate(el=>{const a=el.getBoundingClientRect(),b=el.parentElement.getBoundingClientRect();return a.left>=b.left-2&&a.right<=b.right+2;}),"premium card fully visible");
+    }else{
+      check(await sales.locator(".plan").evaluateAll(els=>els.every(el=>Math.abs(el.getBoundingClientRect().top-els[0].getBoundingClientRect().top)<2)),"desktop plans in one row");
+    }
+    await sales.screenshot({path:join(out,"commercial-plans-"+width+".png"),animations:"disabled"});
     await sales.getByRole("button",{name:"Выбрать PREMIUM",exact:true}).click();
     check(await sales.locator("#request-plan").inputValue()==="PREMIUM","request selected tariff");
     check((await sales.locator("#request-text").inputValue()).includes("PREMIUM"),"request text updated");
