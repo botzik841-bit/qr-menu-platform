@@ -6,8 +6,10 @@ on:
     paths:
       - "src/availability.js"
       - "src/availability-monitor.js"
+      - "src/availability-monitor-worker.js"
       - "wrangler.availability-monitor.jsonc"
       - "tests/availability-monitor.test.js"
+      - "scripts/test-availability-runtime.mjs"
       - ".github/workflows/deploy-availability-monitor.yml"
   workflow_dispatch:
 permissions:
@@ -39,22 +41,7 @@ jobs:
           if(!report.ok)process.exitCode=1;
           NODE
       - name: Test scheduled handler in local Worker runtime
-        run: |
-          node --input-type=module <<'NODE'
-          import { build } from "esbuild";
-          import { Miniflare } from "miniflare";
-          import assert from "node:assert/strict";
-          const bundle=await build({entryPoints:["src/availability-monitor.js"],bundle:true,write:false,format:"esm",platform:"browser"});
-          const mf=new Miniflare({modules:true,script:bundle.outputFiles[0].text,compatibilityDate:"2026-12-06"});
-          try {
-            const worker=await mf.getWorker();
-            const result=await worker.scheduled({cron:"7,22,37,52 * * * *"});
-            console.log("Scheduled runtime result:",JSON.stringify(result));
-            assert.equal(result.outcome,"ok");
-            const http=await mf.dispatchFetch("http://localhost/");
-            assert.equal(http.status,404);
-          } finally {await mf.dispose();}
-          NODE
+        run: node scripts/test-availability-runtime.mjs
       - name: Deploy separate monitoring Worker only
         run: npx wrangler deploy --config wrangler.availability-monitor.jsonc
       - name: Verify registered Cron schedule from Cloudflare

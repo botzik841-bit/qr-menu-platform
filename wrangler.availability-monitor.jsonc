@@ -1,6 +1,6 @@
 {
   "name": "qr-menu-availability-dev",
-  "main": "src/availability-monitor.js",
+  "main": "src/availability-monitor-worker.js",
   "compatibility_date": "2026-12-06",
   "workers_dev": false,
   "preview_urls": false,
