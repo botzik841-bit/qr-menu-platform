@@ -23,6 +23,7 @@ jobs:
       - run: npm install
       - run: npm run build
       - run: npm test
+      - run: node scripts/test-availability-runtime.mjs
       - name: Validate backup shell scripts
         run: bash -n scripts/d1-backup-to-r2.sh scripts/d1-backup-restore-e2e.sh scripts/d1-restore-e2e.sh
       - run: npx wrangler deploy --dry-run --config wrangler.preview.jsonc
