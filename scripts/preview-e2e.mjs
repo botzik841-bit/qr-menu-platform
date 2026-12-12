@@ -106,6 +106,13 @@ if (!photoGet.ok || (await photoGet.arrayBuffer()).byteLength !== pngBytes.byteL
   throw new Error("Uploaded photo body did not match the stored image");
 }
 const publicMenuWithPhoto = await request("/api/public/" + slug + "/menu");
+const latestRevision=(await request("/api/owner/"+slug,{headers:{cookie}})).data.menu;
+if(!Number.isSafeInteger(latestRevision.version)||latestRevision.version<=ownerMenuAfterSave.data.menu.version)throw Error("Photo upload did not advance menu revision");
+const staleWrite=await fetch(base+"/api/owner/"+slug+"/menu",{method:"PUT",headers:{cookie,"content-type":"application/json"},body:JSON.stringify({expected_version:ownerMenuAfterSave.data.menu.version,sections:[]})});
+if(staleWrite.status!==409||(await staleWrite.json()).error!=="menu_revision_conflict")throw Error("Stale draft was not rejected");
+const unchangedAfterConflict=(await request("/api/public/"+slug+"/menu")).data;
+if(JSON.stringify(unchangedAfterConflict.sections)!==JSON.stringify(publicMenuWithPhoto.data.sections))throw Error("Conflict changed menu or photo");
+
 const publicDishWithPhoto = publicMenuWithPhoto.data.sections.find(item => item.id === "e2e-menu")?.items?.[0];
 if (publicDishWithPhoto?.[5] !== photoResult.image_url) {
   throw new Error("Uploaded photo URL was not published in the public menu snapshot");
@@ -237,6 +244,7 @@ console.log(JSON.stringify({
   ownerLogin: "ok",
   ownerDashboardApi: "ok",
   menuSave: "ok",
+  menuRevisionConflict: "ok",
   dishPhotoUpload: "ok",
   photoRetrieval: "ok",
   publicPhotoSnapshot: "ok",
