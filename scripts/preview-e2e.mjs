@@ -208,6 +208,13 @@ if(!salesPage.raw.includes("990 ₽ / мес.")||!salesPage.raw.includes("690 �
 const qrAsset = await request("/qr-code.js");
 if (!qrAsset.raw.includes("QRMenuCode")) throw new Error("Local QR generator asset is missing");
 
+// Retire the actual published test photo after all preservation assertions.
+const retiredPhoto=await request("/api/owner/"+slug+"/media/"+photoResult.image_url.split("/").pop(),{method:"DELETE",headers:{cookie}});
+if(!retiredPhoto.data.ok)throw Error("Photo retirement failed");
+const retiredResponse=await fetch(base+photoResult.image_url,{headers:{"cache-control":"no-store"}});
+if(retiredResponse.status!==404)throw Error("Retired photo remains publicly available");
+const afterRetirement=(await request("/api/public/"+slug+"/menu")).data;
+if(afterRetirement.sections[0].items[0][5]!==null)throw Error("Retired photo remains in snapshot");
 const newPassword = password + "-Rotated";
 const passwordChange = await request("/api/auth/password", {
   method: "POST",
@@ -247,6 +254,7 @@ console.log(JSON.stringify({
   menuRevisionConflict: "ok",
   dishPhotoUpload: "ok",
   photoRetrieval: "ok",
+  photoRetirement: "ok",
   publicPhotoSnapshot: "ok",
   publicMenu: "ok",
   tenantUrl: "ok",
