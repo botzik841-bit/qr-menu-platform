@@ -163,7 +163,6 @@ async function uploadDishPhoto(request, env, restaurant) {
   const mediaId = crypto.randomUUID().replaceAll("-", "").slice(0, 24);
   const key = restaurant.slug + "/" + mediaId + "." + ext;
   const alt = cleanText(form.get("alt_text") || "", 120) || null;
-  const previous = await env.DB.prepare("SELECT r2_key FROM media WHERE restaurant_id = ?1 AND dish_id = ?2").bind(restaurant.id, dishId).all();
   try {
     await env.MEDIA.put(key, buffer, { httpMetadata: { contentType: mime, cacheControl: "public, max-age=31536000, immutable" } });
   } catch (error) {
@@ -188,7 +187,8 @@ async function uploadDishPhoto(request, env, restaurant) {
     if(revisionConflict(error))return json({error:"menu_revision_conflict"},409);
     throw error;
   }
-  if (previous.results?.length) await Promise.allSettled(previous.results.map((old) => env.MEDIA.delete(old.r2_key)));
+  // Retired published objects remain private in R2 for D1 Time Travel recovery.
+  // The media deletion trigger records their size and retirement timestamp.
   return json({ ok: true, image_url: "/media/" + restaurant.slug + "/" + mediaId }, 201);
 }
 
@@ -286,7 +286,7 @@ async function handleOwnerRequest(request, env, path) {
       env.DB.prepare("DELETE FROM media WHERE restaurant_id = ?1 AND id = ?2").bind(restaurant.id, mediaId),
       snapshotStatement(env.DB, restaurant.id)
     ]);
-    if (env.MEDIA) await Promise.allSettled([env.MEDIA.delete(media.r2_key)]);
+    // No physical deletion of a previously published object.
     return json({ ok: true });
   }
   if ((parts.length === 1 || (parts.length === 2 && parts[1] === "menu")) && request.method === "GET") return json({ menu: await readMenu(env, restaurant) });
@@ -305,10 +305,6 @@ async function handleOwnerRequest(request, env, path) {
     const existingIds = new Set((existing.results || []).map((row) => row.id));
     const retainedIds = new Set();
     const statements = [menuGuard(env.DB,restaurant.id,version)];
-    const removedIds = [...existingIds].filter((id) => !sections.some((section) => section.items.some((item) => item.id === id)));
-    const allMediaRows = await env.DB.prepare("SELECT r2_key, dish_id FROM media WHERE restaurant_id = ?1").bind(restaurant.id).all();
-    const removedSet = new Set(removedIds);
-    const removedMediaRows = { results: (allMediaRows.results || []).filter((row) => removedSet.has(row.dish_id)) };
     sections.forEach((section, i) => {
       statements.push(env.DB.prepare("INSERT INTO categories (id, restaurant_id, title, group_key, sort_order, is_visible) VALUES (?1, ?2, ?3, ?4, ?5, ?6) ON CONFLICT(restaurant_id, id) DO UPDATE SET title = excluded.title, group_key = excluded.group_key, sort_order = excluded.sort_order, is_visible = excluded.is_visible").bind(section.id, restaurant.id, section.title, section.group, i, section.visible ? 1 : 0));
       section.items.forEach((item, j) => {
@@ -326,7 +322,7 @@ async function handleOwnerRequest(request, env, path) {
     for (const row of existingCategories.results || []) if (!retainedCategories.has(row.id)) statements.push(env.DB.prepare("DELETE FROM categories WHERE restaurant_id = ?1 AND id = ?2").bind(restaurant.id, row.id));
     statements.push(snapshotStatement(env.DB, restaurant.id),releaseGuard(env.DB,restaurant.id));
     try{await env.DB.batch(statements);}catch(error){if(revisionConflict(error))return json({error:"menu_revision_conflict"},409);throw error;}
-    if (env.MEDIA && removedMediaRows.results?.length) await Promise.allSettled(removedMediaRows.results.map((row) => env.MEDIA.delete(row.r2_key)));
+    // Removed media metadata is journaled by the D1 trigger; R2 bytes are retained.
     return json({ ok: true, sections: sections.length, public_url: "/" + slug });
   }
   return json({ error: "not_found" }, 404);
