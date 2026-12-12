@@ -47,7 +47,7 @@ let fixtureBrand={subtitle:null,accent:null,logo:null},brandWrites=0;
 let fixturePlan="premium",planWrites=0;
 let billingWrites=0,fixturePayments=[];
 const fixtureBilling=()=>({slug:"owner-demo",name:"Демо владельца",plan_key:fixturePlan,is_active:true,legacy_locked:false,created_at:"2026-12-11",today:"2026-12-12",service_until:fixturePayments[0]?.service_until||null,connection_rub:{start:4900,business:7900,premium:11900}[fixturePlan],monthly_rub:{start:490,business:690,premium:990}[fixturePlan],billing_status:fixturePayments.length?"paid":"untracked",payments:fixturePayments});
-let writes=0;
+let writes=0;const uploadedPhotos=[];
 const recordedEvents=[];
 let analyticsFixtureLevel="advanced";
 const ownerFixture=()=>({restaurant:{id:"owner-demo",name:"Демо владельца",currency:"₽",template_key:publishedTemplate,plan_key:fixturePlan,cart_enabled:fixturePlan!=="start",analytics_level:analyticsFixtureLevel,...(fixturePlan==="premium"?{branding:fixtureBrand}:{})},sections:[{id:"food",title:"Закуски",group:"kitchen",visible:true,items:items.slice(0,2)}]});
@@ -81,6 +81,16 @@ const server = createServer((req,res)=>{
   }
   else if(path==="/qr-code.js"){res.writeHead(200,{"content-type":"application/javascript"});res.end(qrBundle);}
   else if(path==="/api/owner"){res.writeHead(200,{"content-type":"application/json"});res.end(JSON.stringify({restaurants:[{slug:"owner-demo",name:"Демо владельца"}]}));}
+  else if(path==="/api/owner/owner-demo/media"&&req.method==="POST"){
+    const chunks=[];req.on("data",chunk=>chunks.push(chunk));req.on("end",async()=>{
+      try{
+        const data=await new Response(Buffer.concat(chunks),{headers:{"content-type":req.headers["content-type"]}}).formData();
+        const file=data.get("file");uploadedPhotos.push({dish:data.get("dish_id"),type:file.type,size:file.size,data:Buffer.from(await file.arrayBuffer())});
+        res.writeHead(201,{"content-type":"application/json"});res.end(JSON.stringify({ok:true,image_url:"/test-upload-photo"}));
+      }catch{res.writeHead(422,{"content-type":"application/json"});res.end(JSON.stringify({error:"invalid_test_upload"}));}
+    });
+  }
+  else if(path==="/test-upload-photo"){res.writeHead(200,{"content-type":uploadedPhotos.at(-1)?.type||"image/png"});res.end(req.method==="HEAD"?undefined:uploadedPhotos.at(-1)?.data);}
   else if(path==="/api/owner/owner-demo"){res.writeHead(200,{"content-type":"application/json"});res.end(JSON.stringify({menu:ownerFixture()}));}
   else if(path==="/api/public/owner-demo/analytics"&&req.method==="POST"){
     let body="";req.on("data",chunk=>body+=chunk);req.on("end",()=>{recordedEvents.push(JSON.parse(body));res.writeHead(204);res.end();});
@@ -454,6 +464,33 @@ try {
   check(await owner.locator("#bulk-photo-panel select").inputValue()==="dish-2","filename match and thumbnail");
   check(await owner.locator("#save-menu-button").isDisabled(),"choosing photo does not dirty menu");
   console.log("PASS bulk photo thumbnail and matching");
+  // A locally generated high-resolution noise PNG exercises the real browser
+  // encoder and the multipart payload without uploading any customer data.
+  const large=await owner.evaluate(()=>{
+    const c=document.createElement("canvas");c.width=2000;c.height=1200;
+    const ctx=c.getContext("2d"),im=ctx.createImageData(c.width,c.height);
+    let seed=13;for(let i=0;i<im.data.length;i+=4){seed=(Math.imul(seed,1664525)+1013904223)>>>0;const v=seed>>>26;im.data[i]=120+v;im.data[i+1]=90+v;im.data[i+2]=60+v;im.data[i+3]=255;}
+    ctx.putImageData(im,0,0);return c.toDataURL("image/png").split(",")[1];
+  });
+  const largeBytes=Buffer.from(large,"base64");
+  check(largeBytes.length>350*1024&&largeBytes.length<=5*1024*1024,"large photo fixture within input bounds");
+  await owner.locator(".dish-row").first().click();
+  await owner.locator(".dish-entry[open] input[type=file]").setInputFiles({name:"large.png",mimeType:"image/png",buffer:largeBytes});
+  await owner.locator(".dish-entry[open]").getByRole("button",{name:"Загрузить фото",exact:true}).click();
+  await owner.getByText("Фото загружено:",{exact:false}).waitFor();
+  check(uploadedPhotos.length===1&&uploadedPhotos[0].dish==="dish-1","single photo assigned to correct dish");
+  check(uploadedPhotos[0].size<largeBytes.length&&uploadedPhotos[0].type==="image/webp","single upload compressed before network");
+  const dimensions=await owner.evaluate(async data=>{const img=new Image();img.src="data:image/webp;base64,"+data;await img.decode();return [img.naturalWidth,img.naturalHeight]},uploadedPhotos[0].data.toString("base64"));
+  check(dimensions[0]===1600&&dimensions[1]===960,"optimized dimensions preserve aspect ratio");
+  await owner.locator("#editor-tools > summary").click();
+  await owner.locator('#bulk-photo-panel input[type="file"]').setInputFiles({name:"Буррата.png",mimeType:"image/png",buffer:largeBytes});
+  await owner.locator(".bulk-thumb:not([hidden])").waitFor();
+  owner.once("dialog",dialog=>dialog.accept());
+  await owner.getByRole("button",{name:"Загрузить выбранные фото",exact:true}).click();
+  await owner.getByText("Готово: 1 из 1 фотографий",{exact:false}).waitFor();
+  check(uploadedPhotos.length===2&&uploadedPhotos[1].dish==="dish-2"&&uploadedPhotos[1].size<largeBytes.length,"bulk upload compressed and scoped");
+  console.log("PASS browser photo optimization: "+largeBytes.length+" -> "+uploadedPhotos[0].size+" bytes; 2000x1200 -> 1600x960");
+  await owner.locator("#editor-tools > summary").click();
   const importText=owner.locator("#text-import-panel textarea");
   await importText.fill("[Кухня: Закуски]\nБуррата | 650");
   await owner.getByRole("button",{name:"Проверить список",exact:true}).click();
