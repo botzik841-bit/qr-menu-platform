@@ -112,6 +112,12 @@ jobs:
         run: node scripts/preview-e2e.mjs
       - name: Provision five visual theme comparison demos
         run: node scripts/preview-theme-demos.mjs
+      - name: Check fresh demo availability and photo delivery
+        run: node scripts/check-availability.mjs preview "${GITHUB_RUN_ID}"
+      - name: Preview media inventory (database metadata only)
+        continue-on-error: true
+        run: |
+          npx wrangler d1 execute DB --remote --config wrangler.preview.jsonc --command "SELECT COUNT(*) AS media_rows, COALESCE(SUM(byte_size),0) AS referenced_bytes FROM media;"
       - name: Ensure isolated R2 restore test buckets exist
         run: |
           for bucket in qr-menu-platform-restore-source-dev qr-menu-platform-restore-backup-dev qr-menu-platform-restore-target-dev; do
