@@ -103,7 +103,8 @@ async function routeRequest(request, env) {
       const instagram = String(env.PUBLIC_INSTAGRAM || "").replace(/^@/, "");
       return json({
         whatsapp: /^[1-9][0-9]{6,14}$/.test(whatsapp) ? whatsapp : null,
-        instagram: /^[A-Za-z0-9._]{1,30}$/.test(instagram) ? instagram : null
+        instagram: /^[A-Za-z0-9._]{1,30}$/.test(instagram) ? instagram : null,
+        demo_run: /^\d{1,20}$/.test(String(env.PUBLIC_DEMO_RUN || "")) ? String(env.PUBLIC_DEMO_RUN) : null
       });
     }
 

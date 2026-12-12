@@ -128,6 +128,35 @@ jobs:
         run: node scripts/preview-theme-demos.mjs
       - name: Check fresh demo availability and photo delivery
         run: node scripts/check-availability.mjs preview "${GITHUB_RUN_ID}"
+      - name: Verify commercial page and configured demo data
+        run: |
+          node --input-type=module <<'NODE'
+          const base = "https://dev-qr-menu-platform.botzik841.workers.dev";
+          const get = async path => {
+            const response = await fetch(base + path, {headers: {"cache-control": "no-cache"}});
+            if (!response.ok) throw Error(path + " HTTP " + response.status);
+            return response;
+          };
+          const page = await get("/platform/info");
+          const html = await page.text();
+          if (!html.includes("function buildMini(") || html.includes('document.createElement("iframe")')) throw Error("Old commercial page");
+          if (page.headers.get("x-frame-options") !== "DENY") throw Error("Frame protection changed");
+          const config = await (await get("/api/platform/contact")).json();
+          if (!config.whatsapp || !config.instagram || !/^\d{1,20}$/.test(config.demo_run || "")) throw Error("Commercial configuration missing");
+          for (const theme of ["luxury","minimal","modern","warm","cartel"]) {
+            const data = await (await get("/api/public/preview-" + theme + "-" + config.demo_run + "/menu")).json();
+            if (data.restaurant?.template_key !== theme) throw Error("Demo theme mismatch");
+            const dishes = data.sections.flatMap(s => s.items).slice(0,3);
+            if (dishes.length !== 3) throw Error("Demo dishes missing");
+            for (const dish of dishes) {
+              if (typeof dish[5] !== "string" || !dish[5].startsWith("/media/")) throw Error("Demo photo missing");
+              const image = await get(dish[5]);
+              if (!image.headers.get("content-type")?.startsWith("image/")) throw Error("Invalid demo photo");
+              await image.body?.cancel();
+            }
+          }
+          console.log("Commercial page, contacts, default demo data and 15 photos verified");
+          NODE
       - name: Preview media inventory (database metadata only)
         continue-on-error: true
         run: |

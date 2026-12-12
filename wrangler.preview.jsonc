@@ -5,7 +5,8 @@
   "workers_dev": true,
   "vars": {
     "PUBLIC_WHATSAPP": "79047275271",
-    "PUBLIC_INSTAGRAM": "qr.menu.chr"
+    "PUBLIC_INSTAGRAM": "qr.menu.chr",
+    "PUBLIC_DEMO_RUN": "48972700350"
   },
   "d1_databases": [
     {
