@@ -559,7 +559,8 @@ test("sessions: expired sessions and deactivated users lose access immediately",
   const firstToken = decodeURIComponent(firstCookie.slice("qr_session=".length));
   const firstHash = [...new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(firstToken)))]
     .map((b) => b.toString(16).padStart(2, "0")).join("");
-  await env.DB.prepare("UPDATE sessions SET expires_at = '2000-01-01T00:00:00.000Z' WHERE token_hash = ?1").bind(firstHash).run();
+  // Expiry earlier on the same UTC day previously compared incorrectly to SQLite's space-separated timestamp.
+  await env.DB.prepare("UPDATE sessions SET expires_at = strftime('%Y-%m-%dT%H:%M:%fZ','now','-1 second') WHERE token_hash = ?1").bind(firstHash).run();
   const expiredMe = await worker.fetch(new Request("https://example.test/api/auth/me", { headers: { cookie: firstCookie } }), env);
   assert.equal(expiredMe.status, 401, "expired session cannot authenticate");
   const expiredOwner = await worker.fetch(new Request("https://example.test/api/owner", { headers: { cookie: firstCookie } }), env);
@@ -567,6 +568,7 @@ test("sessions: expired sessions and deactivated users lose access immediately",
 
   const secondLogin = await login();
   assert.equal(secondLogin.status, 200, "user can establish a fresh session");
+  assert.equal(await env.DB.prepare("SELECT token_hash FROM sessions WHERE token_hash=?1").bind(firstHash).first(),null,"expired sessions are pruned on login");
   const secondCookie = secondLogin.headers.get("set-cookie").split(";")[0];
   await env.DB.prepare("UPDATE users SET is_active = 0 WHERE email = 'session-check@example.com'").run();
   const inactiveMe = await worker.fetch(new Request("https://example.test/api/auth/me", { headers: { cookie: secondCookie } }), env);
@@ -1153,4 +1155,53 @@ test("PREMIUM branding is tenant-scoped, validated and hidden on downgrade",asyn
   assert.deepEqual((await publicMenu(slug)).body.restaurant.branding,brand);
   assert.equal((await call("PUT",path,{subtitle:null,accent:null,logo:null},auth)).status,200);
   assert.equal((await publicMenu(slug)).body.restaurant.branding,undefined);
+});
+
+test("owner publication rejects stale drafts and a concurrent revision inside the actual D1 transaction",async()=>{
+  const slug="revision-audit",email="revision-audit@example.com",password="revision-audit-password-123";
+  assert.equal((await call("POST","/api/admin/onboard",{slug,name:"Revision Cafe",email,password})).status,201);
+  const login=await call("POST","/api/auth/login",{email,password},{token:null,headers:{"cf-connecting-ip":"192.0.2.187"}});
+  assert.equal(login.status,200);const cookie=login.headers.get("set-cookie").split(";")[0],auth={token:null,headers:{cookie}};
+  const path="/api/owner/"+slug;
+  const read=async()=>{const r=await call("GET",path,undefined,auth);assert.equal(r.status,200);return (await r.json()).menu;};
+  const first=await read();assert.ok(Number.isSafeInteger(first.version));
+  assert.equal((await call("PUT",path+"/menu",{expected_version:first.version,sections:[{id:"food",title:"Menu",items:[["Soup",250]]}]},auth)).status,200);
+  const draft=await read();assert.ok(draft.version>first.version);
+  const stale=await call("PUT",path+"/menu",{expected_version:first.version,sections:[]},auth);
+  assert.equal(stale.status,409);assert.equal((await stale.json()).error,"menu_revision_conflict");
+  assert.equal((await call("PUT",path+"/menu",{expected_version:null,sections:[]},auth)).status,422);
+  assert.deepEqual((await read()).sections,draft.sections);
+  // Inject a committed revision change immediately before the guarded write batch.
+  const id=(await env.DB.prepare("SELECT id FROM restaurants WHERE slug=?1").bind(slug).first()).id;
+  let injected=false;
+  const racedEnv={...env,DB:{prepare:sql=>env.DB.prepare(sql),batch:async statements=>{
+    if(!injected){injected=true;await env.DB.prepare("UPDATE menu_snapshots SET version=version+1 WHERE restaurant_id=?1").bind(id).run();}
+    return env.DB.batch(statements);
+  }}};
+  const raced=await call("PUT",path+"/menu",{expected_version:draft.version,sections:[]},{...auth,e:racedEnv});
+  assert.equal(raced.status,409);assert.equal((await raced.json()).error,"menu_revision_conflict");
+  assert.deepEqual((await read()).sections,draft.sections);
+  assert.equal((await env.DB.prepare("SELECT COUNT(*) AS n FROM menu_write_guards").first()).n,0);
+  const current=await read();
+  const dishId=current.sections[0].items[0][6];
+  const image=Uint8Array.from([0x89,0x50,0x4e,0x47,0x0d,0x0a,0x1a,0x0a,0,0,0,13,0x49,0x48,0x44,0x52,0,0,0,1,0,0,0,1,8,6,0,0,0]);
+  const upload=async e=>{const form=new FormData();form.append("dish_id",dishId);form.append("file",new Blob([image],{type:"image/png"}),"audit.png");return worker.fetch(new Request("https://example.test"+path+"/media",{method:"POST",headers:{cookie},body:form}),e);};
+  assert.equal((await upload(env)).status,201);
+  const withPhoto=await read(),originalUrl=withPhoto.sections[0].items[0][5],keys=[...mediaStore.keys()].sort();
+  injected=false;
+  const photoRace=await upload(racedEnv);
+  assert.equal(photoRace.status,409);assert.equal((await photoRace.json()).error,"menu_revision_conflict");
+  assert.equal((await read()).sections[0].items[0][5],originalUrl);
+  assert.deepEqual([...mediaStore.keys()].sort(),keys,"failed replacement removes only the newly staged object");
+  assert.equal((await call("PUT",path+"/menu",{expected_version:current.version,sections:[]},auth)).status,409,"photo changes invalidate older drafts");
+  assert.equal((await worker.fetch(new Request("https://example.test"+originalUrl),env)).status,200);
+});
+test("authentication rejects cross-origin login/logout and oversized streamed bodies",async()=>{
+  for(const path of ["/api/auth/login","/api/auth/logout"]){
+    const r=await call("POST",path,{email:"x@example.test",password:"password"},{token:null,headers:{origin:"https://other.example"}});
+    assert.equal(r.status,403);
+  }
+  const stream=new ReadableStream({start(c){c.enqueue(new Uint8Array(4096));c.enqueue(new Uint8Array(4097));c.close();}});
+  const r=await worker.fetch(new Request("https://example.test/api/auth/login",{method:"POST",headers:{"content-type":"application/json"},body:stream,duplex:"half"}),env);
+  assert.equal(r.status,413);
 });
