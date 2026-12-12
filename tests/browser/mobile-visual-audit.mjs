@@ -537,7 +537,9 @@ try {
   for(const width of [320,375,390,430,1280]){
     const sales=await browser.newPage({viewport:{width,height:900}});
     await sales.route("**/*",route=>route.request().url().startsWith(origin)?route.continue():route.abort());
+    await sales.route("**/api/platform/contact",route=>route.fulfill({json:{whatsapp:"12025550123",instagram:"fixture_contact"}}));
     await sales.goto(origin+"/platform/info");
+    await sales.locator("#whatsapp-contact").waitFor({state:"visible"});
     check(await sales.locator(".plan").count()===3,"three commercial plans");
     check(await sales.locator(".demo").count()===5,"five commercial designs");
     check(await sales.locator(".plan .monthly").allTextContents().then(values=>values.join("|")==="490 ₽ / мес.|690 ₽ / мес.|990 ₽ / мес."),"approved commercial prices");
@@ -557,6 +559,11 @@ try {
     await sales.getByRole("button",{name:"Выбрать PREMIUM",exact:true}).click();
     check(await sales.locator("#request-plan").inputValue()==="PREMIUM","request selected tariff");
     check((await sales.locator("#request-text").inputValue()).includes("PREMIUM"),"request text updated");
+    await sales.locator("#restaurant-name").fill("Тест & кафе");
+    const contactUrl=new URL(await sales.locator("#whatsapp-contact").getAttribute("href"));
+    check(contactUrl.hostname==="wa.me"&&contactUrl.pathname==="/12025550123"&&contactUrl.searchParams.get("text").includes("PREMIUM")&&contactUrl.searchParams.get("text").includes("Тест & кафе"),"WhatsApp link includes encoded chosen tariff and restaurant");
+    check(await sales.locator("#instagram-contact").getAttribute("href")==="https://ig.me/m/fixture_contact","Instagram direct link");
+    check(await sales.locator("#copy-request").count()===0,"no copy step");
     await sales.screenshot({path:join(out,"commercial-"+width+".png"),fullPage:true,animations:"disabled"});captures++;
     await sales.close();
   }
