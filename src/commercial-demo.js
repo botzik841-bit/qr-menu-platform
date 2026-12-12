@@ -3,10 +3,10 @@ const themes={luxury:"Luxury",minimal:"Minimal",modern:"Modern",warm:"Warm",cart
 export const commercialPhotos=[
   "https://images.unsplash.com/photo-1792736945306-ad15bd4cc438?fm=jpg&fit=crop&w=720&h=720&q=82",
   "https://images.unsplash.com/photo-1760023570385-ee484f7076b3?fm=jpg&fit=crop&w=720&h=720&q=82",
-  "https://images.unsplash.com/photo-1473093295043-cdd812d0e601?fm=jpg&fit=crop&w=720&h=720&q=82",
+  "https://images.unsplash.com/photo-1793195514798-e2e205f7a415?fm=jpg&fit=crop&w=720&h=720&q=82",
   "https://images.unsplash.com/photo-1467003909585-2f8a72700288?fm=jpg&fit=crop&w=720&h=720&q=82",
-  "https://images.unsplash.com/photo-1513558161293-cdaf765ed2fd?fm=jpg&fit=crop&w=720&h=720&q=82",
-  "https://images.unsplash.com/photo-1570968915860-54d5c301fa9f?fm=jpg&fit=crop&w=720&h=720&q=82"
+  "https://images.unsplash.com/photo-1775264175004-604006f6c8b0?fm=jpg&fit=crop&w=720&h=720&q=82",
+  "https://images.unsplash.com/photo-1546638719-6b358411706d?fm=jpg&fit=crop&w=720&h=720&q=82"
 ];
 const rows=[
  ["Брускетта с томатами",390,"Популярное","Хрустящий хлеб, спелые томаты, базилик и оливковое масло","180 г"],
