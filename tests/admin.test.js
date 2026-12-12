@@ -326,7 +326,11 @@ test("deactivated restaurant is hidden from public, owner and media routes while
     method: "DELETE", headers: { cookie }
   }), env);
   assert.equal(cleanup.status, 200, "test removes its own uploaded media through the owner API");
-  assert.equal(mediaStore.size, 0, "test cleanup leaves the shared media store unchanged");
+  assert.equal(mediaStore.size, 1, "retired photo bytes remain recoverable");
+  assert.equal((await worker.fetch(new Request("https://example.test"+imageUrl),env)).status,404);
+  const retired=await env.DB.prepare("SELECT r2_key,byte_size FROM retired_media WHERE restaurant_id=(SELECT id FROM restaurants WHERE slug='bistro')").first();
+  assert.ok(retired&&mediaStore.has(retired.r2_key));
+  mediaStore.delete(retired.r2_key); // isolated test mock cleanup only
 });
 
 test("method and path handling in the admin API", async () => {
@@ -477,7 +481,10 @@ test("owner account: provision, login, tenant-scoped menu editing and logout", a
 
   const removePhoto = await worker.fetch(new Request("https://example.test/api/owner/ownerplace/media/" + mediaId, { method: "DELETE", headers: { cookie } }), env);
   assert.equal(removePhoto.status, 200);
-  assert.equal(mediaStore.size, 0, "owner can remove a dish photo");
+  assert.equal(mediaStore.size, 1, "unpublished photo bytes are retained");
+  assert.equal((await worker.fetch(new Request("https://example.test"+imageUrl),env)).status,404);
+  const oldKeys=[...mediaStore.keys()];
+  assert.ok(await env.DB.prepare("SELECT r2_key FROM retired_media WHERE r2_key=?1").bind(oldKeys[0]).first());
   const reupload = await worker.fetch(new Request("https://example.test/api/owner/ownerplace/media", { method: "POST", headers: { cookie }, body: form }), env);
   assert.equal(reupload.status, 201);
   imageUrl = (await publicMenu("ownerplace")).body.sections[0].items[0][5];
@@ -487,7 +494,11 @@ test("owner account: provision, login, tenant-scoped menu editing and logout", a
   }), env);
   assert.equal(removeDish.status, 200);
   assert.equal((await worker.fetch(new Request("https://example.test" + imageUrl), env)).status, 404);
-  assert.equal(mediaStore.size, 0, "deleting a dish removes its stored photo");
+  assert.equal(mediaStore.size, 2, "deleting a dish retires rather than destroys photo bytes");
+  for(const key of mediaStore.keys()){
+    assert.ok(await env.DB.prepare("SELECT r2_key FROM retired_media WHERE r2_key=?1").bind(key).first());
+  }
+  mediaStore.clear(); // isolated test mock cleanup only
 
   const denied = await worker.fetch(new Request("https://example.test/api/owner/luna", { headers: { cookie } }), env);
   assert.equal(denied.status, 404, "owner cannot read another tenant");
@@ -1204,4 +1215,35 @@ test("authentication rejects cross-origin login/logout and oversized streamed bo
   const stream=new ReadableStream({start(c){c.enqueue(new Uint8Array(4096));c.enqueue(new Uint8Array(4097));c.close();}});
   const r=await worker.fetch(new Request("https://example.test/api/auth/login",{method:"POST",headers:{"content-type":"application/json"},body:stream,duplex:"half"}),env);
   assert.equal(r.status,413);
+});
+
+test("photo retirement permits recovery of the previous D1 reference and protects admin replacement",async()=>{
+  const slug="media-recovery",email="media-recovery@example.com",password="media-recovery-password-123";
+  assert.equal((await call("POST","/api/admin/onboard",{slug,name:"Media Recovery",email,password})).status,201);
+  const login=await call("POST","/api/auth/login",{email,password},{token:null,headers:{"cf-connecting-ip":"192.0.2.188"}});
+  assert.equal(login.status,200);
+  const cookie=login.headers.get("set-cookie").split(";")[0],auth={token:null,headers:{cookie}},path="/api/owner/"+slug;
+  assert.equal((await call("PUT",path+"/menu",{sections:[{id:"food",title:"Menu",items:[["Soup",250]]}]},auth)).status,200);
+  const menu=(await (await call("GET",path,undefined,auth)).json()).menu,dishId=menu.sections[0].items[0][6];
+  const png=Uint8Array.from([0x89,0x50,0x4e,0x47,0x0d,0x0a,0x1a,0x0a,0,0,0,13,0x49,0x48,0x44,0x52,0,0,0,1,0,0,0,1,8,6,0,0,0]);
+  async function upload(){const form=new FormData();form.append("dish_id",dishId);form.append("file",new Blob([png],{type:"image/png"}),"test.png");const r=await worker.fetch(new Request("https://example.test"+path+"/media",{method:"POST",headers:{cookie},body:form}),env);assert.equal(r.status,201);return (await r.json()).image_url;}
+  const oldUrl=await upload(),oldId=oldUrl.split("/").pop();
+  const row=await env.DB.prepare("SELECT * FROM media WHERE id=?1").bind(oldId).first();
+  const newUrl=await upload(),newId=newUrl.split("/").pop();
+  assert.notEqual(oldUrl,newUrl);
+  assert.ok(mediaStore.has(row.r2_key));
+  assert.equal((await worker.fetch(new Request("https://example.test"+oldUrl),env)).status,404);
+  assert.ok(await env.DB.prepare("SELECT r2_key FROM retired_media WHERE r2_key=?1").bind(row.r2_key).first());
+  // Simulate restoration of only this disposable tenant's metadata, using the
+  // original immutable key. The actual R2 object is not reconstructed.
+  await env.DB.batch([
+    env.DB.prepare("DELETE FROM media WHERE restaurant_id=?1 AND id=?2").bind(row.restaurant_id,newId),
+    env.DB.prepare("INSERT INTO media(id,restaurant_id,dish_id,r2_key,mime_type,byte_size,alt_text,created_at) VALUES(?1,?2,?3,?4,?5,?6,?7,?8)").bind(row.id,row.restaurant_id,row.dish_id,row.r2_key,row.mime_type,row.byte_size,row.alt_text,row.created_at)
+  ]);
+  const restored=await worker.fetch(new Request("https://example.test"+oldUrl),env);
+  assert.equal(restored.status,200);assert.deepEqual(new Uint8Array(await restored.arrayBuffer()),png);
+  assert.equal((await call("PUT","/api/admin/restaurants/"+slug+"/menu",{sections:[{id:"food",title:"New menu",items:[["Tea",150]]}]})).status,200);
+  assert.equal((await worker.fetch(new Request("https://example.test"+oldUrl),env)).status,404);
+  assert.ok(mediaStore.has(row.r2_key));
+  assert.equal((await env.DB.prepare("SELECT COUNT(*) AS n FROM retired_media WHERE restaurant_id=?1").bind(row.restaurant_id).first()).n,2);
 });
