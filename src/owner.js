@@ -181,7 +181,7 @@ async function uploadDishPhoto(request, env, restaurant) {
     // An ambiguous database failure may actually have committed. Never delete
     // the new object unless the rollback is known or the reference is absent.
     try {
-      const referenced=revisionConflict(error)?null:await env.DB.prepare("SELECT id FROM media WHERE restaurant_id=?1 AND r2_key=?2").bind(restaurant.id,key).first();
+      const referenced=revisionConflict(error)?null:await env.DB.prepare("SELECT r2_key FROM media WHERE restaurant_id=?1 AND r2_key=?2 UNION ALL SELECT r2_key FROM retired_media WHERE restaurant_id=?1 AND r2_key=?2 LIMIT 1").bind(restaurant.id,key).first();
       if(!referenced)await env.MEDIA.delete(key);
     }catch(cleanupError){console.error("owner media rollback verification failed",cleanupError?.message);}
     if(revisionConflict(error))return json({error:"menu_revision_conflict"},409);
