@@ -173,7 +173,7 @@ test("public cart calculator is opt-in, local-only, and styled for all five temp
   assert.match(menu, /cart-bar\[hidden\]\{display:none\}/);
   assert.match(menu, /menuStorage\.getItem\(cartKey/);
   assert.match(menu, /menuStorage\.setItem\(cartKey/);
-  assert.match(menu, /const menuStorage=previewMode\?\{[^}]+\}:localStorage/);
+  assert.match(menu, /const menuStorage=previewMode\|\|commercialDemoMode\?\{[^}]+\}:localStorage/);
   assert.match(menu, /:root\[data-template="cartel"\] \.cart-bar/);
   assert.match(menu, /:root\[data-template="luxury"\] \.cart-bar/);
   assert.match(menu, /:root\[data-template="minimal"\] \.cart-bar/);
