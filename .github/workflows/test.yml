@@ -26,6 +26,7 @@ jobs:
       - name: Validate backup shell scripts
         run: bash -n scripts/d1-backup-to-r2.sh scripts/d1-backup-restore-e2e.sh scripts/d1-restore-e2e.sh
       - run: npx wrangler deploy --dry-run --config wrangler.preview.jsonc
+      - run: npx wrangler deploy --dry-run --config wrangler.availability-monitor.jsonc
       - run: npx wrangler deploy --dry-run --config wrangler.backup.jsonc
       - run: npx wrangler deploy --dry-run --config wrangler.d1-backup-bootstrap.jsonc
       - run: npx wrangler deploy --dry-run --config wrangler.d1-backup.jsonc

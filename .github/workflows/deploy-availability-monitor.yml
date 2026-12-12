@@ -1,0 +1,66 @@
+name: Deploy Availability Monitor
+on:
+  push:
+    branches:
+      - feature/platform-v2
+    paths:
+      - "src/availability.js"
+      - "src/availability-monitor.js"
+      - "wrangler.availability-monitor.jsonc"
+      - "tests/availability-monitor.test.js"
+      - ".github/workflows/deploy-availability-monitor.yml"
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: qr-menu-availability-monitor
+  cancel-in-progress: false
+jobs:
+  deploy:
+    if: ${{ github.ref == 'refs/heads/feature/platform-v2' && vars.CLOUDFLARE_PREVIEW_DEPLOY == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install
+      - name: Test monitor
+        run: node --test tests/availability.test.js tests/availability-monitor.test.js
+      - name: Verify live targets without modifying data
+        run: |
+          node --input-type=module <<'NODE'
+          import {runMonitor} from "./src/availability-monitor.js";
+          const report=await runMonitor();
+          if(!report.ok)process.exitCode=1;
+          NODE
+      - name: Test scheduled handler in local Worker runtime
+        shell: bash
+        run: |
+          set -euo pipefail
+          npx wrangler dev --test-scheduled --config wrangler.availability-monitor.jsonc --ip 127.0.0.1 --port 8790 > /tmp/monitor-test.log 2>&1 &
+          PID=$!
+          trap 'kill "$PID" 2>/dev/null || true' EXIT
+          READY=0
+          for i in $(seq 1 60); do
+            if curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8790/ | grep -q '^404$'; then READY=1; break; fi
+            sleep 1
+          done
+          test "$READY" = 1
+          curl -fsS --max-time 80 'http://127.0.0.1:8790/cdn-cgi/local/scheduled?format=json' > /tmp/monitor-result.json
+          cat /tmp/monitor-test.log
+          grep -q '"event":"qr_menu_availability"' /tmp/monitor-test.log
+          grep -q '"ok":true' /tmp/monitor-test.log
+      - name: Deploy separate monitoring Worker only
+        run: npx wrangler deploy --config wrangler.availability-monitor.jsonc
+      - name: Verify registered Cron schedule from Cloudflare
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl -fsS --max-time 30 -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/workers/scripts/qr-menu-availability-dev/schedules" > /tmp/monitor-schedules.json
+          jq -e '.success == true and (.result.schedules | map(.cron)) == ["7,22,37,52 * * * *"]' /tmp/monitor-schedules.json
+          echo "Verified isolated monitoring Worker schedule: every 15 minutes."

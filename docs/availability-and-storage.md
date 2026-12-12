@@ -12,8 +12,17 @@ Run with Node.js 22 (already used by CI):
 
 ## Before commercial release
 - Check actual usage/plan in Cloudflare dashboard: Workers requests, D1 rows read/written and storage, R2 storage and Class A/B operations. Inspect the backup bucket independently. No account analytics or billing API credentials are available to this implementation.
-- Do not mistake deployment probes for 24/7 monitoring. An independent scheduled availability check and a notification recipient must be configured before launch. GitHub scheduled workflows execute on the default branch; do not change main just to activate one. An external monitor is not enabled by this PR.
+- The isolated Cloudflare monitor is separate from deployment probes. See the scheduled monitoring section below. Personal notification delivery and independent-provider outage detection remain launch gates.
 - Keep the existing Production backup schedules unchanged. Verify actual D1 Time Travel window and measure export impact before increasing full SQL exports. R2 full snapshot generations accumulate; set a budget and retention policy before increasing frequency.
 - Preview theme provisioning creates 30 photo uploads on each run. Old demo links have been shared, so do not automatically delete old demo restaurants or photos. Review inventory and choose a safe retirement policy for synthetic fixtures. Do not clean unknown or production objects.
 - New owner photo uploads are optimized locally; previously stored photos and backups remain unchanged.
 - Test physical iOS/Android phones and printed QR signs, approve public domain and contact channel, and explicitly authorize the Production release with recovery plan.
+
+## Scheduled monitoring
+The separate Worker qr-menu-availability-dev has no public route, secrets or D1/R2 bindings. It checks every 15 minutes (minutes 7, 22, 37, 52 UTC). At each run it reads the verified disposable Minimal demo (preview-minimal-48933665808), its database health, menu JSON, HTML and one actual photo HEAD, and Production /api/health only. Both targets are evaluated independently. It does not change any restaurant, trigger analytics events or deploy Production. Keep the reference demo while this monitor uses it.
+
+A successful run writes one structured qr_menu_availability log; a failure writes a structured error and throws to record a failed scheduled invocation. Cloudflare Dashboard > Workers & Pages > qr-menu-availability-dev > Observability > Logs is the log viewer. Inspect the scheduled invocation history after deployment. No email, Telegram, or other personal notification is configured; the monitor does not yet detect complete Cloudflare outages independently. Do not claim actual Production image delivery is tested: the Production check only verifies the health endpoint.
+
+Estimated usage at steady state: 96 monitor invocations and at most 480 public target requests/day (384 Preview and 96 Production). Other account usage and pricing still apply. No new paid service is enabled. No change to main or existing cron jobs. The workflow verifies actual target responses, a manually triggered local scheduled handler, deployed Worker and registered schedule. Actual scheduled invocations must be confirmed in Cloudflare logs; registration alone is not evidence of a successful periodic run.
+
+To stop it, set triggers.crons to [] in wrangler.availability-monitor.jsonc and deploy only this Worker through the reviewed development workflow. Do not modify the existing backup or platform Workers.
