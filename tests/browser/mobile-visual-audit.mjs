@@ -537,11 +537,22 @@ try {
   for(const width of [320,375,390,430,1280]){
     const sales=await browser.newPage({viewport:{width,height:900}});
     await sales.route("**/*",route=>route.request().url().startsWith(origin)?route.continue():route.abort());
-    await sales.route("**/api/platform/contact",route=>route.fulfill({json:{whatsapp:"12025550123",instagram:"fixture_contact"}}));
+    await sales.route("**/api/platform/contact",route=>route.fulfill({json:{whatsapp:"12025550123",instagram:"fixture_contact",demo_run:"12345"}}));
+    await sales.route(/\/api\/public\/preview-(luxury|minimal|modern|warm|cartel)-12345\/menu$/,route=>{
+      const theme=new URL(route.request().url()).pathname.split("-")[1];
+      return route.fulfill({json:jsonFor(slugFor(theme,theme==="cartel"?"klen":"light"))});
+    });
     await sales.goto(origin+"/platform/info");
     await sales.locator("#whatsapp-contact").waitFor({state:"visible"});
     check(await sales.locator(".plan").count()===3,"three commercial plans");
     check(await sales.locator(".demo").count()===5,"five commercial designs");
+    await sales.waitForFunction(()=>document.querySelectorAll(".demo .mini-menu").length===5&&!!document.querySelector("#hero-preview .mini-menu"));
+    check(await sales.locator(".demo .mini-dish").count()===15,"three real fixture dishes in each mini menu");
+    check(await sales.locator("#hero-preview .mini-dish").count()===3,"hero has populated menu sample");
+    check(await sales.locator("iframe").count()===0,"no blocked iframe previews");
+    await sales.waitForFunction(()=>[...document.querySelectorAll(".mini-dish img")].length===18&&[...document.querySelectorAll(".mini-dish img")].every(img=>img.complete&&img.naturalWidth>0));
+    check(await sales.locator(".demo[data-template=modern]").getAttribute("href")==="/preview-modern-12345","live demo URL from configured run");
+    check(await sales.locator(".demo .mini-price").first().innerText()==="390 ₽","real fixture price displayed");
     check(await sales.locator(".plan .monthly").allTextContents().then(values=>values.join("|")==="490 ₽ / мес.|690 ₽ / мес.|990 ₽ / мес."),"approved commercial prices");
     check(await sales.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth),"commercial page no horizontal overflow");
     check(await sales.locator(".wordmark").innerText().then(t=>t.trim()==="QR menu chr"),"commercial brand");
