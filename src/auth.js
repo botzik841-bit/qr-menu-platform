@@ -1,3 +1,4 @@
+import { BodyTooLarge, readBoundedText } from "./request-body.js";
 const SESSION_DAYS = 7;
 const PASSWORD_ITERATIONS = 100000; // Cloudflare Workers rejects PBKDF2 iteration counts above 100,000.
 const encoder = new TextEncoder();
@@ -45,7 +46,7 @@ export async function getSessionUser(request, env) {
   const row = await env.DB.prepare(`
     SELECT u.id, u.email, u.is_platform_admin
     FROM sessions s JOIN users u ON u.id = s.user_id
-    WHERE s.token_hash = ?1 AND s.expires_at > CURRENT_TIMESTAMP AND u.is_active = 1
+    WHERE s.token_hash = ?1 AND julianday(s.expires_at) > julianday('now') AND u.is_active = 1
     LIMIT 1
   `).bind(tokenHash).first();
   return row || null;
@@ -155,15 +156,17 @@ async function clearLoginRateLimit(env, email, request) {
 
 async function handleAuthRequest(request, env, path) {
   if (!env.DB) return Response.json({ error: "database_unavailable" }, { status: 503 });
+  if(request.method==="POST"){
+    const origin=request.headers.get("origin");
+    if(origin&&origin!==new URL(request.url).origin)return Response.json({error:"origin_not_allowed"},{status:403,headers:{"cache-control":"no-store"}});
+  }
   if (path === "/api/auth/login" && request.method === "POST") {
     const requestSize = Number(request.headers.get("content-length") || 0);
     if (requestSize > 8192) return Response.json({ error: "payload_too_large" }, { status: 413 });
     let body;
     try {
-      const raw = await request.text();
-      if (new TextEncoder().encode(raw).length > 8192) return Response.json({ error: "payload_too_large" }, { status: 413 });
-      body = JSON.parse(raw);
-    } catch { return Response.json({ error: "invalid_json" }, { status: 400 }); }
+      body=JSON.parse(await readBoundedText(request,8192));
+    }catch(error){return Response.json({error:error instanceof BodyTooLarge?"payload_too_large":"invalid_json"},{status:error instanceof BodyTooLarge?413:400});}
     if (!body || typeof body !== "object" || Array.isArray(body)) return Response.json({ error: "invalid_credentials" }, { status: 401, headers: { "cache-control": "no-store" } });
     const email = typeof body.email === "string" ? body.email.trim().toLowerCase() : "";
     const password = typeof body.password === "string" ? body.password : "";
@@ -186,8 +189,10 @@ async function handleAuthRequest(request, env, path) {
     await clearLoginRateLimit(env, email, request);
     const token = hex(crypto.getRandomValues(new Uint8Array(32)));
     const expires = new Date(Date.now() + SESSION_DAYS * 86400000).toISOString();
-    await env.DB.prepare("INSERT INTO sessions (token_hash, user_id, expires_at) VALUES (?1, ?2, ?3)")
-      .bind(await digest(token), user.id, expires).run();
+    await env.DB.batch([
+      env.DB.prepare("DELETE FROM sessions WHERE user_id=?1 AND (julianday(expires_at) IS NULL OR julianday(expires_at)<=julianday('now'))").bind(user.id),
+      env.DB.prepare("INSERT INTO sessions (token_hash, user_id, expires_at) VALUES (?1, ?2, ?3)").bind(await digest(token), user.id, expires)
+    ]);
     return Response.json({ ok: true, email: user.email }, { headers: { "set-cookie": sessionCookie(token) } });
   }
   if (path === "/api/auth/password" && request.method === "POST") {
@@ -202,10 +207,8 @@ async function handleAuthRequest(request, env, path) {
     if (requestSize > 8192) return Response.json({ error: "payload_too_large" }, { status: 413 });
     let body;
     try {
-      const raw = await request.text();
-      if (new TextEncoder().encode(raw).length > 8192) return Response.json({ error: "payload_too_large" }, { status: 413 });
-      body = JSON.parse(raw);
-    } catch { return Response.json({ error: "invalid_json" }, { status: 400 }); }
+      body=JSON.parse(await readBoundedText(request,8192));
+    }catch(error){return Response.json({error:error instanceof BodyTooLarge?"payload_too_large":"invalid_json"},{status:error instanceof BodyTooLarge?413:400});}
     if (!body || typeof body !== "object" || Array.isArray(body)) return Response.json({ error: "validation_failed" }, { status: 422 });
     const currentPassword = typeof body.current_password === "string" ? body.current_password : "";
     const newPassword = typeof body.new_password === "string" ? body.new_password : "";

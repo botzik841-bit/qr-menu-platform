@@ -50,7 +50,8 @@ const fixtureBilling=()=>({slug:"owner-demo",name:"Демо владельца",
 let writes=0;const uploadedPhotos=[];
 const recordedEvents=[];
 let analyticsFixtureLevel="advanced";
-const ownerFixture=()=>({restaurant:{id:"owner-demo",name:"Демо владельца",currency:"₽",template_key:publishedTemplate,plan_key:fixturePlan,cart_enabled:fixturePlan!=="start",analytics_level:analyticsFixtureLevel,...(fixturePlan==="premium"?{branding:fixtureBrand}:{})},sections:[{id:"food",title:"Закуски",group:"kitchen",visible:true,items:items.slice(0,2)}]});
+let fixtureMenuVersion=7,menuWriteAttempts=[];
+const ownerFixture=()=>({version:fixtureMenuVersion,restaurant:{id:"owner-demo",name:"Демо владельца",currency:"₽",template_key:publishedTemplate,plan_key:fixturePlan,cart_enabled:fixturePlan!=="start",analytics_level:analyticsFixtureLevel,...(fixturePlan==="premium"?{branding:fixtureBrand}:{})},sections:[{id:"food",title:"Закуски",group:"kitchen",visible:true,items:items.slice(0,2)}]});
 const server = createServer((req,res)=>{
   const url = new URL(req.url, "http://localhost");
   const path = decodeURIComponent(url.pathname);
@@ -81,6 +82,9 @@ const server = createServer((req,res)=>{
   }
   else if(path==="/qr-code.js"){res.writeHead(200,{"content-type":"application/javascript"});res.end(qrBundle);}
   else if(path==="/api/owner"){res.writeHead(200,{"content-type":"application/json"});res.end(JSON.stringify({restaurants:[{slug:"owner-demo",name:"Демо владельца"}]}));}
+  else if(path==="/api/owner/owner-demo/menu"&&req.method==="PUT"){
+    let body="";req.on("data",chunk=>body+=chunk);req.on("end",()=>{menuWriteAttempts.push(JSON.parse(body));res.writeHead(409,{"content-type":"application/json"});res.end(JSON.stringify({error:"menu_revision_conflict"}));});
+  }
   else if(path==="/api/owner/owner-demo/media"&&req.method==="POST"){
     const chunks=[];req.on("data",chunk=>chunks.push(chunk));req.on("end",async()=>{
       try{
@@ -513,6 +517,20 @@ try {
   await owner.locator(".category-card").first().getByRole("button",{name:"＋ Добавить блюдо",exact:true}).click();
   check(await owner.locator(".dish-entry[open]").last().getByLabel("Блюдо",{exact:true}).inputValue()==="Новое блюдо","new dish opens editor");
   console.log("PASS compact dish editor and draft state");
+  fixtureMenuVersion++;
+  await owner.locator("#save-menu-button").click();
+  await owner.getByText("Меню уже изменено в другой вкладке",{exact:false}).waitFor();
+  check(menuWriteAttempts.length===1&&menuWriteAttempts[0].expected_version===7,"stale version sent with publication");
+  check(await owner.locator("#save-menu-button").isEnabled(),"conflicted draft stays editable");
+  check(await owner.locator(".dish-row-copy strong").first().textContent()==="Брускетта — новый вариант","draft name preserved after conflict");
+  owner.once("dialog",dialog=>dialog.dismiss());
+  await owner.getByRole("button",{name:"Обновить меню",exact:true}).click();
+  check(await owner.locator(".dish-row-copy strong").first().textContent()==="Брускетта — новый вариант","cancel reload retains draft");
+  owner.once("dialog",dialog=>dialog.accept());
+  await owner.getByRole("button",{name:"Обновить меню",exact:true}).click();
+  await owner.waitForFunction(()=>document.querySelector(".dish-row-copy strong")?.textContent==="Брускетта с томатами");
+  check(await owner.locator("#save-menu-button").isDisabled(),"explicit reload loads clean current version");
+  console.log("PASS stale owner draft conflict and explicit recovery");
 
   await owner.close();
   console.log("PASS text import validation and append-only staging");
