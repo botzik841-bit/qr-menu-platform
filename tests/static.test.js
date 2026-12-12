@@ -265,3 +265,19 @@ test("mobile dish cards keep title, price and cart controls inline in a compact 
   assert.ok(menu.includes("minus.hidden=true"), "minus control starts hidden until a dish is added");
   assert.match(menu, /@media\(max-width:390px\)[\s\S]*?grid-template-columns:68px/);
 });
+
+test("commercial route uses canonical asset path and retains Worker frame protection", async () => {
+  const {default: worker} = await import("../src/index.js");
+  const html = readFileSync(join(root, "public", "platform-info.html"), "utf8");
+  const response = await worker.fetch(new Request("https://preview.example/platform/info?demo_run=12345"), {
+    ASSETS: {fetch: async req => {
+      assert.equal(new URL(req.url).pathname, "/platform-info");
+      assert.equal(new URL(req.url).search, "");
+      return new Response(html, {headers: {"content-type":"text/html"}});
+    }}
+  });
+  assert.equal(response.status, 200);
+  assert.equal(response.headers.get("x-frame-options"), "DENY");
+  assert.match(response.headers.get("content-security-policy"), /frame-ancestors 'none'/);
+  assert.match(await response.text(), /function buildMini\(/);
+});
