@@ -17,7 +17,7 @@ globalThis.fetch=async function(url,options){
  throw Error("Unexpected URL "+u.pathname);
 };
 `;
-const bundle=await build({entryPoints:["src/availability-monitor.js"],bundle:true,write:false,format:"esm",platform:"browser",banner:{js:fixture}});
+const bundle=await build({entryPoints:["src/availability-monitor-worker.js"],bundle:true,write:false,format:"esm",platform:"browser",banner:{js:fixture}});
 const legacy={modules:[{type:"ESModule",path:"monitor.mjs",contents:bundle.outputFiles[0].text}],compatibilityDate:"2026-12-06"};
 const options=typeof runtime.convertV4MiniflareOptions==="function"?await runtime.convertV4MiniflareOptions(legacy):legacy;
 const mf=new runtime.Miniflare(options);
