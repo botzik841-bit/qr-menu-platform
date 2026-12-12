@@ -6,6 +6,7 @@ on:
     paths:
       - "src/availability.js"
       - "src/availability-monitor.js"
+      - "src/availability-monitor-worker.js"
       - "wrangler.availability-monitor.jsonc"
       - "tests/availability-monitor.test.js"
       - "scripts/test-availability-runtime.mjs"
