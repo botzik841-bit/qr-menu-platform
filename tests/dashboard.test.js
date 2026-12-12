@@ -30,5 +30,7 @@ test("owner dashboard has separate sections, a sticky theme toggle, and a simpli
   assert.match(html, /category-card/);
   assert.match(html, /el\("details","category-card"\)/);
   assert.match(html, /method:"HEAD"/);
-  assert.match(html, /Фото загружено и проверено/);
+  assert.match(html, /Фото загружено:/);
+  assert.match(html, /photoSize\(original.size\)/);
+  assert.match(html, /optimizeDishPhoto\(original\)/);
 });
