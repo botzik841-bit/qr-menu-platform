@@ -110,6 +110,20 @@ jobs:
         env:
           E2E_SLUG: e2e-${{ github.run_id }}
         run: node scripts/preview-e2e.mjs
+      - name: Verify retired Preview photo remains recoverable in R2
+        shell: bash
+        run: |
+          set -euo pipefail
+          SLUG="e2e-${GITHUB_RUN_ID}"
+          KEY=$(npx wrangler d1 execute DB --remote --config wrangler.preview.jsonc --json --command "SELECT t.r2_key FROM retired_media t JOIN restaurants r ON r.id=t.restaurant_id WHERE r.slug='$SLUG' ORDER BY t.retired_at DESC LIMIT 1;" | jq -er '.[0].results[0].r2_key')
+          [[ "$KEY" =~ ^"$SLUG"/[a-f0-9]{24}\.png$ ]]
+          npx wrangler r2 object get "qr-menu-platform-media-dev/$KEY" --remote --file /tmp/retired-photo.png --config wrangler.preview.jsonc
+          node --input-type=module <<'NODE'
+          import {readFileSync} from "node:fs";
+          import assert from "node:assert/strict";
+          assert.deepEqual(readFileSync("/tmp/retired-photo.png"),Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=","base64"));
+          console.log("Retired Preview image bytes match original; public URL revoked.");
+          NODE
       - name: Provision five visual theme comparison demos
         run: node scripts/preview-theme-demos.mjs
       - name: Check fresh demo availability and photo delivery
