@@ -548,7 +548,7 @@ try {
     if(width<=800){
       check(await sales.locator("#plan-carousel").evaluate(el=>el.scrollWidth>el.clientWidth),"mobile pricing carousel scrolls");
       await sales.locator('[data-slide="2"]').click();
-      await sales.waitForFunction(()=>document.querySelector('[data-slide="2"]').getAttribute("aria-current")==="true");
+      await sales.waitForFunction(()=>{const rail=document.querySelector("#plan-carousel"),slide=rail.querySelectorAll(".plan")[2],a=slide.getBoundingClientRect(),b=rail.getBoundingClientRect();return document.querySelector('[data-slide="2"]').getAttribute("aria-current")==="true"&&Math.abs(a.left-b.left)<=2&&a.right<=b.right+2;});
       check(await sales.locator(".plan").nth(2).evaluate(el=>{const a=el.getBoundingClientRect(),b=el.parentElement.getBoundingClientRect();return a.left>=b.left-2&&a.right<=b.right+2;}),"premium card fully visible");
     }else{
       check(await sales.locator(".plan").evaluateAll(els=>els.every(el=>Math.abs(el.getBoundingClientRect().top-els[0].getBoundingClientRect().top)<2)),"desktop plans in one row");
