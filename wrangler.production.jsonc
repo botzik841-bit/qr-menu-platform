@@ -3,6 +3,10 @@
   "main": "./src/index.js",
   "compatibility_date": "2026-12-01",
   "workers_dev": true,
+  "vars": {
+    "PUBLIC_WHATSAPP": "79047275271",
+    "PUBLIC_INSTAGRAM": "qr.menu.chr"
+  },
   "d1_databases": [
     {
       "binding": "DB",
