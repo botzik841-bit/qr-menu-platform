@@ -140,7 +140,8 @@ jobs:
           const page = await get("/platform/info");
           const html = await page.text();
           if (!html.includes("function buildMini(") || html.includes('document.createElement("iframe")')) throw Error("Old commercial page");
-          if (page.headers.get("x-frame-options") !== "DENY") throw Error("Frame protection changed");
+          if (page.redirected || page.url !== base + "/platform/info") throw Error("Unexpected commercial page redirect: " + page.url);
+          if (page.headers.get("x-frame-options")?.toUpperCase() !== "DENY" || !page.headers.get("content-security-policy")?.includes("frame-ancestors 'none'")) throw Error("Frame protection missing: " + JSON.stringify({url:page.url,frame:page.headers.get("x-frame-options"),csp:page.headers.get("content-security-policy")}));
           const config = await (await get("/api/platform/contact")).json();
           if (!config.whatsapp || !config.instagram || !/^\d{1,20}$/.test(config.demo_run || "")) throw Error("Commercial configuration missing");
           for (const theme of ["luxury","minimal","modern","warm","cartel"]) {

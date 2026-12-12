@@ -212,7 +212,8 @@ async function routeRequest(request, env) {
       return serveAsset(env, "/index.html", request);
     }
 
-    if (path === "/platform/info") return serveAsset(env, "/platform-info.html", request);
+    // Use the canonical asset path to avoid redirecting outside the Worker header wrapper.
+    if (path === "/platform/info") return serveAsset(env, "/platform-info", request);
     if (path === "/platform-admin") return serveAsset(env, "/platform-admin.html", request);
     if (path === "/login") return serveAsset(env, "/login.html", request);
     if (path === "/dashboard") return serveAsset(env, "/dashboard.html", request);
