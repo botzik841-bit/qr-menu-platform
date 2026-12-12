@@ -24,12 +24,28 @@ async function ownedRestaurant(env, userId, slug) {
     WHERE ru.user_id = ?1 AND r.slug = ?2 AND r.is_active = 1 LIMIT 1
   `).bind(userId, slug).first();
 }
+async function menuVersion(db,id){
+  const row=await db.prepare("SELECT version FROM menu_snapshots WHERE restaurant_id=?1").bind(id).first();
+  return row?.version??0;
+}
+function menuGuard(db,id,version){
+  return db.prepare("INSERT INTO menu_write_guards(restaurant_id,expected_version,actual_version) VALUES (?1,?2,COALESCE((SELECT version FROM menu_snapshots WHERE restaurant_id=?1),0))").bind(id,version);
+}
+function releaseGuard(db,id){
+  return db.prepare("DELETE FROM menu_write_guards WHERE restaurant_id=?1").bind(id);
+}
+function revisionConflict(error){return /CHECK constraint failed: menu_revision_conflict/i.test(String(error?.message||error));}
 async function readMenu(env, restaurant) {
-  const categories = await env.DB.prepare("SELECT id, title, group_key, sort_order, is_visible FROM categories WHERE restaurant_id = ?1 ORDER BY sort_order, id").bind(restaurant.id).all();
-  const dishes = await env.DB.prepare("SELECT d.id, d.category_id, d.name, d.price, d.weight, d.description, d.tag, d.sort_order, d.is_available, (SELECT '/media/' || r.slug || '/' || m.id FROM media m WHERE m.restaurant_id = d.restaurant_id AND m.dish_id = d.id ORDER BY m.created_at DESC LIMIT 1) AS image_url FROM dishes d JOIN restaurants r ON r.id = d.restaurant_id WHERE d.restaurant_id = ?1 ORDER BY d.sort_order, d.id").bind(restaurant.id).all();
+  // Read the revision and editor data together, so a concurrent publication
+  // cannot attach a new revision number to an older draft.
+  const [revision,categories,dishes]=await env.DB.batch([
+    env.DB.prepare("SELECT version FROM menu_snapshots WHERE restaurant_id=?1").bind(restaurant.id),
+    env.DB.prepare("SELECT id, title, group_key, sort_order, is_visible FROM categories WHERE restaurant_id = ?1 ORDER BY sort_order, id").bind(restaurant.id),
+    env.DB.prepare("SELECT d.id, d.category_id, d.name, d.price, d.weight, d.description, d.tag, d.sort_order, d.is_available, (SELECT '/media/' || r.slug || '/' || m.id FROM media m WHERE m.restaurant_id = d.restaurant_id AND m.dish_id = d.id ORDER BY m.created_at DESC LIMIT 1) AS image_url FROM dishes d JOIN restaurants r ON r.id = d.restaurant_id WHERE d.restaurant_id = ?1 ORDER BY d.sort_order, d.id").bind(restaurant.id)
+  ]);
   const byCategory = new Map();
   for (const dish of dishes.results || []) { if (!byCategory.has(dish.category_id)) byCategory.set(dish.category_id, []); byCategory.get(dish.category_id).push(dish); }
-  return { restaurant: { id: restaurant.slug, name: restaurant.name, currency: restaurant.currency, template_key: restaurant.template_key, plan_key: planKey(restaurant.plan_key), cart_enabled: restaurant.cart_enabled === 1, analytics_level: analyticsLevel(restaurant.analytics_level), ...(restaurant.plan_key==="premium"?{branding:brandingFor(restaurant)}:{}) }, sections: (categories.results || []).map((section) => ({
+  return { version: revision.results?.[0]?.version??0, restaurant: { id: restaurant.slug, name: restaurant.name, currency: restaurant.currency, template_key: restaurant.template_key, plan_key: planKey(restaurant.plan_key), cart_enabled: restaurant.cart_enabled === 1, analytics_level: analyticsLevel(restaurant.analytics_level), ...(restaurant.plan_key==="premium"?{branding:brandingFor(restaurant)}:{}) }, sections: (categories.results || []).map((section) => ({
     id: section.id, title: section.title, group: section.group_key, visible: Boolean(section.is_visible),
     items: (byCategory.get(section.id) || []).map((dish) => [dish.name, dish.price, dish.weight, dish.description, dish.tag, dish.image_url, dish.id, Boolean(dish.is_available)])
   })) };
@@ -134,6 +150,7 @@ async function uploadDishPhoto(request, env, restaurant) {
   const file = form.get("file"), dishId = form.get("dish_id");
   if (!file || typeof file.arrayBuffer !== "function" || typeof dishId !== "string") return json({ error: "file_and_dish_id_required" }, 422);
   if (file.size < 1 || file.size > 5 * 1024 * 1024) return json({ error: "image_must_be_under_5mb" }, 413);
+  const version=await menuVersion(env.DB,restaurant.id);
   const dish = await env.DB.prepare("SELECT id FROM dishes WHERE restaurant_id = ?1 AND id = ?2").bind(restaurant.id, dishId).first();
   if (!dish) return json({ error: "dish_not_found" }, 404);
   const buffer = await file.arrayBuffer(), bytes = new Uint8Array(buffer);
@@ -155,13 +172,20 @@ async function uploadDishPhoto(request, env, restaurant) {
   }
   try {
     await env.DB.batch([
+      menuGuard(env.DB,restaurant.id,version),
       env.DB.prepare("DELETE FROM media WHERE restaurant_id = ?1 AND dish_id = ?2").bind(restaurant.id, dishId),
       env.DB.prepare("INSERT INTO media (id, restaurant_id, dish_id, r2_key, mime_type, byte_size, alt_text) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)").bind(mediaId, restaurant.id, dishId, key, mime, file.size, alt),
-      snapshotStatement(env.DB, restaurant.id)
+      snapshotStatement(env.DB, restaurant.id),
+      releaseGuard(env.DB,restaurant.id)
     ]);
   } catch (error) {
-    try { await env.MEDIA.delete(key); }
-    catch (cleanupError) { console.error("owner media rollback failed", cleanupError && cleanupError.message); }
+    // An ambiguous database failure may actually have committed. Never delete
+    // the new object unless the rollback is known or the reference is absent.
+    try {
+      const referenced=revisionConflict(error)?null:await env.DB.prepare("SELECT id FROM media WHERE restaurant_id=?1 AND r2_key=?2").bind(restaurant.id,key).first();
+      if(!referenced)await env.MEDIA.delete(key);
+    }catch(cleanupError){console.error("owner media rollback verification failed",cleanupError?.message);}
+    if(revisionConflict(error))return json({error:"menu_revision_conflict"},409);
     throw error;
   }
   if (previous.results?.length) await Promise.allSettled(previous.results.map((old) => env.MEDIA.delete(old.r2_key)));
@@ -274,10 +298,13 @@ async function handleOwnerRequest(request, env, path) {
     }catch(error){return error instanceof BodyTooLarge?json({error:"payload_too_large"},413):json({error:"invalid_json"},400);}
     const sections = validateMenu(body);
     if (!sections) return json({ error: "validation_failed" }, 422);
+    if(Object.hasOwn(body,"expected_version")&&(!Number.isSafeInteger(body.expected_version)||body.expected_version<0))return json({error:"invalid_menu_version"},422);
+    const version=await menuVersion(env.DB,restaurant.id);
+    if(Object.hasOwn(body,"expected_version")&&body.expected_version!==version)return json({error:"menu_revision_conflict"},409);
     const existing = await env.DB.prepare("SELECT id FROM dishes WHERE restaurant_id = ?1").bind(restaurant.id).all();
     const existingIds = new Set((existing.results || []).map((row) => row.id));
     const retainedIds = new Set();
-    const statements = [];
+    const statements = [menuGuard(env.DB,restaurant.id,version)];
     const removedIds = [...existingIds].filter((id) => !sections.some((section) => section.items.some((item) => item.id === id)));
     const allMediaRows = await env.DB.prepare("SELECT r2_key, dish_id FROM media WHERE restaurant_id = ?1").bind(restaurant.id).all();
     const removedSet = new Set(removedIds);
@@ -297,8 +324,8 @@ async function handleOwnerRequest(request, env, path) {
     const existingCategories = await env.DB.prepare("SELECT id FROM categories WHERE restaurant_id = ?1").bind(restaurant.id).all();
     const retainedCategories = new Set(sections.map((section) => section.id));
     for (const row of existingCategories.results || []) if (!retainedCategories.has(row.id)) statements.push(env.DB.prepare("DELETE FROM categories WHERE restaurant_id = ?1 AND id = ?2").bind(restaurant.id, row.id));
-    statements.push(snapshotStatement(env.DB, restaurant.id));
-    await env.DB.batch(statements);
+    statements.push(snapshotStatement(env.DB, restaurant.id),releaseGuard(env.DB,restaurant.id));
+    try{await env.DB.batch(statements);}catch(error){if(revisionConflict(error))return json({error:"menu_revision_conflict"},409);throw error;}
     if (env.MEDIA && removedMediaRows.results?.length) await Promise.allSettled(removedMediaRows.results.map((row) => env.MEDIA.delete(row.r2_key)));
     return json({ ok: true, sections: sections.length, public_url: "/" + slug });
   }
