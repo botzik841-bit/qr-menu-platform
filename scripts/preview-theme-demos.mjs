@@ -70,10 +70,10 @@ for (const item of created) {
   const samplePhotos = [
     "https://images.unsplash.com/photo-1792736945306-ad15bd4cc438?auto=format&fit=crop&w=720&h=720&q=82",
     "https://images.unsplash.com/photo-1760023570385-ee484f7076b3?auto=format&fit=crop&w=720&h=720&q=82",
-    "https://images.unsplash.com/photo-1473093295043-cdd812d0e601?auto=format&fit=crop&w=720&h=720&q=82",
+    "https://images.unsplash.com/photo-1793195514798-e2e205f7a415?auto=format&fit=crop&w=720&h=720&q=82",
     "https://images.unsplash.com/photo-1467003909585-2f8a72700288?auto=format&fit=crop&w=720&h=720&q=82",
-    "https://images.unsplash.com/photo-1513558161293-cdaf765ed2fd?auto=format&fit=crop&w=720&h=720&q=82",
-    "https://images.unsplash.com/photo-1570968915860-54d5c301fa9f?auto=format&fit=crop&w=720&h=720&q=82"
+    "https://images.unsplash.com/photo-1775264175004-604006f6c8b0?auto=format&fit=crop&w=720&h=720&q=82",
+    "https://images.unsplash.com/photo-1546638719-6b358411706d?auto=format&fit=crop&w=720&h=720&q=82"
   ];
   for (let index = 0; index < dishRows.length; index++) {
     const imageResponse = await fetch(samplePhotos[index]);
