@@ -538,8 +538,8 @@ try {
     const sales=await browser.newPage({viewport:{width,height:900}});
     await sales.route("**/*",route=>route.request().url().startsWith(origin)?route.continue():route.abort());
     await sales.route("**/api/platform/contact",route=>route.fulfill({json:{whatsapp:"12025550123",instagram:"fixture_contact",demo_run:"12345"}}));
-    await sales.route(/\/api\/public\/preview-(luxury|minimal|modern|warm|cartel)-12345\/menu$/,route=>{
-      const theme=new URL(route.request().url()).pathname.split("-")[1];
+    await sales.route(/\/api\/platform\/demo\/(luxury|minimal|modern|warm|cartel)$/,route=>{
+      const theme=new URL(route.request().url()).pathname.split("/").at(-1);
       return route.fulfill({json:jsonFor(slugFor(theme,theme==="cartel"?"klen":"light"))});
     });
     await sales.goto(origin+"/platform/info");
@@ -551,7 +551,7 @@ try {
     check(await sales.locator("#hero-preview .mini-dish").count()===3,"hero has populated menu sample");
     check(await sales.locator("iframe").count()===0,"no blocked iframe previews");
     await sales.waitForFunction(()=>[...document.querySelectorAll(".mini-dish img")].length===18&&[...document.querySelectorAll(".mini-dish img")].every(img=>img.complete&&img.naturalWidth>0));
-    check(await sales.locator(".demo[data-template=modern]").getAttribute("href")==="/preview-modern-12345","live demo URL from configured run");
+    check(await sales.locator(".demo[data-template=modern]").getAttribute("href")==="/platform/demo/modern","live demo URL from configured run");
     check(await sales.locator(".demo .mini-price").first().innerText()==="390 ₽","real fixture price displayed");
     check(await sales.locator(".plan .monthly").allTextContents().then(values=>values.join("|")==="490 ₽ / мес.|690 ₽ / мес.|990 ₽ / мес."),"approved commercial prices");
     check(await sales.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth),"commercial page no horizontal overflow");

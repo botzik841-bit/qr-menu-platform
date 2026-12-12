@@ -770,7 +770,7 @@ h1,h2,.dish h3{font-family:var(--heading)}
     </section>
   </div>
 </main>
-<script>const previewTemplate=window.__QR_MENU_PREVIEW_TEMPLATE__;const previewMode=typeof previewTemplate==="string";const localThemeState=new Map();const menuStorage=previewMode?{getItem:key=>localThemeState.get(key)??null,setItem:(key,value)=>localThemeState.set(key,String(value))}:localStorage;const themeKey="qr-menu-public-theme";let isCartelMenu=false,cartelTheme="klen",cartelThemeKey="";function applyTheme(theme){document.documentElement.dataset.theme=theme;const button=document.getElementById("theme-toggle");if(button){button.textContent=theme==="dark"?"Светлая тема":"Тёмная тема";button.setAttribute("aria-label",theme==="dark"?"Включить светлую тему":"Включить тёмную тему")}}function applyCartelTheme(theme){cartelTheme=theme;document.documentElement.dataset.cartelTheme=theme;applyTheme(theme==="svet"?"light":"dark");const button=document.getElementById("theme-toggle");if(button){button.textContent=({klen:"Клён",grafit:"Графит",svet:"Светлая"})[theme]+" · тема";button.setAttribute("aria-label","Сменить тему Cartel")}}const savedTheme=menuStorage.getItem(themeKey);applyTheme(savedTheme||"light");document.getElementById("theme-toggle").addEventListener("click",()=>{if(isCartelMenu){const order=["klen","grafit","svet"];const next=order[(order.indexOf(cartelTheme)+1)%order.length];menuStorage.setItem(cartelThemeKey,next);applyCartelTheme(next);return;}const next=document.documentElement.dataset.theme==="dark"?"light":"dark";menuStorage.setItem(themeKey,next);applyTheme(next)});(async()=>{
+<script>const previewTemplate=window.__QR_MENU_PREVIEW_TEMPLATE__;const previewMode=typeof previewTemplate==="string";const commercialDemoTheme=window.__QR_MENU_DEMO_THEME__;const commercialDemoMode=typeof commercialDemoTheme==="string";const localThemeState=new Map();const menuStorage=previewMode||commercialDemoMode?{getItem:key=>localThemeState.get(key)??null,setItem:(key,value)=>localThemeState.set(key,String(value))}:localStorage;const themeKey="qr-menu-public-theme";let isCartelMenu=false,cartelTheme="klen",cartelThemeKey="";function applyTheme(theme){document.documentElement.dataset.theme=theme;const button=document.getElementById("theme-toggle");if(button){button.textContent=theme==="dark"?"Светлая тема":"Тёмная тема";button.setAttribute("aria-label",theme==="dark"?"Включить светлую тему":"Включить тёмную тему")}}function applyCartelTheme(theme){cartelTheme=theme;document.documentElement.dataset.cartelTheme=theme;applyTheme(theme==="svet"?"light":"dark");const button=document.getElementById("theme-toggle");if(button){button.textContent=({klen:"Клён",grafit:"Графит",svet:"Светлая"})[theme]+" · тема";button.setAttribute("aria-label","Сменить тему Cartel")}}const savedTheme=menuStorage.getItem(themeKey);applyTheme(savedTheme||"light");document.getElementById("theme-toggle").addEventListener("click",()=>{if(isCartelMenu){const order=["klen","grafit","svet"];const next=order[(order.indexOf(cartelTheme)+1)%order.length];menuStorage.setItem(cartelThemeKey,next);applyCartelTheme(next);return;}const next=document.documentElement.dataset.theme==="dark"?"light":"dark";menuStorage.setItem(themeKey,next);applyTheme(next)});(async()=>{
   const pathSlug=location.pathname.split("/").filter(Boolean)[0]||"";
   const slug=window.__QR_MENU_SLUG__||pathSlug;
   const content=document.getElementById("content");
@@ -786,7 +786,7 @@ h1,h2,.dish h3{font-family:var(--heading)}
 
   try{
     if(!slug) throw new Error("Не удалось определить адрес ресторана.");
-    const apiUrl="/api/public/"+encodeURIComponent(slug)+"/menu";
+    const apiUrl=commercialDemoMode?"/api/platform/demo/"+encodeURIComponent(commercialDemoTheme):"/api/public/"+encodeURIComponent(slug)+"/menu";
     let response;
     let lastError;
 
@@ -823,8 +823,9 @@ h1,h2,.dish h3{font-family:var(--heading)}
     const selectedTemplate=allowedTemplates.has(previewTemplate)?previewTemplate:allowedTemplates.has(data.restaurant.template_key)?data.restaurant.template_key:"minimal";
     document.documentElement.dataset.template=selectedTemplate;isCartelMenu=selectedTemplate==="cartel";if(isCartelMenu){cartelThemeKey="qr-menu-cartel-theme:"+slug;const savedCartelTheme=menuStorage.getItem(cartelThemeKey);applyCartelTheme(["klen","grafit","svet"].includes(savedCartelTheme)?savedCartelTheme:"klen");}
     document.title=data.restaurant.name+" — меню";if(previewMode){document.title="Предпросмотр · "+document.title;const note=el("p","preview-notice","Предпросмотр оформления · изменения не опубликованы");document.querySelector("main").prepend(note);}
+    if(commercialDemoMode){const note=el("p","preview-notice","Демонстрационное меню · цены и блюда для примера");document.querySelector("main").prepend(note);}
     const cartEnabled=data.restaurant.cart_enabled===true;
-    const analyticsLevel=previewMode?"off":data.restaurant.analytics_level;
+    const analyticsLevel=previewMode||commercialDemoMode?"off":data.restaurant.analytics_level;
     let interactionBudget=50,viewRecorded=false;
     function trackMenu(kind,subject_id){
       if(!["basic","advanced"].includes(analyticsLevel))return;

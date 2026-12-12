@@ -1,3 +1,4 @@
+import { commercialDemo } from "./commercial-demo.js";
 import { brandingFor } from "./branding.js";
 import { handleAdmin } from "./admin.js";
 import { handleAuth } from "./auth.js";
@@ -56,14 +57,14 @@ async function serveAsset(env, pathname, request) {
 
 // Inject the tenant slug from the Worker route rather than making the page
 // infer it from a potentially rewritten/static asset URL such as /menu.
-async function serveRestaurantMenu(env, request, slug) {
+async function serveRestaurantMenu(env, request, slug, demoTheme = null) {
   // Cloudflare Assets canonicalizes /menu.html to /menu; request the
   // canonical asset path internally so the browser stays on /<restaurant-slug>.
   const response = await serveAsset(env, "/menu", request);
   if (!response.ok || request.method === "HEAD") return response;
 
   const html = await response.text();
-  const bootstrap = `<script>window.__QR_MENU_SLUG__=${JSON.stringify(slug)};</script>`;
+  const bootstrap = `<script>window.__QR_MENU_SLUG__=${JSON.stringify(slug)};${demoTheme ? `window.__QR_MENU_DEMO_THEME__=${JSON.stringify(demoTheme)};` : ""}</script>`;
   const headClose = html.toLowerCase().indexOf("</head>");
   const body = headClose >= 0
     ? html.slice(0, headClose) + bootstrap + html.slice(headClose)
@@ -97,6 +98,11 @@ async function routeRequest(request, env) {
     if (request.method !== "GET" && request.method !== "HEAD") {
       return json({ error: "method_not_allowed" }, 405, { allow: "GET, HEAD" });
     }
+
+    const publicDemoRoute = /^\/api\/platform\/demo\/(luxury|minimal|modern|warm|cartel)$/.exec(path);
+    if (publicDemoRoute) return json(commercialDemo(publicDemoRoute[1]));
+    const demoPageRoute = /^\/platform\/demo\/(luxury|minimal|modern|warm|cartel)$/.exec(path);
+    if (demoPageRoute) return serveRestaurantMenu(env, request, "commercial-demo-" + demoPageRoute[1], demoPageRoute[1]);
 
     if (path === "/api/platform/contact") {
       const whatsapp = String(env.PUBLIC_WHATSAPP || "").replace(/^\+/, "");

@@ -26,6 +26,8 @@ jobs:
           node-version: 22
       - run: npm install
       - run: npm run build
+      - name: Prepare commercial demo photos
+        run: node scripts/build-commercial-demo-photos.mjs
       - name: Check Cloudflare credentials
         run: |
           test -n "$CLOUDFLARE_API_TOKEN"
@@ -143,14 +145,14 @@ jobs:
           if (page.redirected || page.url !== base + "/platform/info") throw Error("Unexpected commercial page redirect: " + page.url);
           if (page.headers.get("x-frame-options")?.toUpperCase() !== "DENY" || !page.headers.get("content-security-policy")?.includes("frame-ancestors 'none'")) throw Error("Frame protection missing: " + JSON.stringify({url:page.url,frame:page.headers.get("x-frame-options"),csp:page.headers.get("content-security-policy")}));
           const config = await (await get("/api/platform/contact")).json();
-          if (!config.whatsapp || !config.instagram || !/^\d{1,20}$/.test(config.demo_run || "")) throw Error("Commercial configuration missing");
+          if (!config.whatsapp || !config.instagram) throw Error("Commercial configuration missing");
           for (const theme of ["luxury","minimal","modern","warm","cartel"]) {
-            const data = await (await get("/api/public/preview-" + theme + "-" + config.demo_run + "/menu")).json();
+            const data = await (await get("/api/platform/demo/" + theme)).json();
             if (data.restaurant?.template_key !== theme) throw Error("Demo theme mismatch");
             const dishes = data.sections.flatMap(s => s.items).slice(0,3);
             if (dishes.length !== 3) throw Error("Demo dishes missing");
             for (const dish of dishes) {
-              if (typeof dish[5] !== "string" || !dish[5].startsWith("/media/")) throw Error("Demo photo missing");
+              if (typeof dish[5] !== "string" || !dish[5].startsWith("/commercial-demo-photos/")) throw Error("Demo photo missing");
               const image = await get(dish[5]);
               if (!image.headers.get("content-type")?.startsWith("image/")) throw Error("Invalid demo photo");
               await image.body?.cancel();

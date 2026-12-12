@@ -41,6 +41,9 @@ jobs:
       - name: Build QR assets
         run: npm run build
 
+      - name: Prepare commercial demo photos
+        run: node scripts/build-commercial-demo-photos.mjs
+
       - name: Run test suite
         run: npm test
 
@@ -65,4 +68,31 @@ jobs:
             throw new Error("Production health check failed: HTTP " + response.status + " " + JSON.stringify(body));
           }
           console.log("Production health check passed:", JSON.stringify(body));
+          NODE
+
+      - name: Smoke test public commercial page
+        run: |
+          node --input-type=module <<'NODE'
+          const base = "https://qr-menu-platform-prod.botzik841.workers.dev";
+          const get = async path => {
+            const r = await fetch(base + path, {headers: {"cache-control": "no-cache"}});
+            if (!r.ok || r.redirected) throw Error(path + " HTTP " + r.status);
+            return r;
+          };
+          const page = await get("/platform/info");
+          if (page.headers.get("x-frame-options")?.toUpperCase() !== "DENY" || !(await page.text()).includes("function buildMini(")) throw Error("Commercial page missing");
+          const c = await (await get("/api/platform/contact")).json();
+          if (!c.whatsapp || !c.instagram) throw Error("Public contacts missing");
+          for (const theme of ["luxury","minimal","modern","warm","cartel"]) {
+            const menu = await (await get("/api/platform/demo/" + theme)).json();
+            if (menu.restaurant.template_key !== theme || menu.restaurant.analytics_level !== "off") throw Error("Invalid demo");
+            const full = await get("/platform/demo/" + theme);
+            if (!(await full.text()).includes("__QR_MENU_DEMO_THEME__")) throw Error("Missing full demo");
+          }
+          for (let i=1;i<=6;i++) {
+            const photo = await get("/commercial-demo-photos/dish-"+i+".jpg");
+            if (!photo.headers.get("content-type")?.startsWith("image/")) throw Error("Demo photo missing");
+            await photo.body?.cancel();
+          }
+          console.log("Public commercial page, contacts, five stable menus and six photos verified");
           NODE
