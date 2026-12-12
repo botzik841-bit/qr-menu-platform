@@ -39,22 +39,22 @@ jobs:
           if(!report.ok)process.exitCode=1;
           NODE
       - name: Test scheduled handler in local Worker runtime
-        shell: bash
         run: |
-          set -euo pipefail
-          npx wrangler dev --test-scheduled --config wrangler.availability-monitor.jsonc --ip 127.0.0.1 --port 8790 > /tmp/monitor-test.log 2>&1 &
-          PID=$!
-          trap 'kill "$PID" 2>/dev/null || true' EXIT
-          READY=0
-          for i in $(seq 1 60); do
-            if curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8790/ | grep -q '^404$'; then READY=1; break; fi
-            sleep 1
-          done
-          test "$READY" = 1
-          curl -fsS --max-time 80 'http://127.0.0.1:8790/cdn-cgi/local/scheduled?format=json' > /tmp/monitor-result.json
-          cat /tmp/monitor-test.log
-          grep -q '"event":"qr_menu_availability"' /tmp/monitor-test.log
-          grep -q '"ok":true' /tmp/monitor-test.log
+          node --input-type=module <<'NODE'
+          import { build } from "esbuild";
+          import { Miniflare } from "miniflare";
+          import assert from "node:assert/strict";
+          const bundle=await build({entryPoints:["src/availability-monitor.js"],bundle:true,write:false,format:"esm",platform:"browser"});
+          const mf=new Miniflare({modules:true,script:bundle.outputFiles[0].text,compatibilityDate:"2026-12-06"});
+          try {
+            const worker=await mf.getWorker();
+            const result=await worker.scheduled({cron:"7,22,37,52 * * * *"});
+            console.log("Scheduled runtime result:",JSON.stringify(result));
+            assert.equal(result.outcome,"ok");
+            const http=await mf.dispatchFetch("http://localhost/");
+            assert.equal(http.status,404);
+          } finally {await mf.dispose();}
+          NODE
       - name: Deploy separate monitoring Worker only
         run: npx wrangler deploy --config wrangler.availability-monitor.jsonc
       - name: Verify registered Cron schedule from Cloudflare
