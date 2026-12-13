@@ -147,11 +147,9 @@ async function clearPasswordChangeFailures(env, key) {
 async function clearLoginRateLimit(env, email, request) {
   const ip = request.headers.get("cf-connecting-ip") || "unknown";
   const pairKey = await rateKey("login-pair:" + ip + ":" + email);
-  const ipKey = await rateKey("login-ip:" + ip);
-  await env.DB.batch([
-    env.DB.prepare("DELETE FROM login_rate_limits WHERE bucket_key = ?1").bind(pairKey),
-    env.DB.prepare("DELETE FROM login_rate_limits WHERE bucket_key = ?1").bind(ipKey)
-  ]);
+  // A successful login proves ownership of this account, not of other
+  // accounts sharing the IP. Keep the aggregate IP attempt budget intact.
+  await env.DB.prepare("DELETE FROM login_rate_limits WHERE bucket_key = ?1").bind(pairKey).run();
 }
 
 async function handleAuthRequest(request, env, path) {
@@ -189,10 +187,18 @@ async function handleAuthRequest(request, env, path) {
     await clearLoginRateLimit(env, email, request);
     const token = hex(crypto.getRandomValues(new Uint8Array(32)));
     const expires = new Date(Date.now() + SESSION_DAYS * 86400000).toISOString();
-    await env.DB.batch([
+    const results = await env.DB.batch([
       env.DB.prepare("DELETE FROM sessions WHERE user_id=?1 AND (julianday(expires_at) IS NULL OR julianday(expires_at)<=julianday('now'))").bind(user.id),
-      env.DB.prepare("INSERT INTO sessions (token_hash, user_id, expires_at) VALUES (?1, ?2, ?3)").bind(await digest(token), user.id, expires)
+      // Re-check the verified credentials at insertion, inside the transaction.
+      // A concurrent password change or deactivation must not mint a session.
+      env.DB.prepare(`INSERT INTO sessions (token_hash, user_id, expires_at)
+        SELECT ?1, id, ?3 FROM users
+        WHERE id=?2 AND is_active=1 AND password_hash=?4 AND password_salt=?5
+          AND password_iterations=?6 AND (is_platform_admin=1 OR EXISTS
+            (SELECT 1 FROM restaurant_users WHERE user_id=users.id))`)
+        .bind(await digest(token), user.id, expires, user.password_hash, user.password_salt, user.password_iterations)
     ]);
+    if (results[1]?.meta?.changes !== 1) return Response.json({ error: "invalid_credentials" }, { status: 401 });
     return Response.json({ ok: true, email: user.email }, { headers: { "set-cookie": sessionCookie(token) } });
   }
   if (path === "/api/auth/password" && request.method === "POST") {
@@ -231,13 +237,27 @@ async function handleAuthRequest(request, env, path) {
     const passwordData = await hashPassword(newPassword);
     const newToken = hex(crypto.getRandomValues(new Uint8Array(32)));
     const expires = new Date(Date.now() + SESSION_DAYS * 86400000).toISOString();
-    await env.DB.batch([
-      env.DB.prepare("UPDATE users SET password_hash = ?1, password_salt = ?2, password_iterations = ?3 WHERE id = ?4 AND is_active = 1")
-        .bind(passwordData.password_hash, passwordData.password_salt, passwordData.password_iterations, sessionUser.id),
-      env.DB.prepare("DELETE FROM sessions WHERE user_id = ?1").bind(sessionUser.id),
-      env.DB.prepare("INSERT INTO sessions (token_hash, user_id, expires_at) VALUES (?1, ?2, ?3)")
-        .bind(await digest(newToken), sessionUser.id, expires)
+    const tokenHash = await digest(token);
+    const results = await env.DB.batch([
+      // Compare-and-swap against the credentials actually verified above;
+      // also require the initiating session to still be live at commit time.
+      env.DB.prepare(`UPDATE users SET password_hash = ?1, password_salt = ?2, password_iterations = ?3
+        WHERE id = ?4 AND is_active = 1 AND password_hash=?5 AND password_salt=?6 AND password_iterations=?7
+          AND EXISTS (SELECT 1 FROM sessions WHERE user_id=?4 AND token_hash=?8 AND julianday(expires_at)>julianday('now'))`)
+        .bind(passwordData.password_hash, passwordData.password_salt, passwordData.password_iterations, sessionUser.id,
+          account.password_hash, account.password_salt, account.password_iterations, tokenHash),
+      // A fresh random salt identifies this successful rotation. A losing
+      // concurrent request must neither revoke sessions nor insert its own.
+      env.DB.prepare(`DELETE FROM sessions WHERE user_id = ?1 AND EXISTS
+        (SELECT 1 FROM users WHERE id=?1 AND password_hash=?2 AND password_salt=?3 AND is_active=1)`)
+        .bind(sessionUser.id, passwordData.password_hash, passwordData.password_salt),
+      env.DB.prepare(`INSERT INTO sessions (token_hash, user_id, expires_at)
+        SELECT ?1, id, ?3 FROM users WHERE id=?2 AND password_hash=?4 AND password_salt=?5 AND is_active=1`)
+        .bind(await digest(newToken), sessionUser.id, expires, passwordData.password_hash, passwordData.password_salt)
     ]);
+    if (results[0]?.meta?.changes !== 1 || results[2]?.meta?.changes !== 1) {
+      return Response.json({ error: "unauthorized" }, { status: 401, headers: { "cache-control": "no-store" } });
+    }
     return Response.json({ ok: true }, { headers: { "set-cookie": sessionCookie(newToken), "cache-control": "no-store" } });
   }
   if (path === "/api/auth/logout" && request.method === "POST") {
@@ -255,7 +275,12 @@ async function handleAuthRequest(request, env, path) {
 
 export async function handleAuth(request, env, path) {
   try {
-    return await handleAuthRequest(request, env, path);
+    const response = await handleAuthRequest(request, env, path);
+    // Account identifiers, authentication errors and session responses must
+    // not be stored by browser or intermediary caches.
+    const headers = new Headers(response.headers);
+    headers.set("cache-control", "no-store");
+    return new Response(response.body, { status: response.status, statusText: response.statusText, headers });
   } catch (error) {
     const message = String(error && error.message || error || "");
     if (/Network connection lost|Replica disconnected from primary|D1 DB reset because its code was updated|Internal error while starting up D1 DB storage caused object to be reset|Internal error in D1 DB storage caused object to be reset|Cannot resolve D1 DB due to transient issue on remote node|D1 DB is overloaded\. (?:Requests queued for too long|Too many requests queued)|D1 DB is overloaded\. Too many resources consumed within a 10 second window|D1 DB's isolate exceeded its memory limit and was reset|SQLITE_BUSY|SQLITE_LOCKED|database is locked|database is busy|\b7429\b/i.test(message)) {
