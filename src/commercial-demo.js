@@ -9,19 +9,19 @@ export const commercialPhotos=[
   "https://images.unsplash.com/photo-1546638719-6b358411706d?fm=jpg&fit=crop&w=720&h=720&q=82"
 ];
 const rows=[
- ["Брускетта с томатами",390,"Популярное","Хрустящий хлеб, спелые томаты, базилик и оливковое масло","180 г"],
- ["Буррата",650,"Новинка","Нежная буррата, томаты черри и соус песто","220 г"],
- ["Паста с грибами",790,"","Сливочный соус, шампиньоны, пармезан и свежая зелень","320 г"],
- ["Стейк из лосося",1190,"Популярное","Лосось на гриле с сезонными овощами","280 г"],
- ["Домашний лимонад",290,"","Лимон, мята и лёгкая цитрусовая сладость","400 мл"],
- ["Капучино",240,"","Эспрессо и молоко с нежной пеной","250 мл"]
+ ["Domatesli bruschetta",390,"Popüler","Çıtır ekmek, olgun domates, fesleğen ve zeytinyağı","180 g"],
+ ["Burrata",650,"Yeni","Yumuşak burrata, çeri domates ve pesto sos","220 g"],
+ ["Mantarlı makarna",790,"","Kremalı sos, mantar, parmesan ve taze yeşillikler","320 g"],
+ ["Somon ızgara",1190,"Popüler","Mevsim sebzeleriyle ızgara somon","280 g"],
+ ["Ev yapımı limonata",290,"","Limon, nane ve hafif narenciye tatlılığı","400 ml"],
+ ["Cappuccino",240,"","Espresso, süt ve yumuşak süt köpüğü","250 ml"]
 ];
 export function commercialDemo(theme){
  if(!Object.hasOwn(themes,theme))return null;
  const dishes=rows.map((row,i)=>[...row,"/commercial-demo-photos/dish-"+(i+1)+".jpg","commercial-dish-"+(i+1),1]);
- return {restaurant:{name:"Демо — "+themes[theme],template_key:theme,currency:"₽",cart_enabled:true,analytics_level:"off"},sections:[
- {title:"Закуски",items:dishes.slice(0,2)},
- {title:"Основные блюда",items:dishes.slice(2,4)},
- {title:"Напитки",items:dishes.slice(4,6)}
+ return {restaurant:{name:"Demo — "+themes[theme],template_key:theme,currency:"₺",cart_enabled:true,analytics_level:"off"},sections:[
+ {title:"Başlangıçlar",items:dishes.slice(0,2)},
+ {title:"Ana yemekler",items:dishes.slice(2,4)},
+ {title:"İçecekler",items:dishes.slice(4,6)}
  ]};
 }
