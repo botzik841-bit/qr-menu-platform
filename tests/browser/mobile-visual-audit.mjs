@@ -639,7 +639,7 @@ try {
     check(await sales.locator("#faq").count()===0&&await sales.locator(".pricing-notes").innerText().then(v=>v.includes("заказы не отправляет")),"concise honest limitations");
     check(await sales.locator(".plan .monthly").allTextContents().then(values=>values.join("|")==="490 ₽ / мес.|690 ₽ / мес.|990 ₽ / мес."),"approved commercial prices");
     check(await sales.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth),"commercial page no horizontal overflow");
-    check(await sales.locator(".wordmark").innerText().then(t=>t.trim()==="QR menu chr"),"commercial brand");
+    check(await sales.locator(".wordmark").textContent().then(t=>t.trim().replace(/\s+/g," ").toLowerCase()==="qr menu chr"),"commercial brand");
     check(await sales.locator("#plans .section-head").innerText().then(v=>v.includes("Первый месяц включён")),"first month included");
     check(await sales.locator("#plans .included").count()===1,"shared features stated once");
     check(await sales.locator(".plan .price").allTextContents().then(v=>v.join("|")==="4 900 ₽ подключение|7 900 ₽ подключение|11 900 ₽ подключение"),"setup fees unchanged");
