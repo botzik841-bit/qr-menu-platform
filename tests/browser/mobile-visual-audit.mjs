@@ -89,8 +89,13 @@ const server = createServer((req,res)=>{
     const chunks=[];req.on("data",chunk=>chunks.push(chunk));req.on("end",async()=>{
       try{
         const data=await new Response(Buffer.concat(chunks),{headers:{"content-type":req.headers["content-type"]}}).formData();
-        const file=data.get("file");uploadedPhotos.push({dish:data.get("dish_id"),type:file.type,size:file.size,data:Buffer.from(await file.arrayBuffer())});
-        res.writeHead(201,{"content-type":"application/json"});res.end(JSON.stringify({ok:true,image_url:"/test-upload-photo"}));
+        const expectedVersion=data.get("expected_version");
+        if(expectedVersion!==String(fixtureMenuVersion)){
+          res.writeHead(409,{"content-type":"application/json"});res.end(JSON.stringify({error:"menu_revision_conflict"}));return;
+        }
+        const file=data.get("file");uploadedPhotos.push({dish:data.get("dish_id"),expectedVersion:Number(expectedVersion),type:file.type,size:file.size,data:Buffer.from(await file.arrayBuffer())});
+        fixtureMenuVersion++;
+        res.writeHead(201,{"content-type":"application/json"});res.end(JSON.stringify({ok:true,image_url:"/test-upload-photo",version:fixtureMenuVersion}));
       }catch{res.writeHead(422,{"content-type":"application/json"});res.end(JSON.stringify({error:"invalid_test_upload"}));}
     });
   }
@@ -482,17 +487,22 @@ try {
   await owner.locator(".dish-entry[open] input[type=file]").setInputFiles({name:"large.png",mimeType:"image/png",buffer:largeBytes});
   await owner.locator(".dish-entry[open]").getByRole("button",{name:"Загрузить фото",exact:true}).click();
   await owner.getByText("Фото загружено:",{exact:false}).waitFor();
-  check(uploadedPhotos.length===1&&uploadedPhotos[0].dish==="dish-1","single photo assigned to correct dish");
+  check(uploadedPhotos.length===1&&uploadedPhotos[0].dish==="dish-1"&&uploadedPhotos[0].expectedVersion===7&&fixtureMenuVersion===8,"single photo assigned to correct dish using current revision");
   check(uploadedPhotos[0].size<largeBytes.length&&uploadedPhotos[0].type==="image/webp","single upload compressed before network");
   const dimensions=await owner.evaluate(async data=>{const img=new Image();img.src="data:image/webp;base64,"+data;await img.decode();return [img.naturalWidth,img.naturalHeight]},uploadedPhotos[0].data.toString("base64"));
   check(dimensions[0]===1600&&dimensions[1]===960,"optimized dimensions preserve aspect ratio");
   await owner.locator("#editor-tools > summary").click();
-  await owner.locator('#bulk-photo-panel input[type="file"]').setInputFiles({name:"Буррата.png",mimeType:"image/png",buffer:largeBytes});
-  await owner.locator(".bulk-thumb:not([hidden])").waitFor();
+  await owner.locator('#bulk-photo-panel input[type="file"]').setInputFiles([
+    {name:"Буррата.png",mimeType:"image/png",buffer:largeBytes},
+    {name:"Брускетта с томатами.png",mimeType:"image/png",buffer:largeBytes}
+  ]);
+  await owner.waitForFunction(()=>document.querySelectorAll(".bulk-thumb:not([hidden])").length===2);
+  check((await owner.locator("#bulk-photo-panel select").evaluateAll(nodes=>nodes.map(node=>node.value))).join(",")==="dish-2,dish-1","bulk files matched to distinct dishes");
   owner.once("dialog",dialog=>dialog.accept());
   await owner.getByRole("button",{name:"Загрузить выбранные фото",exact:true}).click();
-  await owner.getByText("Готово: 1 из 1 фотографий",{exact:false}).waitFor();
-  check(uploadedPhotos.length===2&&uploadedPhotos[1].dish==="dish-2"&&uploadedPhotos[1].size<largeBytes.length,"bulk upload compressed and scoped");
+  await owner.getByText("Готово: 2 из 2 фотографий",{exact:false}).waitFor();
+  check(uploadedPhotos.length===3&&uploadedPhotos[1].dish==="dish-2"&&uploadedPhotos[2].dish==="dish-1"&&uploadedPhotos.slice(1).every(photo=>photo.size<largeBytes.length),"bulk upload compressed and scoped");
+  check(uploadedPhotos.slice(1).map(photo=>photo.expectedVersion).join(",")==="8,9"&&fixtureMenuVersion===10,"bulk uploads chain committed menu revisions");
   console.log("PASS browser photo optimization: "+largeBytes.length+" -> "+uploadedPhotos[0].size+" bytes; 2000x1200 -> 1600x960");
   await owner.locator("#editor-tools > summary").click();
   const importText=owner.locator("#text-import-panel textarea");
@@ -520,7 +530,7 @@ try {
   fixtureMenuVersion++;
   await owner.locator("#save-menu-button").click();
   await owner.getByText("Меню уже изменено в другой вкладке",{exact:false}).waitFor();
-  check(menuWriteAttempts.length===1&&menuWriteAttempts[0].expected_version===7,"stale version sent with publication");
+  check(menuWriteAttempts.length===1&&menuWriteAttempts[0].expected_version===10,"stale version sent with publication");
   check(await owner.locator("#save-menu-button").isEnabled(),"conflicted draft stays editable");
   check(await owner.locator(".dish-row-copy strong").first().textContent()==="Брускетта — новый вариант","draft name preserved after conflict");
   owner.once("dialog",dialog=>dialog.dismiss());
