@@ -553,6 +553,17 @@ try {
     await sales.waitForFunction(()=>[...document.querySelectorAll(".mini-dish img")].length===18&&[...document.querySelectorAll(".mini-dish img")].every(img=>img.complete&&img.naturalWidth>0));
     check(await sales.locator(".demo[data-template=modern]").getAttribute("href")==="/platform/demo/modern","live demo URL from configured run");
     check(await sales.locator(".demo .mini-price").first().innerText()==="390 ₽","real fixture price displayed");
+    await sales.locator('[data-hero-theme="warm"]').click();
+    check(await sales.locator('#hero-preview .mini-menu').getAttribute("data-theme")==="warm","hero can switch to a loaded theme");
+    check(await sales.locator('[data-hero-theme="warm"]').getAttribute("aria-pressed")==="true"&&await sales.locator('[data-hero-theme="luxury"]').getAttribute("aria-pressed")==="false","hero theme selection is accessible");
+    check(await sales.locator("#hero-open").getAttribute("href")==="/platform/demo/warm","hero opens the selected live menu");
+    check(await sales.locator("#hero-preview .mini-dish").count()===3,"theme switch preserves real sample dishes");
+    await sales.locator('[data-hero-theme="luxury"]').click();
+    check(await sales.locator("#hero-open").getAttribute("href")==="/platform/demo/luxury","hero link resets with selection");
+    await sales.locator("#trial-cta").click();
+    check(await sales.locator("#request-plan").inputValue()==="TRIAL","trial CTA selects current offer");
+    check((await sales.locator("#request-text").inputValue()).includes("15 дней"),"trial request is explicit");
+    check(await sales.locator("#faq details").count()===5,"commercial FAQ covers real product capabilities");
     check(await sales.locator(".plan .monthly").allTextContents().then(values=>values.join("|")==="490 ₽ / мес.|690 ₽ / мес.|990 ₽ / мес."),"approved commercial prices");
     check(await sales.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth),"commercial page no horizontal overflow");
     check(await sales.locator(".wordmark").innerText().then(t=>t.trim()==="QR menu chr"),"commercial brand");
