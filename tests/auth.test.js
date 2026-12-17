@@ -38,7 +38,7 @@ function database(user, onBatch = () => {}) {
         }
       };
     },
-    async batch(statements) { onBatch(statements); return []; }
+    async batch(statements) { onBatch(statements); return statements.map(() => ({ success: true, meta: { changes: 1 } })); }
   };
 }
 

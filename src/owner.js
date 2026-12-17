@@ -35,6 +35,14 @@ function releaseGuard(db,id){
   return db.prepare("DELETE FROM menu_write_guards WHERE restaurant_id=?1").bind(id);
 }
 function revisionConflict(error){return /CHECK constraint failed: menu_revision_conflict/i.test(String(error?.message||error));}
+// Optional for existing API clients; the current dashboard supplies a revision
+// for every photo mutation. Reject malformed tokens rather than coercing them.
+function parseMediaVersion(value){
+  if(value===null)return null;
+  if(typeof value!=="string"||! /^(0|[1-9][0-9]*)$/.test(value))return undefined;
+  const version=Number(value);
+  return Number.isSafeInteger(version)?version:undefined;
+}
 async function readMenu(env, restaurant) {
   // Read the revision and editor data together, so a concurrent publication
   // cannot attach a new revision number to an older draft.
@@ -57,7 +65,8 @@ function validateMenu(body) {
   let total = 0;
   const sections = [];
   for (const [i, section] of body.sections.entries()) {
-    if (!section || typeof section !== "object" || !/^[a-z0-9][a-z0-9-]{0,38}[a-z0-9]$/.test(section.id || "") || seen.has(section.id)) return null;
+    if (!section || typeof section !== "object" || typeof section.id !== "string" || !/^[a-z0-9][a-z0-9-]{0,38}[a-z0-9]$/.test(section.id) || seen.has(section.id)) return null;
+    if (section.visible != null && typeof section.visible !== "boolean") return null;
     seen.add(section.id);
     const title = cleanText(section.title, 80, true);
     if (title === undefined || !Array.isArray(section.items) || !["kitchen", "bar"].includes(section.group || "kitchen")) return null;
@@ -66,6 +75,7 @@ function validateMenu(body) {
       if (++total > 1000) return null;
       const d = Array.isArray(item) ? { name:item[0], price:item[1], weight:item[2], description:item[3], tag:item[4], id:item[6], available:item[7] } : item;
       if (!d || typeof d !== "object" || typeof d.name !== "string") return null;
+      if (d.available != null && typeof d.available !== "boolean") return null;
       const name = cleanText(d.name, 120, true), weight = cleanText(d.weight, 40), description = cleanText(d.description, 500), tag = cleanText(d.tag, 30);
       if ([name, weight, description, tag].includes(undefined)) return null;
       let price = d.price;
@@ -148,9 +158,12 @@ async function uploadDishPhoto(request, env, restaurant) {
     form=await new Response(bytes,{headers:{"content-type":request.headers.get("content-type")||""}}).formData();
   }catch(error){return error instanceof BodyTooLarge?json({error:"upload_too_large"},413):json({error:"invalid_form_data"},400);}
   const file = form.get("file"), dishId = form.get("dish_id");
-  if (!file || typeof file.arrayBuffer !== "function" || typeof dishId !== "string") return json({ error: "file_and_dish_id_required" }, 422);
+  if (!file || typeof file.arrayBuffer !== "function" || typeof dishId !== "string" || !/^[a-zA-Z0-9_-]{1,64}$/.test(dishId)) return json({ error: "file_and_dish_id_required" }, 422);
+  const expectedVersion=parseMediaVersion(form.get("expected_version"));
+  if(expectedVersion===undefined)return json({error:"invalid_menu_version"},422);
   if (file.size < 1 || file.size > 5 * 1024 * 1024) return json({ error: "image_must_be_under_5mb" }, 413);
   const version=await menuVersion(env.DB,restaurant.id);
+  if(expectedVersion!==null&&expectedVersion!==version)return json({error:"menu_revision_conflict"},409);
   const dish = await env.DB.prepare("SELECT id FROM dishes WHERE restaurant_id = ?1 AND id = ?2").bind(restaurant.id, dishId).first();
   if (!dish) return json({ error: "dish_not_found" }, 404);
   const buffer = await file.arrayBuffer(), bytes = new Uint8Array(buffer);
@@ -189,7 +202,7 @@ async function uploadDishPhoto(request, env, restaurant) {
   }
   // Retired published objects remain private in R2 for D1 Time Travel recovery.
   // The media deletion trigger records their size and retirement timestamp.
-  return json({ ok: true, image_url: "/media/" + restaurant.slug + "/" + mediaId }, 201);
+  return json({ ok: true, image_url: "/media/" + restaurant.slug + "/" + mediaId, version:version+1 }, 201);
 }
 
 async function handleOwnerRequest(request, env, path) {
@@ -280,14 +293,22 @@ async function handleOwnerRequest(request, env, path) {
     if (!canManageRestaurant(restaurant)) return json({ error: "forbidden" }, 403);
     const mediaId = parts[2];
     if (!/^[a-f0-9]{24}$/.test(mediaId)) return json({ error: "not_found" }, 404);
+    const expectedVersion=parseMediaVersion(new URL(request.url).searchParams.get("expected_version"));
+    if(expectedVersion===undefined)return json({error:"invalid_menu_version"},422);
+    const version=await menuVersion(env.DB,restaurant.id);
+    if(expectedVersion!==null&&expectedVersion!==version)return json({error:"menu_revision_conflict"},409);
     const media = await env.DB.prepare("SELECT r2_key FROM media WHERE restaurant_id = ?1 AND id = ?2").bind(restaurant.id, mediaId).first();
     if (!media) return json({ error: "not_found" }, 404);
-    await env.DB.batch([
-      env.DB.prepare("DELETE FROM media WHERE restaurant_id = ?1 AND id = ?2").bind(restaurant.id, mediaId),
-      snapshotStatement(env.DB, restaurant.id)
-    ]);
+    try{
+      await env.DB.batch([
+        menuGuard(env.DB,restaurant.id,version),
+        env.DB.prepare("DELETE FROM media WHERE restaurant_id = ?1 AND id = ?2").bind(restaurant.id, mediaId),
+        snapshotStatement(env.DB, restaurant.id),
+        releaseGuard(env.DB,restaurant.id)
+      ]);
+    }catch(error){if(revisionConflict(error))return json({error:"menu_revision_conflict"},409);throw error;}
     // No physical deletion of a previously published object.
-    return json({ ok: true });
+    return json({ ok: true, version:version+1 });
   }
   if ((parts.length === 1 || (parts.length === 2 && parts[1] === "menu")) && request.method === "GET") return json({ menu: await readMenu(env, restaurant) });
   if ((parts.length === 1 || (parts.length === 2 && parts[1] === "menu")) && request.method === "PUT") {

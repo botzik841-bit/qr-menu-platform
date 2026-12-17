@@ -52,9 +52,24 @@ const recordedEvents=[];
 let analyticsFixtureLevel="advanced";
 let fixtureMenuVersion=7,menuWriteAttempts=[];
 const ownerFixture=()=>({version:fixtureMenuVersion,restaurant:{id:"owner-demo",name:"Демо владельца",currency:"₽",template_key:publishedTemplate,plan_key:fixturePlan,cart_enabled:fixturePlan!=="start",analytics_level:analyticsFixtureLevel,...(fixturePlan==="premium"?{branding:fixtureBrand}:{})},sections:[{id:"food",title:"Закуски",group:"kitchen",visible:true,items:items.slice(0,2)}]});
+import {commercialDemo,commercialPhotos} from "../../src/commercial-demo.js";
+const demoImages=new Map(await Promise.all(commercialPhotos.map(async(_,i)=>{
+  const file="dish-"+(i+1)+".jpg";
+  return ["/commercial-demo-photos/"+file,await readFile(join(process.cwd(),"public","commercial-demo-photos",file))];
+})));
 const server = createServer((req,res)=>{
   const url = new URL(req.url, "http://localhost");
   const path = decodeURIComponent(url.pathname);
+  if(demoImages.has(path)){res.writeHead(200,{"content-type":"image/jpeg"});res.end(demoImages.get(path));return}
+  if(path.startsWith("/api/platform/demo/")){
+    const demo=commercialDemo(path.split("/").at(-1));
+    res.writeHead(demo?200:404,{"content-type":"application/json"});res.end(JSON.stringify(demo));return;
+  }
+  if(path.startsWith("/platform/demo/")&&commercialDemo(path.split("/").at(-1))){
+    const theme=path.split("/").at(-1);
+    res.writeHead(200,{"content-type":"text/html;charset=utf-8"});
+    res.end(html.toString().replace("<script>","<script>window.__QR_MENU_DEMO_THEME__="+JSON.stringify(theme)+";"));return;
+  }
   if(path==="/dashboard"){res.writeHead(200,{"content-type":"text/html;charset=utf-8"});res.end(dashboard);}
   else if(path==="/platform/info"){res.writeHead(200,{"content-type":"text/html;charset=utf-8"});res.end(commercialHtml);}
   else if(path==="/platform-admin"){res.writeHead(200,{"content-type":"text/html;charset=utf-8"});res.end(adminHtml);}
@@ -89,8 +104,13 @@ const server = createServer((req,res)=>{
     const chunks=[];req.on("data",chunk=>chunks.push(chunk));req.on("end",async()=>{
       try{
         const data=await new Response(Buffer.concat(chunks),{headers:{"content-type":req.headers["content-type"]}}).formData();
-        const file=data.get("file");uploadedPhotos.push({dish:data.get("dish_id"),type:file.type,size:file.size,data:Buffer.from(await file.arrayBuffer())});
-        res.writeHead(201,{"content-type":"application/json"});res.end(JSON.stringify({ok:true,image_url:"/test-upload-photo"}));
+        const expectedVersion=data.get("expected_version");
+        if(expectedVersion!==String(fixtureMenuVersion)){
+          res.writeHead(409,{"content-type":"application/json"});res.end(JSON.stringify({error:"menu_revision_conflict"}));return;
+        }
+        const file=data.get("file");uploadedPhotos.push({dish:data.get("dish_id"),expectedVersion:Number(expectedVersion),type:file.type,size:file.size,data:Buffer.from(await file.arrayBuffer())});
+        fixtureMenuVersion++;
+        res.writeHead(201,{"content-type":"application/json"});res.end(JSON.stringify({ok:true,image_url:"/test-upload-photo",version:fixtureMenuVersion}));
       }catch{res.writeHead(422,{"content-type":"application/json"});res.end(JSON.stringify({error:"invalid_test_upload"}));}
     });
   }
@@ -516,17 +536,22 @@ try {
   await owner.locator(".dish-entry[open] input[type=file]").setInputFiles({name:"large.png",mimeType:"image/png",buffer:largeBytes});
   await owner.locator(".dish-entry[open]").getByRole("button",{name:"Загрузить фото",exact:true}).click();
   await owner.getByText("Фото загружено:",{exact:false}).waitFor();
-  check(uploadedPhotos.length===1&&uploadedPhotos[0].dish==="dish-1","single photo assigned to correct dish");
+  check(uploadedPhotos.length===1&&uploadedPhotos[0].dish==="dish-1"&&uploadedPhotos[0].expectedVersion===7&&fixtureMenuVersion===8,"single photo assigned to correct dish using current revision");
   check(uploadedPhotos[0].size<largeBytes.length&&uploadedPhotos[0].type==="image/webp","single upload compressed before network");
   const dimensions=await owner.evaluate(async data=>{const img=new Image();img.src="data:image/webp;base64,"+data;await img.decode();return [img.naturalWidth,img.naturalHeight]},uploadedPhotos[0].data.toString("base64"));
   check(dimensions[0]===1600&&dimensions[1]===960,"optimized dimensions preserve aspect ratio");
   await owner.locator("#editor-tools > summary").click();
-  await owner.locator('#bulk-photo-panel input[type="file"]').setInputFiles({name:"Буррата.png",mimeType:"image/png",buffer:largeBytes});
-  await owner.locator(".bulk-thumb:not([hidden])").waitFor();
+  await owner.locator('#bulk-photo-panel input[type="file"]').setInputFiles([
+    {name:"Буррата.png",mimeType:"image/png",buffer:largeBytes},
+    {name:"Брускетта с томатами.png",mimeType:"image/png",buffer:largeBytes}
+  ]);
+  await owner.waitForFunction(()=>document.querySelectorAll(".bulk-thumb:not([hidden])").length===2);
+  check((await owner.locator("#bulk-photo-panel select").evaluateAll(nodes=>nodes.map(node=>node.value))).join(",")==="dish-2,dish-1","bulk files matched to distinct dishes");
   owner.once("dialog",dialog=>dialog.accept());
   await owner.getByRole("button",{name:"Загрузить выбранные фото",exact:true}).click();
-  await owner.getByText("Готово: 1 из 1 фотографий",{exact:false}).waitFor();
-  check(uploadedPhotos.length===2&&uploadedPhotos[1].dish==="dish-2"&&uploadedPhotos[1].size<largeBytes.length,"bulk upload compressed and scoped");
+  await owner.getByText("Готово: 2 из 2 фотографий",{exact:false}).waitFor();
+  check(uploadedPhotos.length===3&&uploadedPhotos[1].dish==="dish-2"&&uploadedPhotos[2].dish==="dish-1"&&uploadedPhotos.slice(1).every(photo=>photo.size<largeBytes.length),"bulk upload compressed and scoped");
+  check(uploadedPhotos.slice(1).map(photo=>photo.expectedVersion).join(",")==="8,9"&&fixtureMenuVersion===10,"bulk uploads chain committed menu revisions");
   console.log("PASS browser photo optimization: "+largeBytes.length+" -> "+uploadedPhotos[0].size+" bytes; 2000x1200 -> 1600x960");
   await owner.locator("#editor-tools > summary").click();
   const importText=owner.locator("#text-import-panel textarea");
@@ -554,7 +579,7 @@ try {
   fixtureMenuVersion++;
   await owner.locator("#save-menu-button").click();
   await owner.getByText("Меню уже изменено в другой вкладке",{exact:false}).waitFor();
-  check(menuWriteAttempts.length===1&&menuWriteAttempts[0].expected_version===7,"stale version sent with publication");
+  check(menuWriteAttempts.length===1&&menuWriteAttempts[0].expected_version===10,"stale version sent with publication");
   check(await owner.locator("#save-menu-button").isEnabled(),"conflicted draft stays editable");
   check(await owner.locator(".dish-row-copy strong").first().textContent()==="Брускетта — новый вариант","draft name preserved after conflict");
   owner.once("dialog",dialog=>dialog.dismiss());
@@ -587,10 +612,6 @@ try {
     const sales=await browser.newPage({viewport:{width,height:900}});
     await sales.route("**/*",route=>route.request().url().startsWith(origin)?route.continue():route.abort());
     await sales.route("**/api/platform/contact",route=>route.fulfill({json:{whatsapp:"12025550123",instagram:"fixture_contact",demo_run:"12345"}}));
-    await sales.route(/\/api\/platform\/demo\/(luxury|minimal|modern|warm|cartel)$/,route=>{
-      const theme=new URL(route.request().url()).pathname.split("/").at(-1);
-      return route.fulfill({json:jsonFor(slugFor(theme,theme==="cartel"?"klen":"light"))});
-    });
     await sales.goto(origin+"/platform/info");
     await sales.locator("#whatsapp-contact").waitFor({state:"visible"});
     check(await sales.locator(".plan").count()===3,"three commercial plans");
@@ -639,6 +660,21 @@ try {
     await sales.close();
   }
   console.log("PASS commercial page pricing and mobile layout");
+  for(const theme of new Set(skins.map(([template])=>template))){
+    const demo=await browser.newPage({viewport:{width:390,height:844},reducedMotion:"reduce"});
+    await demo.route("**/*",route=>route.request().url().startsWith(origin)?route.continue():route.abort());
+    await demo.goto(origin+"/platform/demo/"+theme);
+    await demo.locator(".dish-photo").first().waitFor({timeout:6000});
+    const photos=demo.locator(".dish-photo");
+    check(await photos.count()===commercialPhotos.length,theme+": complete demo");
+    await photos.evaluateAll(nodes=>Promise.all(nodes.map(img=>{img.loading="eager";return img.decode()})));
+    check(await photos.evaluateAll(nodes=>nodes.every(img=>img.naturalWidth>200&&img.src.startsWith(location.origin+"/commercial-demo-photos/"))),theme+": built photos");
+    await demo.screenshot({path:join(out,"photo-menu-"+theme+".png"),fullPage:true});captures++;
+    await demo.locator(".dish-open").first().click();
+    await demo.locator("#dish-detail img").evaluate(img=>img.decode());
+    await demo.screenshot({path:join(out,"photo-detail-"+theme+".png")});captures++;
+    await demo.close();
+  }
 
 } catch(error) {
   failures.push("Setup/misc: "+(error.stack||error.message));

@@ -81,6 +81,20 @@ test("create restaurant: validation, slug uniqueness, reserved slugs", async () 
   assert.equal((await call("POST", "/api/admin/restaurants", { slug: "cartel", name: "Fake Cartel" })).status, 409);
 });
 
+test("system page slugs cannot be provisioned as permanent restaurant QR URLs", async () => {
+  for (const slug of ["dashboard", "platform-admin", "platform-info", "menu", "index"]) {
+    const created = await call("POST", "/api/admin/restaurants", { slug, name: "Reserved" });
+    assert.equal(created.status, 409, slug);
+    assert.equal((await created.json()).error, "slug_reserved");
+    const onboarded = await call("POST", "/api/admin/onboard", {
+      slug, name: "Reserved", email: "reserved-slug@example.com", password: "temporary-pass-123"
+    });
+    assert.equal(onboarded.status, 409, slug);
+    assert.equal((await onboarded.json()).error, "slug_reserved");
+    assert.equal(await env.DB.prepare("SELECT id FROM restaurants WHERE slug = ?1").bind(slug).first(), null);
+  }
+});
+
 test("atomic onboarding creates restaurant and owner together", async () => {
   const response = await call("POST", "/api/admin/onboard", {
     slug: "onboard-cafe", name: "Onboard Cafe", email: "new-owner@example.com",
