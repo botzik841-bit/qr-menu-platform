@@ -16,10 +16,66 @@
 .hero-preview{height:auto;min-height:0;padding:18px 12px;display:flex;justify-content:center}.hero-preview .phone-fallback{min-height:140px}.hero-preview .mini-menu{width:min(100%,260px);border:6px solid #172b24;border-radius:24px;box-shadow:0 8px 20px #172b2420}.demo .sample{height:auto;min-height:220px;display:flex;align-items:stretch;padding:8px;font-family:system-ui,sans-serif}.mini-menu{--mini-bg:#f8f8f6;--mini-card:#fff;--mini-ink:#202522;--mini-accent:#334c3e;--mini-head:#fff;--mini-head-ink:#202522;--mini-radius:8px;background:var(--mini-bg);color:var(--mini-ink);font:12px/1.3 system-ui,sans-serif;display:flex;flex-direction:column;width:100%;min-width:0;padding:8px;gap:8px;border-radius:12px;overflow:hidden}.mini-menu[data-theme="luxury"]{--mini-bg:#111a20;--mini-card:#1b2830;--mini-ink:#f5f0e7;--mini-accent:#e7d2a7;--mini-head:#24343c;--mini-head-ink:#f5f0e7;--mini-radius:5px}.mini-menu[data-theme="modern"]{--mini-bg:#edf3f6;--mini-ink:#203747;--mini-accent:#694d3e;--mini-head:#203e50;--mini-head-ink:#fff;--mini-radius:14px}.mini-menu[data-theme="warm"]{--mini-bg:#f2ecdf;--mini-card:#fffaf1;--mini-ink:#344438;--mini-accent:#40583e;--mini-head:#e6eadc;--mini-head-ink:#344438;--mini-radius:12px}.mini-menu[data-theme="cartel"]{--mini-bg:#201a16;--mini-card:#302820;--mini-ink:#f5ecdf;--mini-accent:#d8bc89;--mini-head:#302820;--mini-head-ink:#f5ecdf;--mini-radius:9px}.mini-head{background:var(--mini-head);color:var(--mini-head-ink);padding:12px 6px;border-radius:var(--mini-radius);text-align:center;font-size:17px;font-weight:750;overflow-wrap:anywhere}.mini-menu[data-theme="luxury"] .mini-head,.mini-menu[data-theme="warm"] .mini-head,.mini-menu[data-theme="cartel"] .mini-head{font-family:Georgia,serif}.mini-category{font-size:12px;font-weight:700;padding:2px 3px}.mini-dish{display:grid;grid-template-columns:46px minmax(0,1fr);gap:7px;background:var(--mini-card);border-radius:var(--mini-radius);padding:6px;align-items:center;min-height:58px}.mini-dish img,.mini-photo-fallback{display:block;width:46px;height:46px;object-fit:cover;border-radius:6px;background:var(--mini-bg)}.mini-dish strong{display:block;font-size:11px;line-height:1.2;overflow-wrap:anywhere}.mini-price{display:block;color:var(--mini-accent);font-weight:750;font-size:12px;margin-top:4px}.demo .sample .mini-menu{flex:1}.preview-message{display:grid;place-content:center;text-align:center;min-height:200px;width:100%;padding:8px;gap:5px;font:14px/1.4 system-ui,sans-serif}.preview-message strong{font:700 22px Georgia,serif}.hero-preview.active{display:flex}.hero-preview .mini-dish{grid-template-columns:64px minmax(0,1fr)}.hero-preview .mini-dish img,.hero-preview .mini-photo-fallback{width:64px;height:64px}.hero-preview .mini-dish strong{font-size:13px}.hero-preview .mini-head{padding:16px 8px;font-size:21px}.hero-preview .mini-price{font-size:14px}
 @media(max-width:800px){.hero-preview{height:auto}.demo .sample{min-height:245px}.demo .mini-dish{grid-template-columns:54px minmax(0,1fr)}.demo .mini-dish img,.demo .mini-photo-fallback{width:54px;height:54px}}
 .trial-headline{display:block;color:var(--green);margin-top:8px;font-size:.82em;letter-spacing:-.035em}@media(max-width:800px){.hero h1{font-size:clamp(26px,7.2vw,38px);letter-spacing:-.035em;line-height:1.12}.hero .lede{font-size:16px;margin:12px 0 18px}.hero{padding-top:26px}.trial-headline{font-size:1em}}
+
+/* Competitive rebuild: original editorial layout, data-driven menu previews. */
+:root{--bg:#f5f3e9;--card:#fffef9;--ink:#153629;--muted:#53645a;--line:#d9ddd0;--green:#214d3b;--accent:#a46e38}
+header{padding-top:20px;padding-bottom:20px}
+.hero{padding:48px 0 44px;gap:clamp(24px,5vw,64px);grid-template-columns:minmax(0,1.08fr) minmax(0,.92fr)}
+.hero h1{font:700 clamp(42px,5.3vw,66px)/1.05 Georgia,serif;letter-spacing:-.045em;text-wrap:balance}
+.hero .lede{max-width:540px;line-height:1.6}
+.hero-offer{display:grid;gap:4px;padding:15px 0 17px;border-top:1px solid var(--line);max-width:500px;margin-bottom:10px}
+.hero-offer strong{font-size:24px;line-height:1.15;color:var(--green)}
+.hero-offer span{font-size:14px;color:var(--muted);line-height:1.5}
+.hero .actions .button{min-height:50px;border-radius:10px;padding-inline:18px;text-align:center}
+.hero-card{padding:18px;box-shadow:0 12px 40px #16382e0a;border-radius:20px}
+.demo-header{padding:2px 2px 12px}.demo-header strong{font-size:18px}.demo-header p{font-size:13px;margin:3px 0 0}
+.hero-preview{background:linear-gradient(138deg,#e4e9db,#f0e7d7);min-height:290px;padding:16px;border-radius:15px;margin:0 0 12px;align-items:center}
+.hero-preview .mini-menu{width:min(100%,275px);border-width:7px;box-shadow:0 12px 28px #172b2426}
+.hero-theme-controls{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 12px;justify-content:center}
+.hero-theme-controls button{border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink);font:650 12px system-ui,sans-serif;min-height:38px;padding:8px 10px;cursor:pointer}
+.hero-theme-controls button[aria-pressed="true"]{color:#fff;background:var(--green);border-color:var(--green)}
+.demo-open{width:100%;min-height:44px;text-align:center;border-radius:9px}
+.section-heading{display:flex;align-items:end;justify-content:space-between;gap:20px;margin-bottom:20px}.section-heading h2{max-width:650px;margin:0}.section-heading p{max-width:360px;color:var(--muted);font-size:15px}
+.benefit-grid,.how-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.benefit-grid article,.how-grid article{padding:16px;background:var(--card);border:1px solid var(--line);border-radius:14px;min-width:0}
+.benefit-grid article h3,.how-grid article h3{font-size:19px;line-height:1.25;margin-top:13px}.benefit-grid article p,.how-grid article p{margin-top:7px;font-size:14px;color:var(--muted);line-height:1.45}
+.benefit-visual{min-height:116px;border-radius:10px;background:#e4ebdf;padding:14px;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:7px;line-height:1.2;color:var(--ink);font-size:13px}
+.benefit-visual strong{font-size:22px}.price-visual s{color:var(--muted);font-size:16px;font-weight:500}.price-visual strong span{color:var(--green)}
+.search-visual{background:#eee8dc;flex-flow:row wrap;align-content:center;align-items:center;justify-content:flex-start}
+.search-demo{width:100%;background:var(--card);border:1px solid #d5d7cc;border-radius:8px;padding:10px;color:var(--muted)}.category-chip{background:var(--card);border-radius:6px;padding:6px 8px;font-size:12px;font-weight:650}
+.link-visual{background:#dce7df}.link-label{font-weight:700;font-size:12px}.link-visual strong{font-size:19px}
+.how-grid article{padding:20px}.how-grid article .step-number{color:var(--green);font-size:22px;font-weight:700;line-height:1}.how-grid article h3{margin-top:10px}
+.faq-list{border:1px solid var(--line);border-radius:14px;background:var(--card);overflow:hidden}.faq-list details{padding:0 18px}.faq-list details+details{border-top:1px solid var(--line)}.faq-list summary{cursor:pointer;font-weight:700;padding:14px 0;line-height:1.35}.faq-list details p{margin:0 0 15px;color:var(--muted);font-size:14px;line-height:1.55}
+.request-box{max-width:760px}.request-box textarea{background:var(--bg)}
+@media(max-width:800px){.hero{grid-template-columns:1fr;gap:20px;padding:28px 0 32px}.hero h1{font-size:clamp(34px,8.5vw,52px);line-height:1.06}.hero .lede{font-size:16px;margin:12px 0 18px}.hero-offer{padding:12px 0 10px}.hero-offer strong{font-size:22px}.hero-card{padding:12px}.hero-preview{min-height:272px;padding:12px}.section-heading{display:block}.section-heading p{margin-top:8px}.benefit-grid,.how-grid{grid-template-columns:1fr}.benefit-grid article{padding:14px}.hero .actions .button{width:100%}.hero-theme-controls button{flex:1 0 auto}.how-grid article{padding:16px}}
+@media(max-width:380px){.hero h1{font-size:32px}.hero-theme-controls{gap:5px}.hero-theme-controls button{padding-inline:8px;font-size:11px}.demo-header strong{font-size:16px}}
 </style></head><body>
 <header><a class="wordmark" href="/platform/info" aria-label="QR menu chr">QR menu <small>chr</small></a><nav aria-label="Навигация"><a href="#demos">Дизайны</a><a href="#plans">Тарифы</a><a href="/login">Войти</a></nav></header>
 <main>
-<div class="hero"><div><p class="eyebrow">Для ресторанов и кафе</p><h1>QR-меню для ресторана <span class="trial-headline">15 дней бесплатно</span></h1><p class="lede">Создадим меню бесплатно. Без предоплаты и обязательств. BUSINESS на 15 дней с запуска — первым пяти заведениям.</p><div class="actions"><a class="button" href="#connect" id="trial-cta">Попробовать бесплатно</a><a class="button secondary" href="#demos">Посмотреть дизайны</a></div></div><div class="hero-card"><div class="hero-preview" id="hero-preview"><div class="phone-fallback"><strong>Ваше электронное меню</strong><p>Категории · блюда · цены</p><a href="#demos">Посмотреть пять дизайнов</a></div></div><h3>Как это работает</h3><div class="step"><span>01</span><div><strong>Подключаем ресторан</strong><p>Выбираем оформление и создаём адрес меню.</p></div></div><div class="step"><span>02</span><div><strong>Размещаете QR-код</strong><p>На столах, стойке или в печатном меню.</p></div></div><div class="step"><span>03</span><div><strong>Обновляете меню</strong><p>Изменения доступны гостям по прежнему адресу.</p></div></div></div></div>
+<div class="hero">
+  <div class="hero-copy">
+    <h1>Меняйте меню.<br>Не&nbsp;меняйте QR-код.</h1>
+    <p class="lede">Гости открывают меню с телефона, а вы меняете блюда, цены и фотографии в личном кабинете. Без приложения и повторной печати QR.</p>
+    <div class="hero-offer"><strong>15 дней бесплатно</strong><span>Тариф BUSINESS для первых пяти заведений. Без предоплаты и автосписания.</span></div>
+    <div class="actions"><a class="button" href="#connect" id="trial-cta">Попробовать бесплатно</a><a class="button secondary" href="#demos">Сравнить дизайны</a></div>
+  </div>
+  <div class="hero-card">
+    <div class="demo-header"><div><strong>Посмотрите меню глазами гостя</strong><p>Пять дизайнов на одном наборе блюд.</p></div></div>
+    <div class="hero-preview" id="hero-preview" aria-live="polite"><div class="phone-fallback"><strong>Загружаем пример меню…</strong><p>Категории · блюда · цены</p></div></div>
+    <div class="hero-theme-controls" role="group" aria-label="Дизайн демонстрационного меню">
+      <button type="button" data-hero-theme="luxury" aria-pressed="true">Luxury</button><button type="button" data-hero-theme="minimal" aria-pressed="false">Minimal</button><button type="button" data-hero-theme="modern" aria-pressed="false">Modern</button><button type="button" data-hero-theme="warm" aria-pressed="false">Warm</button><button type="button" data-hero-theme="cartel" aria-pressed="false">Cartel</button>
+    </div>
+    <a class="button secondary demo-open" id="hero-open" href="/platform/demo/luxury" target="_blank" rel="noopener noreferrer">Открыть полное меню</a>
+  </div>
+</div>
+<section id="capabilities" class="capabilities">
+  <div class="section-heading"><h2>Всё необходимое для актуального меню</h2><p>Для гостей — выбор блюд. Для владельца — управление из одного кабинета.</p></div>
+  <div class="benefit-grid">
+    <article><div class="benefit-visual price-visual"><span>Блюдо дня</span><strong><s>390 ₽</s> <span>450 ₽</span></strong><span>Цена обновлена</span></div><h3>Правьте блюда и цены</h3><p>Редактируйте фото, описания, категории и цены. Скрывайте позиции, которых сейчас нет.</p></article>
+    <article><div class="benefit-visual search-visual"><span class="search-demo">Поиск по меню</span><span class="category-chip">Закуски</span><span class="category-chip">Горячее</span><span class="category-chip">Напитки</span></div><h3>Гостям проще выбрать</h3><p>Поиск, категории и фотографии без скачивания приложения; калькулятор стоимости на BUSINESS и PREMIUM.</p></article>
+    <article><div class="benefit-visual link-visual"><span class="link-label">Постоянная ссылка</span><strong>QR остаётся прежним</strong><span>PNG и таблички для печати</span></div><h3>Один QR — надолго</h3><p>Скачайте QR-код и макет таблички. При обновлении меню ссылку не нужно менять.</p></article>
+  </div>
+</section>
 <section id="demos"><h2>Пять дизайнов на выбор</h2><div class="demos" id="demo-catalog">
 <div class="demo" data-template="luxury"><div class="sample" style="--sample:#eee4d4;--sample-ink:#453722">Luxury</div><div class="caption">Элегантный</div></div>
 <div class="demo" data-template="minimal"><div class="sample" style="--sample:#fafafa;--sample-ink:#202522">Minimal</div><div class="caption">Сдержанный</div></div>
@@ -27,10 +83,22 @@
 <div class="demo" data-template="warm"><div class="sample" style="--sample:#f3ecdf;--sample-ink:#344438">Warm</div><div class="caption">Уютный</div></div>
 <div class="demo" data-template="cartel"><div class="sample" style="--sample:#201a16;--sample-ink:#f5ecdf">Cartel</div><div class="caption">Выразительный</div></div>
 </div><p class="notice" id="demo-note">Все пять дизайнов и их переключение доступны на каждом тарифе. Для живой демонстрации обратитесь к администратору платформы.</p></section>
+<section id="how"><h2>От меню до QR-кода — три шага</h2><div class="how-grid">
+<article><span class="step-number">1.</span><h3>Пришлите ваше меню</h3><p>Подключим заведение и согласуем оформление и перенос блюд.</p></article>
+<article><span class="step-number">2.</span><h3>Проверьте готовый вариант</h3><p>Откройте меню на телефоне и убедитесь, что цены и фотографии верны.</p></article>
+<article><span class="step-number">3.</span><h3>Разместите QR-код</h3><p>Распечатайте макет и используйте ссылку на сайте или в социальных сетях.</p></article>
+</div></section>
 <section id="plans"><h2>Тарифы</h2><p class="notice">Первые пять заведений могут протестировать BUSINESS 15 дней бесплатно. При продолжении — подключение 7 900 ₽, первый месяц обслуживания включён в подключение, далее 690 ₽/мес. Без автоматического списания.</p><div class="plans" id="plan-carousel" aria-label="Тарифы подключения" tabindex="0"><article class="plan"><h3>START</h3><p>Полноценное электронное меню</p><div><p class="small">Подключение</p><p class="price">4 900 ₽</p><p class="monthly">490 ₽ / мес.</p></div><p class="included">Первый месяц обслуживания включён в подключение</p><p class="common">5 дизайнов · редактор меню · постоянный QR-код · поиск · PNG и таблички для печати · личный кабинет · хостинг</p><ul><li>Самостоятельная смена дизайна, блюд, цен и фотографий</li></ul><button class="button secondary choose" data-plan="START">Выбрать START</button></article>
 <article class="plan featured"><h3>BUSINESS</h3><p>Дополнительные инструменты</p><div><p class="small">Подключение</p><p class="price">7 900 ₽</p><p class="monthly">690 ₽ / мес.</p></div><p class="included">Первый месяц обслуживания включён в подключение</p><p class="common">5 дизайнов · редактор меню · постоянный QR-код · поиск · PNG и таблички для печати · личный кабинет · хостинг</p><ul><li>Всё из START</li><li>Калькулятор корзины</li><li>Открытия меню за 7 и 30 дней</li><li>Популярные часы</li></ul><p class="terms">Калькулятор не отправляет заказ. Аналитика показывает приблизительные открытия и действия, а не продажи или уникальных посетителей.</p><button class="button choose" data-plan="BUSINESS">Выбрать BUSINESS</button></article>
 <article class="plan"><h3>PREMIUM</h3><p>Расширенные возможности</p><div><p class="small">Подключение</p><p class="price">11 900 ₽</p><p class="monthly">990 ₽ / мес.</p></div><p class="included">Первый месяц обслуживания включён в подключение</p><p class="common">5 дизайнов · редактор меню · постоянный QR-код · поиск · PNG и таблички для печати · личный кабинет · хостинг</p><ul><li>Всё из BUSINESS</li><li>Переходы к категориям и добавления блюд в калькулятор</li><li>Сравнение периодов</li><li>Логотип, подзаголовок и фирменный акцент</li><li>Приоритетная поддержка и помощь с меню по согласованию</li></ul><p class="terms">Калькулятор не отправляет заказ. Аналитика показывает приблизительные открытия и действия, а не продажи или уникальных посетителей.</p><button class="button secondary choose" data-plan="PREMIUM">Выбрать PREMIUM</button></article></div>
 <div class="plan-controls" aria-label="Переключение тарифов"><button type="button" data-slide="0" aria-current="true">START</button><button type="button" data-slide="1" aria-current="false">BUSINESS</button><button type="button" data-slide="2" aria-current="false">PREMIUM</button></div></section>
+<section id="faq"><h2>Частые вопросы</h2><div class="faq-list">
+<details><summary>Нужно ли гостю устанавливать приложение?</summary><p>Нет. QR-код открывает меню в браузере телефона.</p></details>
+<details><summary>Нужно ли перепечатывать QR-код после изменения цен?</summary><p>Нет. Изменения публикуются по прежнему адресу меню.</p></details>
+<details><summary>Можно ли редактировать меню самостоятельно?</summary><p>Да. В кабинете можно менять блюда, категории, цены, фотографии, порядок и доступность позиций.</p></details>
+<details><summary>Можно ли отправить заказ с телефона?</summary><p>Сейчас меню предназначено для выбора блюд. На BUSINESS и PREMIUM калькулятор считает стоимость, но не отправляет заказ в ресторан.</p></details>
+<details><summary>Что после 15 бесплатных дней?</summary><p>Продолжение обсуждаем с вами. Условия подключения и обслуживания указаны в тарифах; автоматических списаний нет.</p></details>
+</div></section>
 <section id="connect"><h2>Подключить ресторан</h2><div class="request-box"><p>Выберите тариф и напишите нам. Поможем подключить ресторан и настроить меню.</p><label for="request-plan">Тариф</label><select id="request-plan"><option>START</option><option>BUSINESS</option><option value="TRIAL">BUSINESS — 15 дней бесплатно</option><option>PREMIUM</option></select><label for="restaurant-name">Название ресторана</label><input id="restaurant-name" maxlength="120" autocomplete="organization" placeholder="Например, кафе «Вкус»"><label for="request-text">Ваше сообщение</label><textarea id="request-text" readonly>Здравствуйте! Хочу подключить QR menu chr, тариф START.</textarea><div class="contact-actions"><a class="button" id="whatsapp-contact" target="_blank" rel="noopener noreferrer" hidden>Написать в WhatsApp</a><a class="button secondary" id="instagram-contact" target="_blank" rel="noopener noreferrer" hidden>Написать в Instagram</a></div><p class="notice" id="contact-note" role="status">Канал связи пока не настроен.</p></div></section>
 </main><footer>QR menu chr · Электронное меню ресторанов. <span id="preview-note">Демонстрационные меню содержат примерные блюда и цены.</span></footer>
 <script>
@@ -46,10 +114,34 @@ controls.forEach(b=>b.addEventListener("click",()=>{const slide=slides[Number(b.
 rail.addEventListener("scroll",syncSlides,{passive:true});window.addEventListener("resize",syncSlides);
 function node(tag,cls,value){const el=document.createElement(tag);if(cls)el.className=cls;if(value!==undefined)el.textContent=value;return el;}
 function buildMini(menu,theme){const root=node("div","mini-menu");root.dataset.theme=theme;root.append(node("div","mini-head",menu.restaurant.name));const section=menu.sections.find(s=>Array.isArray(s.items)&&s.items.length);if(!section)throw Error("empty demo");root.append(node("div","mini-category",section.title));const dishes=menu.sections.flatMap(s=>Array.isArray(s.items)?s.items:[]).slice(0,3);for(const dish of dishes){const row=node("div","mini-dish"),copy=node("div");const photo=node("span","mini-photo-fallback");if(typeof dish[5]==="string"&&dish[5].startsWith("/")&&!dish[5].startsWith("//")){const url=new URL(dish[5],location.origin);if(url.origin===location.origin){const img=node("img");img.alt="";img.src=url.href;img.decoding="async";img.addEventListener("error",()=>img.replaceWith(photo),{once:true});row.append(img);}else row.append(photo);}else row.append(photo);copy.append(node("strong","",String(dish[0]||"")),node("span","mini-price",String(dish[1])+" "+(menu.restaurant.currency||"₽")));row.append(copy);root.append(row);}return root;}
-function initDemos(configured){const override=new URLSearchParams(location.search).get("demo_run");const run=location.hostname==="dev-qr-menu-platform.botzik841.workers.dev"&&/^\d{1,20}$/.test(configured||"")&&/^\d{1,20}$/.test(override||"")?override:null;const hero=document.querySelector("#hero-preview");const heroLoading=node("div","preview-message","Загружаем пример меню…");hero.replaceChildren(heroLoading);
- document.querySelectorAll(".demo[data-template]").forEach(card=>{const theme=card.dataset.template,link=node("a",card.className);link.dataset.template=theme;link.href=run?"/preview-"+theme+"-"+run:"/platform/demo/"+theme;link.target="_blank";link.rel="noopener noreferrer";link.append(...card.childNodes);const sample=link.querySelector(".sample"),name=sample.textContent;const fallback=node("div","preview-message");fallback.append(node("strong","",name),node("span","","Открыть живое меню"));sample.replaceChildren(fallback);link.querySelector(".caption").prepend(node("strong","",name+" · Открыть демо"));link.setAttribute("aria-label","Открыть демо "+name);card.replaceWith(link);
- fetch(run?"/api/public"+new URL(link.href).pathname+"/menu":"/api/platform/demo/"+theme,{cache:"no-store"}).then(r=>{if(!r.ok)throw Error("demo unavailable");return r.json();}).then(menu=>{if(menu.restaurant?.template_key!==theme||!Array.isArray(menu.sections))throw Error("invalid demo");const mini=buildMini(menu,theme);sample.replaceChildren(mini);if(theme==="luxury")hero.replaceChildren(buildMini(menu,theme));}).catch(()=>{if(theme==="luxury")hero.replaceChildren(node("div","preview-message","Посмотрите живые примеры в разделе дизайнов."));});
+const heroButtons=[...document.querySelectorAll("[data-hero-theme]")],heroPreview=document.querySelector("#hero-preview"),heroOpen=document.querySelector("#hero-open");
+const demoResults=new Map();let activeDemo="luxury";
+function updateHero(theme){
+ activeDemo=theme;
+ heroButtons.forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.heroTheme===theme)));
+ const state=demoResults.get(theme);heroOpen.href=state?.href||"/platform/demo/"+theme;
+ if(state?.menu){heroPreview.replaceChildren(buildMini(state.menu,theme));return;}
+ const message=node("div","preview-message",state?.failed?"Не удалось загрузить миниатюру. Попробуйте открыть полное меню.":"Загружаем пример меню…");
+ heroPreview.replaceChildren(message);
+}
+heroButtons.forEach(b=>b.addEventListener("click",()=>updateHero(b.dataset.heroTheme)));
+function initDemos(configured){
+ const override=new URLSearchParams(location.search).get("demo_run");
+ const run=location.hostname==="dev-qr-menu-platform.botzik841.workers.dev"&&/^\d{1,20}$/.test(configured||"")&&/^\d{1,20}$/.test(override||"")?override:null;
+ document.querySelectorAll(".demo[data-template]").forEach(card=>{
+  const theme=card.dataset.template,link=node("a",card.className);
+  link.dataset.template=theme;link.href=run?"/preview-"+theme+"-"+run:"/platform/demo/"+theme;
+  demoResults.set(theme,{href:new URL(link.href).pathname,menu:null,failed:false});
+  link.target="_blank";link.rel="noopener noreferrer";link.append(...card.childNodes);
+  const sample=link.querySelector(".sample"),name=sample.textContent;const fallback=node("div","preview-message");
+  fallback.append(node("strong","",name),node("span","","Открыть живое меню"));sample.replaceChildren(fallback);
+  link.querySelector(".caption").prepend(node("strong","",name+" · Открыть демо"));link.setAttribute("aria-label","Открыть демо "+name);card.replaceWith(link);
+  fetch(run?"/api/public"+new URL(link.href).pathname+"/menu":"/api/platform/demo/"+theme,{cache:"no-store"})
+   .then(r=>{if(!r.ok)throw Error("demo unavailable");return r.json();})
+   .then(menu=>{if(menu.restaurant?.template_key!==theme||!Array.isArray(menu.sections))throw Error("invalid demo");const mini=buildMini(menu,theme);sample.replaceChildren(mini);demoResults.get(theme).menu=menu;if(activeDemo===theme)updateHero(theme);})
+   .catch(()=>{demoResults.get(theme).failed=true;if(activeDemo===theme)updateHero(theme);});
  });
+ updateHero(activeDemo);
  document.querySelector("#demo-note").textContent="Откройте любой дизайн. Все пять примеров используют одинаковый набор блюд.";
 }
 </script></body></html>
