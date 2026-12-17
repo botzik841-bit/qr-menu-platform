@@ -204,7 +204,11 @@ for (const path of ["/dashboard", "/platform-admin"]) {
   if (!page.raw.includes('<script src="/qr-code.js"></script>')) throw new Error(path + " does not load the local QR generator");
 }
 const salesPage=await request("/platform/info");
-if(!salesPage.raw.includes("990 ₽ / мес.")||!salesPage.raw.includes("690 ₽ / мес.")||!salesPage.raw.includes("490 ₽ / мес.")||!salesPage.raw.includes('meta name="robots" content="noindex,nofollow"'))throw Error("Commercial preview content missing");
+const salesText=salesPage.raw.replace(/<[^>]*>/g," ").replace(/\s+/g," ");
+for(const price of ["490 ₽ / мес.","690 ₽ / мес.","990 ₽ / мес.","4 900 ₽ подключение","7 900 ₽ подключение","11 900 ₽ подключение"]){
+  if(!salesText.includes(price))throw Error("Commercial preview price missing: "+price);
+}
+if(!salesPage.raw.includes('meta name="robots" content="noindex,nofollow"'))throw Error("Commercial preview robots protection missing");
 const qrAsset = await request("/qr-code.js");
 if (!qrAsset.raw.includes("QRMenuCode")) throw new Error("Local QR generator asset is missing");
 
