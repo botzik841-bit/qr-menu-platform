@@ -52,9 +52,24 @@ const recordedEvents=[];
 let analyticsFixtureLevel="advanced";
 let fixtureMenuVersion=7,menuWriteAttempts=[];
 const ownerFixture=()=>({version:fixtureMenuVersion,restaurant:{id:"owner-demo",name:"Демо владельца",currency:"₽",template_key:publishedTemplate,plan_key:fixturePlan,cart_enabled:fixturePlan!=="start",analytics_level:analyticsFixtureLevel,...(fixturePlan==="premium"?{branding:fixtureBrand}:{})},sections:[{id:"food",title:"Закуски",group:"kitchen",visible:true,items:items.slice(0,2)}]});
+import {commercialDemo,commercialPhotos} from "../../src/commercial-demo.js";
+const demoImages=new Map(await Promise.all(commercialPhotos.map(async(_,i)=>{
+  const file="dish-"+(i+1)+".jpg";
+  return ["/commercial-demo-photos/"+file,await readFile(join(process.cwd(),"public","commercial-demo-photos",file))];
+})));
 const server = createServer((req,res)=>{
   const url = new URL(req.url, "http://localhost");
   const path = decodeURIComponent(url.pathname);
+  if(demoImages.has(path)){res.writeHead(200,{"content-type":"image/jpeg"});res.end(demoImages.get(path));return}
+  if(path.startsWith("/api/platform/demo/")){
+    const demo=commercialDemo(path.split("/").at(-1));
+    res.writeHead(demo?200:404,{"content-type":"application/json"});res.end(JSON.stringify(demo));return;
+  }
+  if(path.startsWith("/platform/demo/")&&commercialDemo(path.split("/").at(-1))){
+    const theme=path.split("/").at(-1);
+    res.writeHead(200,{"content-type":"text/html;charset=utf-8"});
+    res.end(html.toString().replace("<script>","<script>window.__QR_MENU_DEMO_THEME__="+JSON.stringify(theme)+";"));return;
+  }
   if(path==="/dashboard"){res.writeHead(200,{"content-type":"text/html;charset=utf-8"});res.end(dashboard);}
   else if(path==="/platform/info"){res.writeHead(200,{"content-type":"text/html;charset=utf-8"});res.end(commercialHtml);}
   else if(path==="/platform-admin"){res.writeHead(200,{"content-type":"text/html;charset=utf-8"});res.end(adminHtml);}
@@ -89,8 +104,13 @@ const server = createServer((req,res)=>{
     const chunks=[];req.on("data",chunk=>chunks.push(chunk));req.on("end",async()=>{
       try{
         const data=await new Response(Buffer.concat(chunks),{headers:{"content-type":req.headers["content-type"]}}).formData();
-        const file=data.get("file");uploadedPhotos.push({dish:data.get("dish_id"),type:file.type,size:file.size,data:Buffer.from(await file.arrayBuffer())});
-        res.writeHead(201,{"content-type":"application/json"});res.end(JSON.stringify({ok:true,image_url:"/test-upload-photo"}));
+        const expectedVersion=data.get("expected_version");
+        if(expectedVersion!==String(fixtureMenuVersion)){
+          res.writeHead(409,{"content-type":"application/json"});res.end(JSON.stringify({error:"menu_revision_conflict"}));return;
+        }
+        const file=data.get("file");uploadedPhotos.push({dish:data.get("dish_id"),expectedVersion:Number(expectedVersion),type:file.type,size:file.size,data:Buffer.from(await file.arrayBuffer())});
+        fixtureMenuVersion++;
+        res.writeHead(201,{"content-type":"application/json"});res.end(JSON.stringify({ok:true,image_url:"/test-upload-photo",version:fixtureMenuVersion}));
       }catch{res.writeHead(422,{"content-type":"application/json"});res.end(JSON.stringify({error:"invalid_test_upload"}));}
     });
   }
@@ -197,7 +217,38 @@ try {
 
         await page.screenshot({path:join(out,id+".png"),fullPage:true,animations:"disabled"}); captures++;
 
+        const detail=page.locator("#dish-detail");
+        await page.locator(".dish-open").first().click();
+        check(await detail.isVisible()&&await detail.locator("h2").innerText()==="Брускетта с томатами",id+": dish details");
+        check((await detail.innerText()).includes("180 г")&&(await detail.innerText()).includes("базилик"),id+": dish information");
+        check(await detail.evaluate(d=>d.scrollWidth<=d.clientWidth+1),id+": detail fits");
+        if(width===390){
+          await detail.locator(".detail-save").click();
+          check(await detail.locator(".detail-save").getAttribute("aria-pressed")==="true",id+": saved");
+          const more=detail.locator(".detail-quantity button").last(),less=detail.locator(".detail-quantity button").first();
+          await more.click();await more.click();
+          check(integerPrice(await detail.locator("strong").textContent())===780&&integerPrice(await page.locator("#cart-bar-total").textContent())===780,id+": synchronized subtotal");
+          await less.click();await less.click();
+          check(await less.isDisabled(),id+": zero lower bound");
+          await page.screenshot({path:join(out,id+"-detail.png"),animations:"disabled"});captures++;
+        }
+        await page.keyboard.press("Escape");
+        check(!await detail.isVisible()&&await page.locator(".dish-open").first().evaluate(el=>document.activeElement===el),id+": restore focus");
         if (width===390) {
+          await page.reload({waitUntil:"domcontentloaded"});
+          const favorites=page.locator("#favorites-only");
+          await favorites.click();
+          check(await page.locator(".dish:visible").count()===1,id+": favorites persist");
+          await page.locator("#menu-search-input").fill("Буррата");
+          check(await page.locator(".dish:visible").count()===0,id+": combined filters");
+          await page.locator("#menu-search-clear").click();
+          await page.locator(".dish-open").first().click();
+          await detail.locator(".detail-save").click();
+          await detail.locator(".detail-close").click();
+          await page.locator("#menu-search-empty").waitFor({timeout:3000});
+          check((await page.locator("#menu-search-empty").innerText()).includes("избранное"),id+": empty favorites");
+          await favorites.click();
+          check(await page.locator(".dish:visible").count()===5,id+": exit favorites");
           const plus=page.locator(".cart-stepper-plus");
           check(await page.locator("#cart-bar").isHidden(),id+": cart bar should start hidden");
           await plus.nth(0).click();
@@ -272,6 +323,9 @@ try {
     if(slug==="visual-empty") check((await misc.locator("#content").textContent()).includes("Меню пока пустое"),"empty menu state");
     else check(await misc.locator(".cart-stepper").count()===0&&await misc.locator("#cart-bar").isHidden(),"disabled calculator");
   }
+  await misc.locator(".dish-open").first().click();
+  check(await misc.locator("#dish-detail").isVisible()&&await misc.locator(".detail-quantity").count()===0,"read-only details without calculator");
+  await misc.locator(".detail-close").click();
   await misc.close();
   const owner=await browser.newPage({viewport:{width:390,height:844}});
   await owner.route("**/*",route=>route.request().url().startsWith(origin)?route.continue():route.abort());
@@ -482,17 +536,22 @@ try {
   await owner.locator(".dish-entry[open] input[type=file]").setInputFiles({name:"large.png",mimeType:"image/png",buffer:largeBytes});
   await owner.locator(".dish-entry[open]").getByRole("button",{name:"Загрузить фото",exact:true}).click();
   await owner.getByText("Фото загружено:",{exact:false}).waitFor();
-  check(uploadedPhotos.length===1&&uploadedPhotos[0].dish==="dish-1","single photo assigned to correct dish");
+  check(uploadedPhotos.length===1&&uploadedPhotos[0].dish==="dish-1"&&uploadedPhotos[0].expectedVersion===7&&fixtureMenuVersion===8,"single photo assigned to correct dish using current revision");
   check(uploadedPhotos[0].size<largeBytes.length&&uploadedPhotos[0].type==="image/webp","single upload compressed before network");
   const dimensions=await owner.evaluate(async data=>{const img=new Image();img.src="data:image/webp;base64,"+data;await img.decode();return [img.naturalWidth,img.naturalHeight]},uploadedPhotos[0].data.toString("base64"));
   check(dimensions[0]===1600&&dimensions[1]===960,"optimized dimensions preserve aspect ratio");
   await owner.locator("#editor-tools > summary").click();
-  await owner.locator('#bulk-photo-panel input[type="file"]').setInputFiles({name:"Буррата.png",mimeType:"image/png",buffer:largeBytes});
-  await owner.locator(".bulk-thumb:not([hidden])").waitFor();
+  await owner.locator('#bulk-photo-panel input[type="file"]').setInputFiles([
+    {name:"Буррата.png",mimeType:"image/png",buffer:largeBytes},
+    {name:"Брускетта с томатами.png",mimeType:"image/png",buffer:largeBytes}
+  ]);
+  await owner.waitForFunction(()=>document.querySelectorAll(".bulk-thumb:not([hidden])").length===2);
+  check((await owner.locator("#bulk-photo-panel select").evaluateAll(nodes=>nodes.map(node=>node.value))).join(",")==="dish-2,dish-1","bulk files matched to distinct dishes");
   owner.once("dialog",dialog=>dialog.accept());
   await owner.getByRole("button",{name:"Загрузить выбранные фото",exact:true}).click();
-  await owner.getByText("Готово: 1 из 1 фотографий",{exact:false}).waitFor();
-  check(uploadedPhotos.length===2&&uploadedPhotos[1].dish==="dish-2"&&uploadedPhotos[1].size<largeBytes.length,"bulk upload compressed and scoped");
+  await owner.getByText("Готово: 2 из 2 фотографий",{exact:false}).waitFor();
+  check(uploadedPhotos.length===3&&uploadedPhotos[1].dish==="dish-2"&&uploadedPhotos[2].dish==="dish-1"&&uploadedPhotos.slice(1).every(photo=>photo.size<largeBytes.length),"bulk upload compressed and scoped");
+  check(uploadedPhotos.slice(1).map(photo=>photo.expectedVersion).join(",")==="8,9"&&fixtureMenuVersion===10,"bulk uploads chain committed menu revisions");
   console.log("PASS browser photo optimization: "+largeBytes.length+" -> "+uploadedPhotos[0].size+" bytes; 2000x1200 -> 1600x960");
   await owner.locator("#editor-tools > summary").click();
   const importText=owner.locator("#text-import-panel textarea");
@@ -520,7 +579,7 @@ try {
   fixtureMenuVersion++;
   await owner.locator("#save-menu-button").click();
   await owner.getByText("Меню уже изменено в другой вкладке",{exact:false}).waitFor();
-  check(menuWriteAttempts.length===1&&menuWriteAttempts[0].expected_version===7,"stale version sent with publication");
+  check(menuWriteAttempts.length===1&&menuWriteAttempts[0].expected_version===10,"stale version sent with publication");
   check(await owner.locator("#save-menu-button").isEnabled(),"conflicted draft stays editable");
   check(await owner.locator(".dish-row-copy strong").first().textContent()==="Брускетта — новый вариант","draft name preserved after conflict");
   owner.once("dialog",dialog=>dialog.dismiss());
@@ -532,16 +591,27 @@ try {
   check(await owner.locator("#save-menu-button").isDisabled(),"explicit reload loads clean current version");
   console.log("PASS stale owner draft conflict and explicit recovery");
 
+  await owner.locator("#editor-tools > summary").click();
+  const prices=owner.locator("#price-batch");
+  const delta=prices.locator("input"),calculate=prices.locator("button").first(),stage=prices.locator("button").last();
+  await delta.fill("-100");await calculate.click();
+  check(await stage.isDisabled(),"invalid price blocks batch");
+  await delta.fill("10");await calculate.click();
+  check((await prices.innerText()).includes("390 → 429")&&(await prices.innerText()).includes("650 → 715"),"preview percentages");
+  check(await owner.locator("#save-menu-button").isDisabled(),"preview does not change menu");
+  await prices.locator("select").last().selectOption("amount");
+  check(await stage.isDisabled(),"mode change invalidates preview");
+  await delta.fill("-10");await calculate.click();
+  check((await prices.innerText()).includes("390 → 380"),"fixed adjustment");
+  await prices.screenshot({path:join(out,"owner-price-batch.png")});
+  await stage.click();
+  check(await owner.locator(".dish-row-price").first().innerText()==="380 ₽"&&await owner.locator("#save-menu-button").isEnabled(),"batch staged without publishing");
   await owner.close();
   console.log("PASS text import validation and append-only staging");
   for(const width of [320,375,390,430,1280]){
     const sales=await browser.newPage({viewport:{width,height:900}});
     await sales.route("**/*",route=>route.request().url().startsWith(origin)?route.continue():route.abort());
     await sales.route("**/api/platform/contact",route=>route.fulfill({json:{whatsapp:"12025550123",instagram:"fixture_contact",demo_run:"12345"}}));
-    await sales.route(/\/api\/platform\/demo\/(luxury|minimal|modern|warm|cartel)$/,route=>{
-      const theme=new URL(route.request().url()).pathname.split("/").at(-1);
-      return route.fulfill({json:jsonFor(slugFor(theme,theme==="cartel"?"klen":"light"))});
-    });
     await sales.goto(origin+"/platform/info");
     await sales.locator("#whatsapp-contact").waitFor({state:"visible"});
     check(await sales.locator(".plan").count()===3,"three commercial plans");
@@ -553,6 +623,17 @@ try {
     await sales.waitForFunction(()=>[...document.querySelectorAll(".mini-dish img")].length===18&&[...document.querySelectorAll(".mini-dish img")].every(img=>img.complete&&img.naturalWidth>0));
     check(await sales.locator(".demo[data-template=modern]").getAttribute("href")==="/platform/demo/modern","live demo URL from configured run");
     check(await sales.locator(".demo .mini-price").first().innerText()==="390 ₽","real fixture price displayed");
+    await sales.locator('[data-hero-theme="warm"]').click();
+    check(await sales.locator('#hero-preview .mini-menu').getAttribute("data-theme")==="warm","hero can switch to a loaded theme");
+    check(await sales.locator('[data-hero-theme="warm"]').getAttribute("aria-pressed")==="true"&&await sales.locator('[data-hero-theme="luxury"]').getAttribute("aria-pressed")==="false","hero theme selection is accessible");
+    check(await sales.locator("#hero-open").getAttribute("href")==="/platform/demo/warm","hero opens the selected live menu");
+    check(await sales.locator("#hero-preview .mini-dish").count()===3,"theme switch preserves real sample dishes");
+    await sales.locator('[data-hero-theme="luxury"]').click();
+    check(await sales.locator("#hero-open").getAttribute("href")==="/platform/demo/luxury","hero link resets with selection");
+    await sales.locator("#trial-cta").click();
+    check(await sales.locator("#request-plan").inputValue()==="TRIAL","trial CTA selects current offer");
+    check((await sales.locator("#request-text").inputValue()).includes("15 дней"),"trial request is explicit");
+    check(await sales.locator("#faq details").count()===5,"commercial FAQ covers real product capabilities");
     check(await sales.locator(".plan .monthly").allTextContents().then(values=>values.join("|")==="490 ₽ / мес.|690 ₽ / мес.|990 ₽ / мес."),"approved commercial prices");
     check(await sales.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth),"commercial page no horizontal overflow");
     check(await sales.locator(".wordmark").innerText().then(t=>t.trim()==="QR menu chr"),"commercial brand");
@@ -579,6 +660,21 @@ try {
     await sales.close();
   }
   console.log("PASS commercial page pricing and mobile layout");
+  for(const theme of new Set(skins.map(([template])=>template))){
+    const demo=await browser.newPage({viewport:{width:390,height:844},reducedMotion:"reduce"});
+    await demo.route("**/*",route=>route.request().url().startsWith(origin)?route.continue():route.abort());
+    await demo.goto(origin+"/platform/demo/"+theme);
+    await demo.locator(".dish-photo").first().waitFor({timeout:6000});
+    const photos=demo.locator(".dish-photo");
+    check(await photos.count()===commercialPhotos.length,theme+": complete demo");
+    await photos.evaluateAll(nodes=>Promise.all(nodes.map(img=>{img.loading="eager";return img.decode()})));
+    check(await photos.evaluateAll(nodes=>nodes.every(img=>img.naturalWidth>200&&img.src.startsWith(location.origin+"/commercial-demo-photos/"))),theme+": built photos");
+    await demo.screenshot({path:join(out,"photo-menu-"+theme+".png"),fullPage:true});captures++;
+    await demo.locator(".dish-open").first().click();
+    await demo.locator("#dish-detail img").evaluate(img=>img.decode());
+    await demo.screenshot({path:join(out,"photo-detail-"+theme+".png")});captures++;
+    await demo.close();
+  }
 
 } catch(error) {
   failures.push("Setup/misc: "+(error.stack||error.message));
