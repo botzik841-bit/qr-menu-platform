@@ -615,38 +615,38 @@ try {
     await sales.goto(origin+"/platform/info");
     await sales.locator("#whatsapp-contact").waitFor({state:"visible"});
     check(await sales.locator(".plan").count()===3,"three commercial plans");
-    check(await sales.locator(".demo").count()===5,"five commercial designs");
-    await sales.waitForFunction(()=>document.querySelectorAll(".demo .mini-menu").length===5&&!!document.querySelector("#hero-preview .mini-menu"));
-    check(await sales.locator(".demo .mini-dish").count()===15,"three real fixture dishes in each mini menu");
+    check(await sales.locator("[data-hero-theme]").count()===5,"five interactive commercial designs");
+    check(await sales.locator("#demos").count()===1&&await sales.locator("#demo-catalog").count()===0,"one demo gallery");
+    const mini=sales.locator("#hero-preview .mini-menu");
+    await mini.waitFor();
     check(await sales.locator("#hero-preview .mini-dish").count()===3,"hero has populated menu sample");
     check(await sales.locator("iframe").count()===0,"no blocked iframe previews");
-    await sales.waitForFunction(()=>[...document.querySelectorAll(".mini-dish img")].length===18&&[...document.querySelectorAll(".mini-dish img")].every(img=>img.complete&&img.naturalWidth>0));
-    check(await sales.locator(".demo[data-template=modern]").getAttribute("href")==="/platform/demo/modern","live demo URL from configured run");
-    check(await sales.locator(".demo .mini-price").first().innerText()==="390 ₽","real fixture price displayed");
-    await sales.locator('[data-hero-theme="warm"]').click();
-    check(await sales.locator('#hero-preview .mini-menu').getAttribute("data-theme")==="warm","hero can switch to a loaded theme");
-    check(await sales.locator('[data-hero-theme="warm"]').getAttribute("aria-pressed")==="true"&&await sales.locator('[data-hero-theme="luxury"]').getAttribute("aria-pressed")==="false","hero theme selection is accessible");
-    check(await sales.locator("#hero-open").getAttribute("href")==="/platform/demo/warm","hero opens the selected live menu");
-    check(await sales.locator("#hero-preview .mini-dish").count()===3,"theme switch preserves real sample dishes");
-    await sales.locator('[data-hero-theme="luxury"]').click();
-    check(await sales.locator("#hero-open").getAttribute("href")==="/platform/demo/luxury","hero link resets with selection");
+    await sales.waitForFunction(()=>[...document.querySelectorAll("#hero-preview .mini-dish img")].length===3&&[...document.querySelectorAll("#hero-preview .mini-dish img")].every(img=>img.complete&&img.naturalWidth>0));
+    check(await sales.locator("#hero-preview .mini-price").first().innerText()==="390 ₽","real fixture price displayed");
+    await sales.screenshot({path:join(out,"commercial-hero-"+width+".png"),animations:"disabled",fullPage:false});captures++;
+    for(const theme of ["minimal","modern","warm","cartel","luxury"]){
+      await sales.locator('[data-hero-theme="'+theme+'"]').click();
+      await sales.waitForFunction(theme=>document.querySelector("#hero-preview .mini-menu")?.dataset.theme===theme,theme);
+      check(await sales.locator('[data-hero-theme="'+theme+'"]').getAttribute("aria-pressed")==="true","hero theme selection is accessible");
+      check(await sales.locator('[data-hero-theme][aria-pressed=true]').count()===1,"only one selected style");
+      check(await sales.locator("#hero-open").getAttribute("href")==="/platform/demo/"+theme,"hero opens selected live menu");
+      check(await sales.locator("#hero-preview .mini-dish").count()===3,"theme switch preserves real sample dishes");
+      await sales.waitForFunction(()=>[...document.querySelectorAll("#hero-preview .mini-dish img")].length===3&&[...document.querySelectorAll("#hero-preview .mini-dish img")].every(img=>img.complete&&img.naturalWidth>0));
+    }
     await sales.locator("#trial-cta").click();
     check(await sales.locator("#request-plan").inputValue()==="TRIAL","trial CTA selects current offer");
     check((await sales.locator("#request-text").inputValue()).includes("15 дней"),"trial request is explicit");
-    check(await sales.locator("#faq details").count()===5,"commercial FAQ covers real product capabilities");
+    check(await sales.locator("#faq").count()===0&&await sales.locator(".pricing-notes").innerText().then(v=>v.includes("заказы не отправляет")),"concise honest limitations");
     check(await sales.locator(".plan .monthly").allTextContents().then(values=>values.join("|")==="490 ₽ / мес.|690 ₽ / мес.|990 ₽ / мес."),"approved commercial prices");
     check(await sales.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth),"commercial page no horizontal overflow");
-    check(await sales.locator(".wordmark").innerText().then(t=>t.trim()==="QR menu chr"),"commercial brand");
-    check(await sales.locator(".plan .included").count()===3,"first month in each plan");
-    check(await sales.locator(".plan .common").count()===3,"shared features in each plan");
-    if(width<=800){
-      check(await sales.locator("#plan-carousel").evaluate(el=>el.scrollWidth>el.clientWidth),"mobile pricing carousel scrolls");
-      await sales.locator('[data-slide="2"]').click();
-      await sales.waitForFunction(()=>{const rail=document.querySelector("#plan-carousel"),slide=rail.querySelectorAll(".plan")[2],a=slide.getBoundingClientRect(),b=rail.getBoundingClientRect();return document.querySelector('[data-slide="2"]').getAttribute("aria-current")==="true"&&Math.abs(a.left-b.left)<=2&&a.right<=b.right+2;});
-      check(await sales.locator(".plan").nth(2).evaluate(el=>{const a=el.getBoundingClientRect(),b=el.parentElement.getBoundingClientRect();return a.left>=b.left-2&&a.right<=b.right+2;}),"premium card fully visible");
-    }else{
-      check(await sales.locator(".plan").evaluateAll(els=>els.every(el=>Math.abs(el.getBoundingClientRect().top-els[0].getBoundingClientRect().top)<2)),"desktop plans in one row");
-    }
+    check(await sales.locator(".wordmark").textContent().then(t=>t.trim().replace(/\s+/g," ").toLowerCase()==="qr menu chr"),"commercial brand");
+    check(await sales.locator("#plans .section-head").innerText().then(v=>v.includes("Первый месяц включён")),"first month included");
+    check(await sales.locator("#plans .included").count()===1,"shared features stated once");
+    check(await sales.locator(".plan .price").allTextContents().then(v=>v.join("|")==="4 900 ₽ подключение|7 900 ₽ подключение|11 900 ₽ подключение"),"setup fees unchanged");
+    check(await sales.locator(".plan").evaluateAll(els=>els.every(el=>{const r=el.getBoundingClientRect();return r.left>=0&&r.right<=innerWidth+1;})),"all prices fit viewport");
+    if(width<=800)check(await sales.locator(".plan").evaluateAll(els=>els.every((el,i)=>i===0||el.getBoundingClientRect().top>els[i-1].getBoundingClientRect().bottom)),"mobile pricing stack");
+    else check(await sales.locator(".plan").evaluateAll(els=>els.every(el=>Math.abs(el.getBoundingClientRect().top-els[0].getBoundingClientRect().top)<2)),"desktop plans in one row");
+    await sales.locator("#plans h2").scrollIntoViewIfNeeded();
     await sales.screenshot({path:join(out,"commercial-plans-"+width+".png"),animations:"disabled"});
     await sales.getByRole("button",{name:"Выбрать PREMIUM",exact:true}).click();
     check(await sales.locator("#request-plan").inputValue()==="PREMIUM","request selected tariff");
@@ -656,6 +656,9 @@ try {
     check(contactUrl.hostname==="wa.me"&&contactUrl.pathname==="/12025550123"&&contactUrl.searchParams.get("text").includes("PREMIUM")&&contactUrl.searchParams.get("text").includes("Тест & кафе"),"WhatsApp link includes encoded chosen tariff and restaurant");
     check(await sales.locator("#instagram-contact").getAttribute("href")==="https://ig.me/m/fixture_contact","Instagram direct link");
     check(await sales.locator("#copy-request").count()===0,"no copy step");
+    await sales.locator("#connect").getByText("Текст заявки",{exact:true}).click();
+    check(await sales.locator("#request-text").isVisible(),"request can be reviewed");
+    await sales.locator("#connect").getByText("Текст заявки",{exact:true}).click();
     await sales.screenshot({path:join(out,"commercial-"+width+".png"),fullPage:true,animations:"disabled"});captures++;
     await sales.close();
   }
