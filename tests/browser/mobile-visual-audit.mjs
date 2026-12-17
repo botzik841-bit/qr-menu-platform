@@ -197,6 +197,21 @@ try {
 
         await page.screenshot({path:join(out,id+".png"),fullPage:true,animations:"disabled"}); captures++;
 
+        const detail=page.locator("#dish-detail");
+        await page.locator(".dish-open").first().click();
+        check(await detail.isVisible()&&await detail.locator("h2").innerText()==="Брускетта с томатами",id+": dish details");
+        check((await detail.innerText()).includes("180 г")&&(await detail.innerText()).includes("базилик"),id+": dish information");
+        check(await detail.evaluate(d=>d.scrollWidth<=d.clientWidth+1),id+": detail fits");
+        if(width===390){
+          const more=detail.locator(".detail-quantity button").last(),less=detail.locator(".detail-quantity button").first();
+          await more.click();await more.click();
+          check(integerPrice(await detail.locator("strong").textContent())===780&&integerPrice(await page.locator("#cart-bar-total").textContent())===780,id+": synchronized subtotal");
+          await less.click();await less.click();
+          check(await less.isDisabled(),id+": zero lower bound");
+          await page.screenshot({path:join(out,id+"-detail.png"),animations:"disabled"});captures++;
+        }
+        await page.keyboard.press("Escape");
+        check(!await detail.isVisible()&&await page.locator(".dish-open").first().evaluate(el=>document.activeElement===el),id+": restore focus");
         if (width===390) {
           const plus=page.locator(".cart-stepper-plus");
           check(await page.locator("#cart-bar").isHidden(),id+": cart bar should start hidden");
@@ -272,6 +287,9 @@ try {
     if(slug==="visual-empty") check((await misc.locator("#content").textContent()).includes("Меню пока пустое"),"empty menu state");
     else check(await misc.locator(".cart-stepper").count()===0&&await misc.locator("#cart-bar").isHidden(),"disabled calculator");
   }
+  await misc.locator(".dish-open").first().click();
+  check(await misc.locator("#dish-detail").isVisible()&&await misc.locator(".detail-quantity").count()===0,"read-only details without calculator");
+  await misc.locator(".detail-close").click();
   await misc.close();
   const owner=await browser.newPage({viewport:{width:390,height:844}});
   await owner.route("**/*",route=>route.request().url().startsWith(origin)?route.continue():route.abort());
