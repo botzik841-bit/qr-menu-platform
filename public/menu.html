@@ -785,6 +785,15 @@ html:has(#dish-detail[open]){overflow:hidden}
 :root[data-template="warm"] #content>section>.dish .dish-photo{grid-column:2;grid-row:1;width:100%;max-width:none;height:auto;aspect-ratio:1;max-height:none;min-height:0;border-radius:50%;object-fit:cover}
 :root[data-template="warm"] #content>section>.dish:has(.dish-photo) .dish-info{grid-column:1;grid-row:1}
 :root[data-template="minimal"] #content>section>.dish{border:0;border-bottom:1px solid var(--line);border-radius:0;box-shadow:none;background:transparent;padding-block:14px}
+@media(max-width:700px){
+ :root[data-template] #content>section>.dish .dish-title-row{display:flex;align-items:center;flex-wrap:wrap;gap:5px}
+ :root[data-template] #content>section>.dish .dish-title-row h3{flex:1 1 100%;font-size:16px;line-height:1.25}
+ :root[data-template] #content>section>.dish .dish-title-row .cart-stepper{order:3;margin-left:auto}
+ :root[data-template] #content>section>.dish .cart-stepper-btn{width:38px;height:38px;font-size:19px}
+ :root[data-template] #content>section>.dish .cart-stepper-btn::after{inset:-3px}
+ :root[data-template] #content>section>.dish .desc{font-size:13px;line-height:1.4}
+ :root[data-template] #content>section>.dish .dish-meta{font-size:12px}
+}
 </style>
 </head>
 <body>
@@ -792,7 +801,7 @@ html:has(#dish-detail[open]){overflow:hidden}
   <header class="head"><div class="brand-copy"><div class="eyebrow">МЕНЮ РЕСТОРАНА</div><h1 id="restaurant">Меню</h1><div class="subtitle">Выберите то, что вам по вкусу</div></div><button id="theme-toggle" type="button" aria-label="Переключить тему">Тёмная тема</button></header>
   <section class="menu-search" aria-label="Поиск по меню">
     <div class="search-heading"><label for="menu-search-input">Найти блюдо</label><button id="favorites-only" type="button" aria-pressed="false" hidden>Избранное</button></div>
-    <div class="search-control"><span aria-hidden="true">⌕</span><input id="menu-search-input" type="search" placeholder="Например, паста, кофе, чизкейк…" autocomplete="off" enterkeyhint="search"><button id="menu-search-clear" type="button" aria-label="Очистить поиск" hidden>×</button></div>
+    <div class="search-control"><span aria-hidden="true">⌕</span><input id="menu-search-input" type="search" placeholder="Паста, кофе…" autocomplete="off" enterkeyhint="search"><button id="menu-search-clear" type="button" aria-label="Очистить поиск" hidden>×</button></div>
     <p id="menu-search-status" class="search-status" aria-live="polite">Поиск по названиям, описаниям и категориям</p>
   </section>
   <nav id="categories" aria-label="Быстрая навигация по категориям"></nav>

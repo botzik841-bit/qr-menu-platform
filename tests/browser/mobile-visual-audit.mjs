@@ -566,6 +566,21 @@ try {
   check(await owner.locator("#save-menu-button").isDisabled(),"explicit reload loads clean current version");
   console.log("PASS stale owner draft conflict and explicit recovery");
 
+  await owner.locator("#editor-tools > summary").click();
+  const prices=owner.locator("#price-batch");
+  const delta=prices.locator("input"),calculate=prices.locator("button").first(),stage=prices.locator("button").last();
+  await delta.fill("-100");await calculate.click();
+  check(await stage.isDisabled(),"invalid price blocks batch");
+  await delta.fill("10");await calculate.click();
+  check((await prices.innerText()).includes("390 → 429")&&(await prices.innerText()).includes("650 → 715"),"preview percentages");
+  check(await owner.locator("#save-menu-button").isDisabled(),"preview does not change menu");
+  await prices.locator("select").last().selectOption("amount");
+  check(await stage.isDisabled(),"mode change invalidates preview");
+  await delta.fill("-10");await calculate.click();
+  check((await prices.innerText()).includes("390 → 380"),"fixed adjustment");
+  await prices.screenshot({path:join(out,"owner-price-batch.png")});
+  await stage.click();
+  check(await owner.locator(".dish-row-price").first().innerText()==="380 ₽"&&await owner.locator("#save-menu-button").isEnabled(),"batch staged without publishing");
   await owner.close();
   console.log("PASS text import validation and append-only staging");
   for(const width of [320,375,390,430,1280]){
