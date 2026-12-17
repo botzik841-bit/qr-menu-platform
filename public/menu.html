@@ -747,6 +747,28 @@ h1,h2,.dish h3{font-family:var(--heading)}
 }
 .preview-notice{margin:0 0 12px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--surface);color:var(--ink);font-size:13px;text-align:center;font-weight:700}
 .head.brand-custom-accent{box-shadow:inset 0 -3px var(--brand-accent)!important}.head .brand-copy{min-width:0}.head .brand-logo{display:block;object-fit:contain;width:52px;height:52px;border-radius:9px;background:#fff;padding:3px;margin:0 0 8px;flex:none}.head .subtitle{overflow-wrap:anywhere}
+
+.dish{cursor:pointer}
+.dish .dish-open{all:unset;cursor:pointer;display:block;max-width:100%;overflow-wrap:anywhere}
+.dish .dish-open:focus-visible{outline:2px solid currentColor;outline-offset:3px}
+html:has(#dish-detail[open]){overflow:hidden}
+#dish-detail{width:min(470px,100%);padding:0;border:0;border-radius:24px;max-width:100%;max-height:90dvh;background:var(--surface);color:var(--ink);font:16px/1.5 var(--body);box-shadow:0 18px 80px #0004;overscroll-behavior:contain}
+#dish-detail::backdrop{background:rgba(12,15,17,.62);backdrop-filter:blur(4px)}
+#dish-detail[open]{display:flex;flex-direction:column}
+#dish-detail .detail-scroll{overflow:auto;min-height:0;overflow-wrap:anywhere}
+#dish-detail img{display:block;width:100%;height:clamp(150px,34dvh,325px);object-fit:cover;background:var(--surface-2)}
+#dish-detail .detail-copy{padding:22px}
+#dish-detail .detail-context{font:600 14px/1.5 var(--body);padding-right:46px}
+#dish-detail h2{margin:12px 0 0;color:inherit;font:600 28px/1.15 var(--heading);letter-spacing:-.02em}
+#dish-detail p{margin:12px 0 0;white-space:pre-line}
+#dish-detail button{appearance:none;border:1px solid var(--line);background:var(--surface-2);color:var(--ink);border-radius:50%;width:44px;height:44px;font:500 24px/1 var(--body);cursor:pointer;padding:0}
+#dish-detail button:disabled{opacity:.42;cursor:default}
+#dish-detail .detail-close{position:absolute;right:12px;top:12px;box-shadow:0 2px 12px #0002;background:var(--surface)}
+#dish-detail .detail-footer{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;padding:14px 20px max(18px,env(safe-area-inset-bottom));border-top:1px solid var(--line);font-size:20px;overflow-wrap:anywhere}
+#dish-detail .detail-footer small{display:block;font-size:13px}
+#dish-detail .detail-quantity{display:flex;align-items:center;gap:10px;font-size:17px}
+#dish-detail .detail-quantity button:last-child{background:var(--ink);color:var(--surface)}
+@media(max-width:540px){#dish-detail{margin:auto auto 0;border-radius:24px 24px 0 0}}
 </style>
 </head>
 <body>
@@ -858,6 +880,71 @@ h1,h2,.dish h3{font-family:var(--heading)}
     }
 
     const plural=(count)=>{const mod100=count%100;if(mod100>=11&&mod100<=14)return"блюд";const mod10=count%10;return mod10===1?"блюдо":mod10>=2&&mod10<=4?"блюда":"блюд";};
+
+    const detail=el("dialog");
+    detail.id="dish-detail";
+    detail.setAttribute("aria-labelledby","detail-title");
+    document.body.append(detail);
+    detail.addEventListener("click",event=>{
+      if(event.target!==detail)return;
+      const rect=detail.getBoundingClientRect();
+      if(event.clientX<rect.left||event.clientX>rect.right||event.clientY<rect.top||event.clientY>rect.bottom)detail.close();
+    });
+    const openDish=(card,item,category,unitPrice,trigger)=>{
+      const close=el("button","detail-close","×");
+      close.type="button";
+      close.setAttribute("aria-label","Закрыть карточку");
+      close.onclick=()=>detail.close();
+      const scroll=el("div","detail-scroll");
+      const photo=card.querySelector(".dish-photo");
+      if(photo){
+        const image=el("img");
+        image.alt="";
+        image.onerror=()=>image.remove();
+        image.src=photo.currentSrc||photo.src;
+        scroll.append(image);
+      }
+      const copy=el("div","detail-copy"), heading=el("h2","",item[0]||"Блюдо");
+      heading.id="detail-title";
+      copy.append(el("div","detail-context",[category,item[4],item[2]].filter(Boolean).join(" · ")),heading);
+      if(item[3])copy.append(el("p","",item[3]));
+      scroll.append(copy);
+      detail.replaceChildren(close,scroll);
+      const price=card.querySelector(".price");
+      if(price){
+        const footer=el("div","detail-footer"),cost=el("div"),amount=el("strong","",price.textContent);
+        cost.append(amount);
+        footer.append(cost);
+        const stepper=card.querySelector("[data-cart-stepper]");
+        if(stepper){
+          const label=el("small"),group=el("div","detail-quantity"),less=el("button","","−"),qty=el("output"),more=el("button","","+");
+          cost.prepend(label);
+          less.type=more.type="button";
+          less.setAttribute("aria-label","Убрать порцию из корзины");
+          more.setAttribute("aria-label","Добавить порцию в корзину");
+          group.append(less,qty,more);
+          footer.append(group);
+          const sync=()=>{
+            const count=Number(stepper.querySelector("output").textContent);
+            qty.textContent=String(count);
+            less.disabled=count===0;
+            more.disabled=count>=99;
+            label.textContent=count?"В корзине · "+count+" × "+price.textContent:"За порцию";
+            amount.textContent=count?new Intl.NumberFormat("ru-RU",{maximumFractionDigits:2}).format(unitPrice*count)+" "+(data.restaurant.currency||""):price.textContent;
+          };
+          const adjust=direction=>{
+            stepper.querySelector(".cart-stepper-"+direction).click();
+            sync();
+          };
+          less.onclick=()=>adjust("minus");
+          more.onclick=()=>adjust("plus");
+          sync();
+        }
+        detail.append(footer);
+      }
+      trigger.focus({preventScroll:true});
+      detail.showModal();
+    };
     visibleSections.forEach((section,i)=>{
       const title=section.title||"Категория";
       const itemCount=section.items.filter(item=>Array.isArray(item)).length;
@@ -876,7 +963,15 @@ h1,h2,.dish h3{font-family:var(--heading)}
         const card=el("article","dish");
         card.dataset.searchText=[title,item[0],item[2],item[3],item[4]].filter(value=>value!==null&&value!==undefined).join(" ").toLocaleLowerCase("ru");
         const info=el("div","dish-info");
-        const name=el("h3","",item[0]||"");
+        const name=el("h3"),trigger=el("button","dish-open",item[0]||"Блюдо");
+        trigger.type="button";
+        trigger.setAttribute("aria-haspopup","dialog");
+        trigger.setAttribute("aria-controls","dish-detail");
+        name.append(trigger);
+        card.addEventListener("click",event=>{
+          if(event.target.closest("[data-cart-stepper]")||detail.open||window.getSelection()?.toString())return;
+          openDish(card,item,title,numericPrice,trigger);
+        });
         if(item[5]){
           const photo=el("img","dish-photo");
           photo.src=item[5];
