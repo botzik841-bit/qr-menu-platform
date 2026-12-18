@@ -221,11 +221,29 @@ nav a:hover{color:#d4e5c4}
  .hero-preview:not(:has(.edit-preview)) .mini-dish.lead>div{display:block;padding:0}
  .hero-preview:not(:has(.edit-preview)) .mini-menu{min-height:0}
 }
+
+/* The agreed hero: full restaurant photo, bold copy, light functional demo. */
+.hero{grid-template-columns:minmax(0,.94fr) minmax(0,1.06fr);gap:clamp(20px,2.2vw,42px);padding-inline:max(32px,calc((100vw - 1536px)/2));background:linear-gradient(90deg,rgba(5,22,14,.68),rgba(5,22,14,.39)),url("/restaurant-hero.webp") center 65%/cover no-repeat,#173d30}
+.hero-copy{padding-right:0}
+.hero h1{font-size:clamp(48px,4.4vw,76px);max-width:650px}
+.hero-card{min-height:610px;padding:22px clamp(18px,2vw,30px);background:#e8ebdb}
+.edit-preview{grid-template-columns:minmax(0,1.02fr) minmax(0,.98fr);gap:clamp(12px,2vw,28px)}
+.edit-preview .phone{width:min(100%,320px);border-radius:36px;box-shadow:0 22px 38px -24px #173e2e}
+.edit-preview .mini-menu{background:#faf6ed;min-height:390px}
+.edit-preview .edit-categories{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:10px 2px;font-size:10px;color:#496552}
+.edit-preview .mini-dish.lead{border:1px solid #a3be9b;background:#eef3e7}
+.edit-preview .tour-screen{background:#f9f8ef;border-radius:18px;padding:24px}
+.edit-preview .tour-screen h3{font-size:22px}
+.edit-preview .tour-screen input{font-weight:700;font-size:21px}
+.edit-preview .tour-screen .demo-action{background:#214b3b}
+@media(max-width:1050px){.hero{padding-inline:24px;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr)}.hero h1{font-size:clamp(42px,5vw,60px)}.hero-card{min-height:0}.edit-preview .tour-screen{padding:15px}}
+@media(max-width:800px){.hero{grid-template-columns:minmax(0,1fr);padding:91px 14px 14px}.hero h1{font-size:clamp(38px,9vw,60px)}.hero-card{padding:12px}.edit-preview .phone{max-width:none;border:0;box-shadow:none;border-radius:12px}.edit-preview .mini-menu{min-height:0}.edit-preview .edit-categories{display:none}.edit-preview .tour-screen{padding:14px}.edit-preview .tour-screen h3{font-size:17px}}
+@media(max-width:420px){.hero{padding-inline:10px}.hero h1{font-size:clamp(35px,9vw,39px)}.edit-preview{grid-template-columns:minmax(0,1fr)}}
 </style>
 </head>
 <body>
 <header>
-  <a class="wordmark" href="/platform/info" aria-label="QR menu chr">QR menu <small>chr</small></a>
+  <a class="wordmark" href="/platform/info" aria-label="QR menu chr">QR MENU <small>chr</small></a>
   <nav aria-label="Навигация"><a href="#demos">Демо</a><a href="#plans">Тарифы</a><a href="/login" class="login">Войти</a></nav>
 </header>
 <main>
@@ -377,7 +395,8 @@ function showTour(mode){
   const wrap=node("div","edit-preview");
   if(sample){
    const phone=buildMini(sample,activeDemo),price=phone.querySelector(".mini-price"),name=phone.querySelector(".mini-dish strong");
-   wrap.append(phone);panel.append(node("h3","","Попробуйте изменить цену"),node("p","","Пример не меняет настоящее меню."));
+   const menuRoot=phone.querySelector(".mini-menu"),category=menuRoot.querySelector(".mini-category");if(category){category.classList.add("edit-categories");category.textContent=sample.sections.map(s=>s.title).filter(Boolean).slice(0,3).join("  ·  ")||"Блюда меню";}
+   wrap.append(phone);panel.append(node("h3","","Измените цену"),node("p","","Попробуйте: цена изменится в примере меню."));
    const label=node("label","",name?.textContent||"Блюдо");label.setAttribute("for","tour-price");panel.append(label);
    const field=node("input");field.id="tour-price";field.type="number";field.min="1";field.max="99999";field.step="1";field.value=String(sample.sections.flatMap(s=>s.items||[])[0]?.[1]||390);panel.append(field);
    const button=node("button","demo-action","Изменить цену");button.type="button";const status=node("p","tour-note");status.setAttribute("role","status");
