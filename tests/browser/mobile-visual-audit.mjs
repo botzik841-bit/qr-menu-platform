@@ -67,7 +67,7 @@ const server = createServer((req,res)=>{
     const demo=commercialDemo(path.split("/").at(-1));
     res.writeHead(demo?200:404,{"content-type":"application/json"});res.end(JSON.stringify(demo));return;
   }
-  if(path.startsWith("/platform/demo/")&&commercialDemo(path.split("/").at(-1))){
+  if((path.startsWith("/platform/demo/")||path.startsWith("/platform/embed/"))&&commercialDemo(path.split("/").at(-1))){
     const theme=path.split("/").at(-1);
     res.writeHead(200,{"content-type":"text/html;charset=utf-8"});
     res.end(html.toString().replace("<script>","<script>window.__QR_MENU_DEMO_THEME__="+JSON.stringify(theme)+";"));return;
@@ -665,7 +665,7 @@ try {
       check(await sales.locator('[data-hero-theme="'+theme+'"]').getAttribute("aria-pressed")==="true","hero theme selection is accessible");
       check(await sales.locator('[data-hero-theme][aria-pressed=true]').count()===1,"only one selected style");
       check(await sales.locator("#hero-open").getAttribute("href")==="/platform/demo/"+theme,"hero opens selected live menu");
-      check(await sales.locator("#hero-preview iframe").getAttribute("src")==="/platform/demo/"+theme,"phone loads real theme");
+      check(await sales.locator("#hero-preview iframe").getAttribute("src")==="/platform/embed/"+theme,"phone loads real theme");
     }
     await sales.locator('[data-tour="edit"]').click();
     if(width<=430)check(await sales.locator(".edit-preview").evaluate(el=>el.getBoundingClientRect().height<390),"mobile price demo compact");
@@ -680,7 +680,7 @@ try {
     await sales.screenshot({path:join(out,"commercial-analytics-"+width+".png"),animations:"disabled",fullPage:false});
     await sales.locator('[data-tour="menu"]').click();
     await sales.frameLocator("#hero-preview iframe").locator(".dish").first().waitFor();
-    check(await sales.locator("#hero-preview iframe").getAttribute("src")==="/platform/demo/luxury","return to real menu demo");
+    check(await sales.locator("#hero-preview iframe").getAttribute("src")==="/platform/embed/luxury","return to real menu demo");
     await sales.locator("#trial-cta").click();
     check(await sales.locator("#request-plan").inputValue()==="FREE","free CTA selects FREE");
     check((await sales.locator("#request-text").inputValue()).includes("FREE"),"free request is explicit");

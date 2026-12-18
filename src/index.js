@@ -107,7 +107,7 @@ async function routeRequest(request, env) {
     }
     const publicDemoRoute = /^\/api\/platform\/demo\/(luxury|minimal|modern|warm|cartel)$/.exec(path);
     if (publicDemoRoute) return json(commercialDemo(publicDemoRoute[1]));
-    const demoPageRoute = /^\/platform\/demo\/(luxury|minimal|modern|warm|cartel)$/.exec(path);
+    const demoPageRoute = /^\/platform\/(?:demo|embed)\/(luxury|minimal|modern|warm|cartel)$/.exec(path);
     if (demoPageRoute) return serveRestaurantMenu(env, request, "commercial-demo-" + demoPageRoute[1], demoPageRoute[1]);
 
     if (path === "/api/platform/contact") {
@@ -259,7 +259,7 @@ export default {
     const response = await routeRequest(request, env);
     const headers = new Headers(response.headers);
     headers.set("x-content-type-options", "nosniff");
-    const demoPath=new URL(request.url).pathname; const isPublicDemo=["luxury","minimal","modern","warm","cartel"].some(theme=>demoPath==="/platform/demo/"+theme||demoPath==="/platform/demo/"+theme+"/");
+    const demoPath=new URL(request.url).pathname; const isPublicDemo=["luxury","minimal","modern","warm","cartel"].some(theme=>demoPath==="/platform/embed/"+theme||demoPath==="/platform/embed/"+theme+"/");
     headers.set("x-frame-options", isPublicDemo ? "SAMEORIGIN" : "DENY");
     headers.set("referrer-policy", "strict-origin-when-cross-origin");
     headers.set("permissions-policy", "camera=(), microphone=(), geolocation=()");

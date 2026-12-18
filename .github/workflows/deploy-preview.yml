@@ -147,7 +147,7 @@ jobs:
           const config = await (await get("/api/platform/contact")).json();
           if (!config.whatsapp || !config.instagram) throw Error("Commercial configuration missing");
           for (const theme of ["luxury","minimal","modern","warm","cartel"]) {
-            const demoPage = await get("/platform/demo/" + theme);
+            const demoPage = await get("/platform/embed/" + theme);
             if (demoPage.headers.get("x-frame-options")?.toUpperCase() !== "SAMEORIGIN" || !demoPage.headers.get("content-security-policy")?.includes("frame-ancestors 'self'")) throw Error("Demo frame policy incorrect");
             await demoPage.body?.cancel();
             const data = await (await get("/api/platform/demo/" + theme)).json();

@@ -376,7 +376,7 @@ function demoHref(theme){return run?"/preview-"+theme+"-"+run:"/platform/demo/"+
 function renderDemo(theme){
  if(activeTour!=="menu")return;
  heroOpen.href=demoHref(theme);
- const current=heroPreview.querySelector(".real-menu-frame");const path="/platform/demo/"+encodeURIComponent(theme);
+ const current=heroPreview.querySelector(".real-menu-frame");const path="/platform/embed/"+encodeURIComponent(theme);
  if(current&&current.getAttribute("src")===path)return;
  const device=node("div","real-phone"),frame=node("iframe","real-menu-frame");
  frame.setAttribute("title","Настоящее демонстрационное меню: "+theme);
