@@ -662,6 +662,7 @@ try {
     for(const theme of ["minimal","modern","warm","cartel","luxury"]){
       await sales.locator('[data-hero-theme="'+theme+'"]').click();
       await sales.waitForFunction(theme=>{const img=document.querySelector("#hero-preview img.real-menu-image");return img?.getAttribute("src")==="/commercial-preview/"+theme+".png"&&img.complete&&img.naturalWidth>0},theme);
+      check((await sales.locator("#hero-preview img.real-menu-image").evaluate(el=>getComputedStyle(el).objectPosition)).endsWith("0%"),"menu screenshot starts at its top edge");
       check(await sales.locator('[data-hero-theme="'+theme+'"]').getAttribute("aria-pressed")==="true","hero theme selection is accessible");
       check(await sales.locator('[data-hero-theme][aria-pressed=true]').count()===1,"only one selected style");
       check(await sales.locator("#hero-open").getAttribute("href")==="/platform/demo/"+theme,"hero opens selected live menu");
