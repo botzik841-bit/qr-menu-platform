@@ -242,9 +242,21 @@ nav a:hover{color:#d4e5c4}
 
 /* Static screenshots of the actual public menu themes. */
 .real-phone{width:min(100%,300px);height:565px;padding:10px 8px 12px;border:2px solid #355647;border-radius:37px;background:#112e23;box-shadow:0 24px 48px -24px #0b271bae;overflow:hidden}
-.real-menu-image{display:block;width:100%;height:100%;border:0;border-radius:27px;background:#fff;object-fit:cover;object-position:center 10%}
+.real-menu-image{display:block;width:100%;height:100%;border:0;border-radius:27px;background:#fff;object-fit:cover;object-position:center top}
 @media(max-width:800px){.real-phone{width:min(100%,300px);height:510px;border-radius:32px}.real-menu-image{border-radius:23px}}
 @media(max-width:340px){.real-phone{width:min(100%,260px);height:480px}}
+
+/* A translucent restaurant-green frame keeps the background visible. */
+.hero-card{background:rgba(9,31,23,.78);border:1px solid rgba(220,235,214,.28);box-shadow:0 24px 55px -30px #071c13}
+.tour-controls{background:rgba(234,242,224,.08);border-color:rgba(222,235,216,.2)}
+.tour-controls button{color:#eff4e9}
+.tour-controls button[aria-pressed=true]{background:#95ab84;color:#102c20;box-shadow:none}
+.hero-theme-controls{border-bottom-color:rgba(222,235,216,.22)}
+.hero-theme-controls button{color:#edf3e8}
+.hero-theme-controls button[aria-pressed=true]{background:#e7eddb;color:#173e30}
+.hero-theme-controls button:hover:not([aria-pressed=true]){background:rgba(234,242,224,.16)}
+.demo-open{background:rgba(232,240,222,.1);border-color:rgba(222,235,216,.35);color:#f7faf3}
+.demo-open:hover{background:rgba(232,240,222,.2)}
 </style>
 </head>
 <body>
