@@ -652,7 +652,7 @@ try {
     await sales.goto(origin+"/platform/info");
     await sales.locator("#whatsapp-contact").waitFor({state:"visible"});
     check(await sales.locator(".plan").count()===4,"four commercial plans");
-    check(await sales.locator(".value-strip article").count()===4&&await sales.locator(".steps-grid article").count()===3&&await sales.locator(".feature-grid article").count()===3,"commercial benefits and product explanation");
+    check(await sales.locator(".value-strip article").count()===4&&await sales.locator(".steps-grid article").count()===3&&await sales.locator(".feature-grid article").count()===9,"commercial benefits and product explanation");
     check(await sales.locator("[data-hero-theme]").count()===5,"five interactive commercial designs");
     check(await sales.locator("#demos").count()===1&&await sales.locator("#demo-catalog").count()===0,"one demo gallery");
     check(await sales.locator('[data-tour="menu"]').getAttribute("aria-pressed")==="true","real menu is visible on entry");
@@ -721,10 +721,19 @@ try {
     const contactUrl=new URL(await sales.locator("#whatsapp-contact").getAttribute("href"));
     check(contactUrl.hostname==="wa.me"&&contactUrl.pathname==="/12025550123"&&contactUrl.searchParams.get("text").includes("BUSINESS")&&contactUrl.searchParams.get("text").includes("Тест & кафе"),"WhatsApp link includes encoded chosen tariff and restaurant");
     check(await sales.locator("#instagram-contact").getAttribute("href")==="https://ig.me/m/fixture_contact","Instagram direct link");
-    check(await sales.locator("#copy-request").count()===0,"no copy step");
-    await sales.locator("#connect").getByText("Текст заявки",{exact:true}).click();
     check(await sales.locator("#request-text").isVisible(),"request can be reviewed");
-    await sales.locator("#connect").getByText("Текст заявки",{exact:true}).click();
+    check(await sales.locator('[data-request-plan="BUSINESS"]').getAttribute("aria-pressed")==="true","pricing selection is reflected in plan buttons");
+    await sales.locator('[data-request-plan="PREMIUM"]').click();
+    check(await sales.locator("#request-plan").inputValue()==="PREMIUM"&&(await sales.locator("#request-text").inputValue()).includes("PREMIUM"),"plan button updates request");
+    check(new URL(await sales.locator("#whatsapp-contact").getAttribute("href")).searchParams.get("text").includes("PREMIUM"),"plan button updates WhatsApp link");
+    await sales.evaluate(()=>Object.defineProperty(navigator,"clipboard",{configurable:true,value:{writeText:async text=>{window.__copiedRequest=text}}}));
+    await sales.locator("#copy-request").click();
+    check(await sales.evaluate(()=>window.__copiedRequest.includes("PREMIUM")&&window.__copiedRequest.includes("Тест & кафе")),"copy uses current request");
+    check((await sales.locator("#copy-status").innerText()).includes("скопирован"),"copy success is announced");
+    await sales.locator("#connect").scrollIntoViewIfNeeded();
+    await sales.screenshot({path:join(out,"commercial-connect-"+width+".png"),animations:"disabled"});
+    await sales.locator("#features").scrollIntoViewIfNeeded();
+    await sales.screenshot({path:join(out,"commercial-features-"+width+".png"),animations:"disabled"});
     await sales.screenshot({path:join(out,"commercial-"+width+".png"),fullPage:true,animations:"disabled"});captures++;
     await sales.close();
   }

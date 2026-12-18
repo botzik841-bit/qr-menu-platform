@@ -287,6 +287,27 @@ nav a:hover{color:#d4e5c4}
 .faq-section details p{color:#637268;font-size:14px;max-width:690px;margin-top:10px;line-height:1.6}
 @media(max-width:800px){nav .nav-extra{display:none}.value-strip{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:18px}.value-strip article{padding:17px}.story-section{padding-top:58px}.steps-grid,.feature-grid{grid-template-columns:1fr;gap:9px}.steps-grid article,.feature-grid article{min-height:0;padding:20px}.steps-grid h3,.feature-grid h3{margin-top:12px}.setup-band{grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;padding:22px}.setup-band>div{grid-column:1/-1}.faq-section{padding-bottom:38px}}
 @media(max-width:340px){.value-strip strong{font-size:21px}.value-strip span{font-size:12px}}
+
+/* Feature cards and connection form, in the QR MENU CHR palette. */
+.feature-grid article{min-height:160px;padding:22px}
+.feature-grid .feature-badge{display:inline-block;color:#214b3b;background:#e4eddf;border-radius:6px;padding:3px 8px;font-size:10px;line-height:1.3;letter-spacing:.05em}
+.feature-grid h3{margin:16px 0 8px;font-size:17px}
+.feature-footnote{font-size:12px;color:#637268;margin-top:18px}
+#connect{grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);gap:48px;padding:40px;background:#123d2f;color:#f3f6ed}
+#connect .connect-copy h2{font-family:inherit;font-weight:800;font-size:clamp(32px,4vw,46px);line-height:1.03;letter-spacing:-.055em}
+#connect .connect-copy p{max-width:330px;line-height:1.6;margin-top:15px}
+#connect .request-box{gap:10px}
+.plan-options{display:flex;flex-wrap:wrap;gap:7px;margin-bottom:6px}
+.plan-options button{border:1px solid #789683;background:transparent;color:#e9f1e7;font-size:11px;font-weight:750;border-radius:100px;padding:8px 12px;min-height:38px}
+.plan-options button[aria-pressed=true]{background:#dbe9d2;border-color:#dbe9d2;color:#143c2d}
+.request-name label,.request-message{display:block;font-size:11px;color:#c7d7c9;margin-bottom:5px}
+#connect #request-text{background:#0b2e22;color:#f2f7ed;border:1px solid #365c47;min-height:68px;resize:vertical;font-size:13px}
+#connect .contact-actions .button{flex:0 1 auto;min-height:42px;padding:9px 16px;font-size:12px}
+#connect .copy-action{border-color:#a9c5a5;background:transparent;color:#eff6ea}
+#connect .copy-action:hover{background:#244f3b}
+#copy-status:empty{display:none}#copy-status{color:#d9e8d6;font-size:12px}
+@media(max-width:800px){#connect{grid-template-columns:1fr;gap:22px;padding:25px 20px}.feature-grid article{min-height:0}.plan-options button{flex:1 1 auto}}
+@media(max-width:340px){.plan-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}#connect .contact-actions .button{flex:1 1 140px}}
 </style>
 </head>
 <body>
@@ -332,12 +353,19 @@ nav a:hover{color:#d4e5c4}
     <div class="setup-band"><div><p class="story-kicker">Без лишних сложностей</p><h3>От идеи до меню — онлайн</h3></div><p><span>01</span> Расскажите о заведении</p><p><span>02</span> Выберите дизайн</p><p><span>03</span> Добавьте блюда</p><p><span>04</span> Получите QR-код</p></div>
   </section>
   <section id="features" class="story-section">
-    <div class="story-heading"><p class="story-kicker">Для ежедневной работы</p><h2>Больше, чем меню по QR</h2><p>Инструменты, которые помогают держать меню актуальным.</p></div>
+    <div class="story-heading"><p class="story-kicker">Для гостей и вашей команды</p><h2>Что умеет меню</h2><p>Метка показывает, с какого тарифа доступна возможность.</p></div>
     <div class="feature-grid">
-      <article><span>МЕНЮ</span><h3>Всё в одном месте</h3><p>Добавляйте фото и описания, меняйте цены и категории без программиста.</p></article>
-      <article><span>СТОП-ЛИСТ</span><h3>Скрывайте недоступное</h3><p>Управляйте доступностью блюд, чтобы гости видели актуальное меню.</p></article>
-      <article><span>АНАЛИТИКА · BUSINESS</span><h3>Понимайте интерес гостей</h3><p>Смотрите приблизительное число открытий и время посещений. Расширенная аналитика доступна в PREMIUM.</p></article>
+      <article><span class="feature-badge">FREE</span><h3>Поиск и категории</h3><p>Гость находит блюдо по названию или в нужном разделе.</p></article>
+      <article><span class="feature-badge">FREE</span><h3>Фото блюд</h3><p>Добавляйте фотографии, чтобы показать меню гостям.</p></article>
+      <article><span class="feature-badge">FREE</span><h3>Редактор меню</h3><p>Меняйте блюда, цены и описания, управляйте доступностью.</p></article>
+      <article><span class="feature-badge">FREE</span><h3>Постоянный QR-код</h3><p>Обновляйте меню без замены уже напечатанного кода.</p></article>
+      <article><span class="feature-badge">START</span><h3>Массовые правки цен</h3><p>Обновляйте цены нескольких блюд в редакторе.</p></article>
+      <article><span class="feature-badge">START</span><h3>QR-таблички для печати</h3><p>Скачивайте готовые файлы QR в PNG и PDF.</p></article>
+      <article><span class="feature-badge">START</span><h3>Калькулятор корзины</h3><p>Гость отмечает блюда и видит сумму. Заказ через меню не отправляется.</p></article>
+      <article><span class="feature-badge">BUSINESS</span><h3>Аналитика</h3><p>Примерное число открытий меню и часы посещений. В PREMIUM — расширенная аналитика.</p></article>
+      <article><span class="feature-badge">BUSINESS</span><h3>Фирменные цвета и логотип</h3><p>Оформите меню в стиле вашего заведения.</p></article>
     </div>
+    <p class="feature-footnote">Также входят хостинг, импорт меню и избранное для гостей — в зависимости от тарифа.</p>
   </section>
   <section id="plans">
     <div class="section-head"><h2>Выберите свой тариф</h2><p>Подключение бесплатно на всех тарифах.</p></div>
@@ -379,14 +407,20 @@ nav a:hover{color:#d4e5c4}
     <details><summary>Можно ли оформить меню в стиле заведения?</summary><p>На BUSINESS и PREMIUM доступны фирменные цвета и логотип. Индивидуальный дизайн на PREMIUM — по согласованию.</p></details>
   </section>
   <section id="connect">
-    <div class="connect-copy"><h2>Подключить ресторан</h2><p>Выберите тариф и напишите нам.</p></div>
+    <div class="connect-copy"><h2>Подключить<br>ресторан</h2><p>Выберите тариф, впишите название заведения и напишите нам. Мы ответим и расскажем, как подключить меню.</p></div>
     <div class="request-box">
-      <div class="request-fields">
-        <div><label for="request-plan">Тариф</label><select id="request-plan"><option>FREE</option><option>START</option><option>BUSINESS</option><option>PREMIUM</option></select></div>
-        <div><label for="restaurant-name">Название (необязательно)</label><input id="restaurant-name" maxlength="120" autocomplete="organization" placeholder="Ваш ресторан"></div>
+      <div class="plan-options" role="group" aria-label="Выберите тариф">
+        <button type="button" data-request-plan="FREE" aria-pressed="true">FREE</button>
+        <button type="button" data-request-plan="START" aria-pressed="false">START</button>
+        <button type="button" data-request-plan="BUSINESS" aria-pressed="false">BUSINESS</button>
+        <button type="button" data-request-plan="PREMIUM" aria-pressed="false">PREMIUM</button>
       </div>
-      <div class="contact-actions"><a class="button light" id="whatsapp-contact" target="_blank" rel="noopener noreferrer" hidden>WhatsApp ↗</a><a class="button ig" id="instagram-contact" target="_blank" rel="noopener noreferrer" hidden>Instagram ↗</a></div>
-      <details class="message-details"><summary>Текст заявки</summary><textarea id="request-text" aria-label="Текст заявки" readonly>Здравствуйте! Хочу подключить QR menu chr, тариф FREE.</textarea></details>
+      <select id="request-plan" hidden aria-label="Тариф"><option>FREE</option><option>START</option><option>BUSINESS</option><option>PREMIUM</option></select>
+      <div class="request-name"><label for="restaurant-name">Название заведения (необязательно)</label><input id="restaurant-name" maxlength="120" autocomplete="organization" placeholder="Ваш ресторан"></div>
+      <label class="request-message" for="request-text">Текст заявки</label>
+      <textarea id="request-text" aria-label="Текст заявки" readonly>Здравствуйте! Хочу подключить QR menu chr, тариф FREE.</textarea>
+      <div class="contact-actions"><button type="button" class="button copy-action" id="copy-request">Скопировать текст</button><a class="button light" id="whatsapp-contact" target="_blank" rel="noopener noreferrer" hidden>WhatsApp ↗</a><a class="button ig" id="instagram-contact" target="_blank" rel="noopener noreferrer" hidden>Instagram ↗</a></div>
+      <p id="copy-status" role="status" aria-live="polite"></p>
       <p id="contact-note" role="status">Загружаем контакты…</p>
     </div>
   </section>
@@ -415,6 +449,7 @@ window.addEventListener("resize",updatePricingPosition);updatePricingPosition();
 const select=document.querySelector("#request-plan"),requestText=document.querySelector("#request-text"),restaurantName=document.querySelector("#restaurant-name"),wa=document.querySelector("#whatsapp-contact"),ig=document.querySelector("#instagram-contact"),note=document.querySelector("#contact-note");
 let contact={};
 function updateRequest(){
+ document.querySelectorAll("[data-request-plan]").forEach(button=>button.setAttribute("aria-pressed",String(button.dataset.requestPlan===select.value)));
  requestText.value=("Здравствуйте! Хочу подключить QR menu chr, тариф "+select.value+".")+(restaurantName.value.trim()?" Название ресторана: "+restaurantName.value.trim():"");
  if(/^\d{7,15}$/.test(contact.whatsapp||"")){wa.href="https://wa.me/"+contact.whatsapp+"?text="+encodeURIComponent(requestText.value);wa.hidden=false;}
  if(/^[A-Za-z0-9._]{1,30}$/.test(contact.instagram||"")){ig.href="https://ig.me/m/"+contact.instagram;ig.hidden=false;}
@@ -424,7 +459,17 @@ function updateRequest(){
 function choosePlan(plan){select.value=plan;updateRequest();}
 document.querySelector("#trial-cta").addEventListener("click",()=>choosePlan("FREE"));
 select.onchange=updateRequest;restaurantName.addEventListener("input",updateRequest);
-document.querySelectorAll(".choose").forEach(button=>button.onclick=()=>{choosePlan(button.dataset.plan);document.querySelector("#connect").scrollIntoView({behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"instant":"smooth"});select.focus({preventScroll:true});});
+document.querySelectorAll("[data-request-plan]").forEach(button=>button.addEventListener("click",()=>choosePlan(button.dataset.requestPlan)));
+document.querySelector("#copy-request").addEventListener("click",async()=>{
+ const status=document.querySelector("#copy-status");
+ try {
+  if(!navigator.clipboard?.writeText)throw Error("clipboard unavailable");
+  await navigator.clipboard.writeText(requestText.value);status.textContent="Текст скопирован.";
+ } catch {
+  requestText.focus();requestText.select();status.textContent="Скопируйте выделенный текст вручную.";
+ }
+});
+document.querySelectorAll(".choose").forEach(button=>button.onclick=()=>{choosePlan(button.dataset.plan);document.querySelector("#connect").scrollIntoView({behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"instant":"smooth"});document.querySelector('[data-request-plan="'+button.dataset.plan+'"]').focus({preventScroll:true});});
 function node(tag,cls,value){const el=document.createElement(tag);if(cls)el.className=cls;if(value!==undefined)el.textContent=value;return el;}
 function buildMini(menu,theme){
  const phone=node("div","phone"),root=node("div","mini-menu");root.dataset.theme=theme;phone.append(root);
