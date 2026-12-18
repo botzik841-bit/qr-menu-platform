@@ -96,6 +96,48 @@ body{background:#f8f6ef}
 
 /* Interactive product tour */
 .tour-controls{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;width:100%;margin-bottom:10px}.tour-controls button{border:1px solid #cad7c5;background:#f8faf2;border-radius:12px;min-height:44px;font-size:12px;font-weight:700;padding:8px 4px}.tour-controls button[aria-pressed=true]{color:#fff;background:#214b3b;border-color:#214b3b}.tour-screen{width:min(100%,320px);background:#fffdf7;border:1px solid #d7e1d1;border-radius:22px;padding:20px;box-shadow:0 22px 45px -28px #18382e90;color:#16382e}.tour-screen h3{font-size:20px;letter-spacing:-.04em}.tour-screen p{font-size:12px;color:#53695d;margin:8px 0 15px}.tour-screen input{width:100%;padding:11px;border:1px solid #bacbb9;border-radius:10px;background:#fff}.tour-list{display:grid;gap:8px;margin-top:12px}.tour-item{padding:10px;border-radius:10px;background:#eef3e8;display:flex;justify-content:space-between;gap:8px;font-size:13px}.tour-screen .demo-action{width:100%;margin-top:14px;border:0;background:#214b3b;color:white;border-radius:10px;min-height:44px;font-weight:700}.tour-metric{display:flex;align-items:baseline;gap:8px;margin:18px 0 8px}.tour-metric strong{font-size:38px;letter-spacing:-.06em}.tour-metric span{font-size:12px;color:#53695d}.tour-bars{height:100px;display:flex;align-items:end;gap:8px;border-bottom:1px solid #ccdacc}.tour-bars span{background:#729a79;border-radius:5px 5px 0 0;flex:1}.tour-note{font-size:11px!important;line-height:1.4}.tour-controls button:focus-visible{outline:3px solid #b78643}.hero-card:has(.tour-controls button[aria-pressed=true]:not(:first-child)) .hero-theme-controls{display:none}
+
+/* Refined restaurant storefront */
+:root{--bg:#f4f2e9;--paper:#fffdf8;--ink:#13392e;--green:#25563e;--muted:#53665b;--line:#dce2d6}
+body{background:var(--bg)}
+header{height:84px}
+.wordmark{letter-spacing:-.07em}.wordmark small{color:#6c826e}
+nav .login{background:#fffdf8;border-color:#dce2d6}
+.hero{grid-template-columns:minmax(0,.94fr) minmax(0,1.06fr);background:linear-gradient(145deg,#214f3c 0%,#12392d 56%,#102e25 100%);border:0;border-radius:30px;box-shadow:0 24px 65px -45px #09291d;min-height:650px}
+.hero-copy{padding:clamp(35px,5vw,68px)}
+.hero h1{font-family:Georgia,"Times New Roman",serif;font-weight:400;letter-spacing:-.065em;font-size:clamp(50px,5.2vw,76px);line-height:1.02}
+.hero h1 span{color:#d0dfc1}
+.lede{color:#e1eadc;max-width:380px;font-size:18px;line-height:1.55;margin-top:24px}
+.hero-benefits{margin-top:22px;color:#c6d8c6;font-size:13px;font-weight:650;letter-spacing:.01em}
+.hero-benefits span{color:#91b491;padding:0 6px}
+.hero .secondary-link{padding:12px 2px;color:#f5f7ef}
+.hero-card{margin:14px 14px 14px 0;padding:24px;gap:0;border-radius:22px;background:linear-gradient(155deg,#f1f2e5,#d9e4d4);border:1px solid #f5f8eb;box-shadow:none}
+.demo-header{font-size:13px;letter-spacing:.01em;margin-bottom:12px}.demo-header span:last-child{color:#62796a}
+.tour-controls{background:#eef2e8;border:1px solid #d7e1d3;border-radius:13px;padding:4px;gap:3px;margin-bottom:10px}
+.tour-controls button{border:0;background:transparent;border-radius:9px;min-height:42px;color:#345a48}
+.tour-controls button[aria-pressed=true]{background:#194233;color:#fff;box-shadow:0 4px 12px #173e2c24}
+.hero-theme-controls{background:transparent;border:0;border-bottom:1px solid #c8d8c7;border-radius:0;padding:0 0 8px;gap:4px}
+.hero-theme-controls button{min-height:34px;padding:6px 3px;color:#496655}
+.hero-theme-controls button[aria-pressed=true]{background:#f9faf3;color:#173e30;box-shadow:0 3px 10px #193e2a19}
+.hero-preview{padding:22px 0;min-height:410px}
+.phone{transform:rotate(-2deg);border-radius:33px;padding:7px;background:#173c2f;border-color:#325a47;box-shadow:0 30px 55px -25px #18382eaa}
+.mini-menu{border-radius:25px}
+.tour-screen{border-radius:22px;box-shadow:0 25px 48px -30px #18382e99}
+.demo-open{background:#143d2f;border-color:#143d2f;color:white;border-radius:13px;min-height:48px}
+.demo-open:hover{background:#275a40}
+#plans{padding-top:84px}.section-head{margin-bottom:24px}
+.section-head h2{font-family:Georgia,"Times New Roman",serif;font-weight:400;letter-spacing:-.055em}
+.plan{background:#fffcf6;border-color:#dee4d8;border-radius:20px;padding:23px;gap:16px;box-shadow:0 15px 35px -35px #183b27}
+.plan-head h3{font-size:16px;letter-spacing:.055em}
+.plan .monthly{font-size:clamp(30px,3vw,40px)}
+.plan .button{border-radius:10px}
+.plan.featured{background:#173f31;border-color:#173f31;box-shadow:0 22px 50px -30px #143e2d99}
+#connect{background:#173f31;border-radius:22px}
+#connect h2{font-family:Georgia,"Times New Roman",serif;font-weight:400;letter-spacing:-.045em}
+@media(max-width:1050px){.hero{min-height:590px}.hero-copy{padding:36px}.hero h1{font-size:clamp(46px,5.6vw,66px)}.hero-card{padding:18px}.plan{padding:22px}}
+@media(max-width:800px){header{height:66px}.hero{min-height:0;border-radius:22px}.hero-copy{padding:33px 24px 28px}.hero h1{font-size:clamp(41px,9vw,62px)}.lede{font-size:16px;margin-top:16px}.hero-benefits{margin-top:16px;font-size:12px}.hero-card{margin:0 8px 8px;padding:15px;border-radius:17px}.hero-preview{min-height:0;padding:18px 0}.phone{transform:none}#plans{padding-top:44px}.plan{padding:20px}.section-head{margin-bottom:18px}}
+@media(max-width:340px){.hero-copy{padding:27px 17px 22px}.hero h1{font-size:38px}.hero-benefits{font-size:11px}.hero-card{padding:10px}.plan{padding:17px}}
+@media(prefers-reduced-motion:reduce){.phone{transform:none}}
 </style>
 </head>
 <body>
@@ -107,8 +149,8 @@ body{background:#f8f6ef}
   <div class="hero">
     <div class="hero-copy">
       <h1>QR-меню, <span>которое хочется открыть.</span></h1>
-      <p class="lede">Создайте меню для ресторана. Обновляйте блюда, цены и фотографии без перепечатки QR-кода.</p>
-      <div class="actions"><a class="button light" href="#connect" id="trial-cta">Начать бесплатно</a></div>
+      <p class="lede">Красивое меню для гостей и удобные инструменты для вашего ресторана.</p><p class="hero-benefits">Меню <span>•</span> Стоп-лист <span>•</span> Аналитика</p>
+      <div class="actions"><a class="button light" href="#connect" id="trial-cta">Начать бесплатно</a><a class="secondary-link" href="#demos">Попробовать демо <span aria-hidden="true">↗</span></a></div>
       <p class="trial-note">До 15 блюд бесплатно, без ограничения срока.</p>
     </div>
     <div class="hero-card" id="demos">
