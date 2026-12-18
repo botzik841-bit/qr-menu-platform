@@ -263,9 +263,9 @@ async function handleOwnerRequest(request, env, path) {
       if (body.template_key !== restaurant.template_key) {
         // Public API reads the live restaurant template. Keep dishes, media,
         // snapshots, slug and QR address unchanged.
-        await env.DB.prepare("UPDATE restaurants SET template_key = ?1, updated_at = CURRENT_TIMESTAMP WHERE id = ?2 AND is_active = 1 AND (offer_version<>3 OR plan_key IS NOT NULL OR ?1='minimal')")
+        const result=await env.DB.prepare("UPDATE restaurants SET template_key = ?1, updated_at = CURRENT_TIMESTAMP WHERE id = ?2 AND is_active = 1 AND (offer_version<>3 OR plan_key IS NOT NULL OR ?1='minimal')")
           .bind(body.template_key, restaurant.id).run();
-        const current=await env.DB.prepare("SELECT template_key FROM restaurants WHERE id=?1").bind(restaurant.id).first();if(current?.template_key!==body.template_key)return json({error:"template_not_in_plan"},403);
+        if(result.meta?.changes!==1)return json({error:"template_not_in_plan"},403);
       }
       return json({ ok: true, template_key: body.template_key, public_url: "/" + restaurant.slug });
     }
@@ -379,3 +379,4 @@ export async function handleOwner(request, env, path) {
     throw error;
   }
 }
+
