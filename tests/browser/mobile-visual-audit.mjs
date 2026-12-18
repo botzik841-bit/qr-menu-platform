@@ -331,7 +331,7 @@ try {
   await owner.route("**/*",route=>route.request().url().startsWith(origin)?route.continue():route.abort());
   await owner.goto(origin+"/dashboard",{waitUntil:"domcontentloaded"});
   await owner.locator(".overview-metric").first().waitFor();
-  check(await owner.locator(".section-nav button").count()===6,"all six owner sections visible");
+  check(await owner.locator(".section-nav button").count()===7,"all seven owner sections visible");
   check(await owner.locator("#workspace-name").textContent()==="Демо владельца","workspace title matches current restaurant");
   check(await owner.locator("#restaurant-switch").inputValue()==="owner-demo","restaurant selector matches current tenant");
   check(await owner.locator("#workspace-public").getAttribute("href")==="/owner-demo","public menu link unchanged");
