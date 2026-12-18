@@ -683,6 +683,7 @@ try {
     check(await sales.locator("#faq").count()===0&&await sales.locator(".pricing-notes").innerText().then(v=>v.includes("заказы не отправляет")),"concise honest limitations");
     check(await sales.locator(".plan .monthly").allTextContents().then(values=>values.join("|")==="0 ₽ навсегда|990 ₽ / мес.|1 900 ₽ / мес.|2 900 ₽ / мес."),"approved commercial prices");
     check(await sales.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth),"commercial page no horizontal overflow");
+    if(width<=430)check(await sales.evaluate(()=>{const a=document.querySelector(".hero-copy").getBoundingClientRect(),b=document.querySelector(".hero-card").getBoundingClientRect();return b.top>=a.bottom-1&&b.width>=window.innerWidth*.75;}),"mobile hero stacks demo below text with usable width");
     check(await sales.locator(".wordmark").textContent().then(t=>t.trim().replace(/\s+/g," ").toLowerCase()==="qr menu chr"),"commercial brand");
     check(await sales.locator("#plans .section-head").innerText().then(v=>v.includes("Подключение бесплатно")),"free setup disclosed");
     check(await sales.locator("#plans .included").count()===0 && await sales.locator(".plan .features").count()===4,"features inside each plan");
