@@ -16,7 +16,7 @@ function envFor({signedIn=true,role="owner",slug="cafe-one"}={}){
         if(sql.includes("FROM menu_snapshots"))return values[0]===slug?{menu_json:JSON.stringify({restaurant:{name:state.name,template_key:"minimal"},sections:[{id:"food",items:[["Dish",290]]}]}),template_key:state.template_key,cart_enabled:1}:null;
         throw Error("Unexpected SELECT "+sql);
       },
-      async run(){assert.match(sql,/^UPDATE restaurants SET template_key = \?1, updated_at = CURRENT_TIMESTAMP WHERE id = \?2 AND is_active = 1$/);assert.equal(values[1],state.id);writes.push(values);state.template_key=values[0];return {success:true,meta:{changes:1}};}
+      async run(){assert.match(sql,/^UPDATE restaurants SET template_key = \?1, updated_at = CURRENT_TIMESTAMP WHERE id = \?2 AND is_active = 1 AND \(offer_version<>3 OR plan_key IS NOT NULL OR \?1='minimal'\)$/);assert.equal(values[1],state.id);writes.push(values);state.template_key=values[0];return {success:true,meta:{changes:1}};}
     }}}}}
   };
   return {env,state,writes};

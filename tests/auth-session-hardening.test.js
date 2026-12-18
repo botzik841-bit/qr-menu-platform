@@ -24,7 +24,7 @@ async function fixture(t) {
   db.exec(`CREATE TABLE users(id TEXT PRIMARY KEY,email TEXT,password_hash TEXT,password_salt TEXT,password_iterations INTEGER,is_active INTEGER,is_platform_admin INTEGER);
     CREATE TABLE sessions(token_hash TEXT PRIMARY KEY,user_id TEXT,expires_at TEXT);
     CREATE TABLE restaurant_users(user_id TEXT,restaurant_id TEXT,role TEXT);
-    CREATE TABLE restaurants(id TEXT PRIMARY KEY,slug TEXT,name TEXT,currency TEXT,template_key TEXT,timezone TEXT,analytics_level TEXT,cart_enabled INTEGER,plan_key TEXT,brand_subtitle TEXT,brand_accent TEXT,brand_logo TEXT,is_active INTEGER);
+    CREATE TABLE restaurants(id TEXT PRIMARY KEY,slug TEXT,name TEXT,currency TEXT,template_key TEXT,timezone TEXT,analytics_level TEXT,cart_enabled INTEGER,plan_key TEXT,brand_subtitle TEXT,brand_accent TEXT,brand_logo TEXT,is_active INTEGER,offer_version INTEGER NOT NULL DEFAULT 1);
     CREATE TABLE login_rate_limits(bucket_key TEXT PRIMARY KEY,attempts INTEGER,window_started_at TEXT,blocked_until TEXT);`);
   const cred=await hashPassword(PASSWORD);
   db.prepare("INSERT INTO users VALUES(?,?,?,?,?,1,0)").run("u1","owner@example.test",cred.password_hash,cred.password_salt,cred.password_iterations);
