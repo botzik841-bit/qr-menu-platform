@@ -1261,3 +1261,43 @@ test("photo retirement permits recovery of the previous D1 reference and protect
   assert.ok(mediaStore.has(row.r2_key));
   assert.equal((await env.DB.prepare("SELECT COUNT(*) AS n FROM retired_media WHERE restaurant_id=?1").bind(row.restaurant_id).first()).n,2);
 });
+
+
+test("v3 offers: immutable legacy prices, FREE caps, feature transitions and first monthly payment", async()=>{
+  const slug="offer-v3-test",email="offer-v3-owner@example.com",password="offer-v3-password-123!";
+  const admin="/api/admin/restaurants/"+slug,owner="/api/owner/"+slug;
+  const created=await call("POST","/api/admin/onboard",{slug,name:"V3 Cafe",email,password,offer_version:3,plan_key:"free"});
+  assert.equal(created.status,201);assert.equal((await created.json()).restaurant.dish_limit,15);
+  const login=await call("POST","/api/auth/login",{email,password});assert.equal(login.status,200);
+  const auth={token:null,headers:{cookie:login.headers.get("set-cookie").split(";")[0]}};
+  const read=async()=> (await (await call("GET",owner,undefined,auth)).json()).menu;
+  const dishes=n=>Array.from({length:n},(_,i)=>["Item "+i,100]);
+  const save=n=>call("PUT",owner+"/menu",{sections:[{id:"food-menu",title:"Food",group:"kitchen",items:dishes(n)}]},auth);
+  assert.equal((await read()).restaurant.plan_key,"free");
+  assert.equal((await save(16)).status,409);assert.equal((await save(15)).status,200);
+  // Replacing a full menu at the limit must not spuriously fail.
+  assert.equal((await save(15)).status,200);
+  const before=(await read()).sections;
+  const addPath=admin+"/categories/food-menu/dishes";
+  const add=await call("POST",addPath,{dishes:[{name:"Overflow",price:100}]});assert.equal(add.status,409);
+  const replace=await call("PUT",admin+"/menu",{sections:[{id:"food-menu",title:"Food",group:"kitchen",items:Array.from({length:16},(_,i)=>({name:"New "+i,price:100}))}]});assert.equal(replace.status,409);
+  assert.deepEqual((await read()).sections,before);
+  assert.equal((await call("PUT",owner+"/template",{template_key:"luxury"},auth)).status,403);
+  assert.equal((await call("GET",owner+"/preview?template=luxury",undefined,auth)).status,403);
+  assert.equal((await call("PUT",owner+"/branding",{subtitle:"No",accent:null,logo:null},auth)).status,403);
+  assert.equal((await call("PUT",admin+"/cart",{enabled:true})).status,409);
+  const bill=async()=> (await (await call("GET",admin+"/billing")).json());
+  const freeBill=await bill();assert.equal(freeBill.monthly_rub,0);assert.equal(freeBill.connection_rub,0);assert.equal(freeBill.billing_status,"free");
+  const pay=(plan,amount,until=null,kind="renewal")=>call("POST",admin+"/billing",{id:crypto.randomUUID(),kind,expected_plan:plan,expected_amount_rub:amount,expected_until:until});
+  assert.equal((await pay("free",0)).status,409);
+  const change=plan_key=>call("PUT",admin+"/plan",{plan_key,offer_version:3});
+  assert.equal((await change("start")).status,200);const start=(await read()).restaurant;assert.equal(start.cart_enabled,true);assert.equal(start.analytics_level,"off");assert.equal(start.dish_limit,100);
+  assert.equal((await bill()).monthly_rub,990);assert.equal((await pay("start",0,null,"connection")).status,409);
+  const first=await pay("start",990);assert.equal(first.status,200);assert.equal((await first.json()).payments[0].amount_rub,990);
+  assert.equal((await save(16)).status,200);assert.equal((await change("free")).status,409);assert.equal((await read()).restaurant.plan_key,"start");
+  assert.equal((await change("business")).status,200);assert.equal((await bill()).monthly_rub,1900);assert.equal((await read()).restaurant.dish_limit,300);
+  assert.equal((await call("PUT",owner+"/branding",{subtitle:"Brand",accent:"#225533",logo:null},auth)).status,200);assert.equal((await publicMenu(slug)).body.restaurant.branding.subtitle,"Brand");
+  assert.equal((await change("premium")).status,200);assert.equal((await bill()).monthly_rub,2900);assert.equal((await read()).restaurant.dish_limit,500);
+  assert.equal((await call("PUT",admin+"/plan",{plan_key:"start",offer_version:1})).status,409);
+  const old=await (await call("GET","/api/admin/restaurants/billing-test/billing")).json();assert.equal(old.monthly_rub,990);assert.equal(old.connection_rub,11900);
+});

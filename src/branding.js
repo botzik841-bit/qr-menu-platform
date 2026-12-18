@@ -1,6 +1,7 @@
+import { canBrand } from "./plans.js";
 // Custom color is decorative only; template text, price and control contrast is preserved.
 export function brandingFor(row){
-  if(row.plan_key!=="premium")return null;
+  if(!canBrand(row))return null;
   return {subtitle:row.brand_subtitle||null,accent:row.brand_accent||null,logo:row.brand_logo||null};
 }
 export function validateBranding(body){

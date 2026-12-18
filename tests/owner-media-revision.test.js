@@ -18,7 +18,7 @@ function fixture(t){
   db.exec(`CREATE TABLE users(id TEXT PRIMARY KEY,email TEXT,is_platform_admin INTEGER,is_active INTEGER);
     CREATE TABLE sessions(token_hash TEXT PRIMARY KEY,user_id TEXT,expires_at TEXT);
     CREATE TABLE restaurant_users(user_id TEXT,restaurant_id TEXT,role TEXT);
-    CREATE TABLE restaurants(id TEXT PRIMARY KEY,slug TEXT,name TEXT,currency TEXT,template_key TEXT,timezone TEXT,analytics_level TEXT,cart_enabled INTEGER,plan_key TEXT,brand_subtitle TEXT,brand_accent TEXT,brand_logo TEXT,is_active INTEGER);
+    CREATE TABLE restaurants(id TEXT PRIMARY KEY,slug TEXT,name TEXT,currency TEXT,template_key TEXT,timezone TEXT,analytics_level TEXT,cart_enabled INTEGER,plan_key TEXT,brand_subtitle TEXT,brand_accent TEXT,brand_logo TEXT,is_active INTEGER,offer_version INTEGER NOT NULL DEFAULT 1);
     CREATE TABLE categories(id TEXT,restaurant_id TEXT,title TEXT,group_key TEXT,sort_order INTEGER,is_visible INTEGER,PRIMARY KEY(restaurant_id,id));
     CREATE TABLE dishes(id TEXT,restaurant_id TEXT,category_id TEXT,name TEXT,price TEXT,weight TEXT,description TEXT,tag TEXT,sort_order INTEGER,is_available INTEGER,PRIMARY KEY(restaurant_id,id));
     CREATE TABLE media(id TEXT PRIMARY KEY,restaurant_id TEXT,dish_id TEXT,r2_key TEXT,mime_type TEXT,byte_size INTEGER,alt_text TEXT,created_at TEXT DEFAULT CURRENT_TIMESTAMP);
@@ -29,7 +29,7 @@ function fixture(t){
       CONSTRAINT menu_revision_conflict CHECK(expected_version=actual_version));
     INSERT INTO users VALUES('u','owner@example.test',0,1);
     INSERT INTO restaurant_users VALUES('u','r','owner');
-    INSERT INTO restaurants VALUES('r','my-cafe','Test Cafe','RUB','minimal','Europe/Moscow','off',0,'start',NULL,NULL,NULL,1);
+    INSERT INTO restaurants VALUES('r','my-cafe','Test Cafe','RUB','minimal','Europe/Moscow','off',0,'start',NULL,NULL,NULL,1,1);
     INSERT INTO categories VALUES('food','r','Food','kitchen',0,1);
     INSERT INTO dishes VALUES('dish1','r','food','Soup','100',NULL,NULL,NULL,0,1);
     INSERT INTO menu_snapshots VALUES('r',7,'{}',CURRENT_TIMESTAMP);

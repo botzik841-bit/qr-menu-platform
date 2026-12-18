@@ -3,7 +3,7 @@ import { BodyTooLarge, readBoundedText, readBoundedBytes } from "./request-body.
 import { getSessionUser } from "./auth.js";
 import { snapshotStatement } from "./snapshot.js";
 import { analyticsLevel, readMenuAnalytics } from "./analytics.js";
-import { planKey } from "./plans.js";
+import { rowPlan, canBrand } from "./plans.js";
 
 function json(data, status = 200, extraHeaders = {}) {
   return Response.json(data, { status, headers: { "cache-control": "no-store", "x-content-type-options": "nosniff", ...extraHeaders } });
@@ -19,7 +19,7 @@ function cleanText(value, max, required = false) {
 function canManageRestaurant(restaurant) { return restaurant.role === "owner" || restaurant.role === "editor"; }
 async function ownedRestaurant(env, userId, slug) {
   return env.DB.prepare(`
-    SELECT r.id, r.slug, r.name, r.currency, r.template_key, r.timezone, r.analytics_level, r.cart_enabled, r.plan_key, r.brand_subtitle, r.brand_accent, r.brand_logo, ru.role
+    SELECT r.id, r.slug, r.name, r.currency, r.template_key, r.timezone, r.analytics_level, r.cart_enabled, r.plan_key, r.offer_version, r.brand_subtitle, r.brand_accent, r.brand_logo, ru.role
     FROM restaurants r JOIN restaurant_users ru ON ru.restaurant_id = r.id
     WHERE ru.user_id = ?1 AND r.slug = ?2 AND r.is_active = 1 LIMIT 1
   `).bind(userId, slug).first();
@@ -53,7 +53,7 @@ async function readMenu(env, restaurant) {
   ]);
   const byCategory = new Map();
   for (const dish of dishes.results || []) { if (!byCategory.has(dish.category_id)) byCategory.set(dish.category_id, []); byCategory.get(dish.category_id).push(dish); }
-  return { version: revision.results?.[0]?.version??0, restaurant: { id: restaurant.slug, name: restaurant.name, currency: restaurant.currency, template_key: restaurant.template_key, plan_key: planKey(restaurant.plan_key), cart_enabled: restaurant.cart_enabled === 1, analytics_level: analyticsLevel(restaurant.analytics_level), ...(restaurant.plan_key==="premium"?{branding:brandingFor(restaurant)}:{}) }, sections: (categories.results || []).map((section) => ({
+  return { version: revision.results?.[0]?.version??0, restaurant: { id: restaurant.slug, name: restaurant.name, currency: restaurant.currency, template_key: restaurant.template_key, plan_key: rowPlan(restaurant)?.plan_key??null, ...(restaurant.offer_version===3?{offer_version:3,dish_limit:rowPlan(restaurant)?.dish_limit}:{}), cart_enabled: restaurant.cart_enabled === 1, analytics_level: analyticsLevel(restaurant.analytics_level), ...(canBrand(restaurant)?{branding:brandingFor(restaurant)}:{}) }, sections: (categories.results || []).map((section) => ({
     id: section.id, title: section.title, group: section.group_key, visible: Boolean(section.is_visible),
     items: (byCategory.get(section.id) || []).map((dish) => [dish.name, dish.price, dish.weight, dish.description, dish.tag, dish.image_url, dish.id, Boolean(dish.is_available)])
   })) };
@@ -240,10 +240,10 @@ async function handleOwnerRequest(request, env, path) {
   }
   if(parts.length===2&&parts[1]==="branding"){
     if(request.method!=="PUT")return json({error:"method_not_allowed"},405,{allow:"PUT"});
-    if(!canManageRestaurant(restaurant)||restaurant.plan_key!=="premium")return json({error:"premium_required"},403);
+    if(!canManageRestaurant(restaurant)||!canBrand(restaurant))return json({error:"premium_required"},403);
     let body;try{body=JSON.parse(await readBoundedText(request,160*1024));}catch(error){return json({error:error instanceof BodyTooLarge?"payload_too_large":"invalid_json"},error instanceof BodyTooLarge?413:400);}
     const branding=validateBranding(body);if(!branding)return json({error:"invalid_branding"},422);
-    const result=await env.DB.prepare("UPDATE restaurants SET brand_subtitle=?1,brand_accent=?2,brand_logo=?3,updated_at=CURRENT_TIMESTAMP WHERE id=?4 AND is_active=1 AND plan_key='premium'").bind(branding.subtitle,branding.accent,branding.logo,restaurant.id).run();
+    const result=await env.DB.prepare("UPDATE restaurants SET brand_subtitle=?1,brand_accent=?2,brand_logo=?3,updated_at=CURRENT_TIMESTAMP WHERE id=?4 AND is_active=1 AND (plan_key='premium' OR (offer_version=3 AND plan_key='business'))").bind(branding.subtitle,branding.accent,branding.logo,restaurant.id).run();
     if(result.meta?.changes!==1)return json({error:"premium_required"},403);
     return json({ok:true,branding});
   }
@@ -259,17 +259,20 @@ async function handleOwnerRequest(request, env, path) {
         body=JSON.parse(await readBoundedText(request,1024));
       }catch(error){return error instanceof BodyTooLarge?json({error:"payload_too_large"},413):json({error:"invalid_json"},400);}
       if (!allowed.has(body?.template_key)) return json({ error: "invalid_template" }, 422);
+      if(rowPlan(restaurant)?.plan_key==="free"&&body.template_key!=="minimal")return json({error:"template_not_in_plan"},403);
       if (body.template_key !== restaurant.template_key) {
         // Public API reads the live restaurant template. Keep dishes, media,
         // snapshots, slug and QR address unchanged.
-        await env.DB.prepare("UPDATE restaurants SET template_key = ?1, updated_at = CURRENT_TIMESTAMP WHERE id = ?2 AND is_active = 1")
+        const result=await env.DB.prepare("UPDATE restaurants SET template_key = ?1, updated_at = CURRENT_TIMESTAMP WHERE id = ?2 AND is_active = 1 AND (offer_version<>3 OR plan_key IS NOT NULL OR ?1='minimal')")
           .bind(body.template_key, restaurant.id).run();
+        if(result.meta?.changes!==1)return json({error:"template_not_in_plan"},403);
       }
       return json({ ok: true, template_key: body.template_key, public_url: "/" + restaurant.slug });
     }
     if (parts[1] === "preview" && request.method === "GET") {
       const template = new URL(request.url).searchParams.get("template");
       if (!allowed.has(template)) return json({ error: "invalid_template" }, 422);
+      if(rowPlan(restaurant)?.plan_key==="free"&&template!=="minimal")return json({error:"template_not_in_plan"},403);
       if (!env.ASSETS) return json({ error: "assets_unavailable" }, 503);
       const assetUrl = new URL("/menu", request.url);
       const asset = await env.ASSETS.fetch(new Request(assetUrl));
@@ -319,30 +322,31 @@ async function handleOwnerRequest(request, env, path) {
     }catch(error){return error instanceof BodyTooLarge?json({error:"payload_too_large"},413):json({error:"invalid_json"},400);}
     const sections = validateMenu(body);
     if (!sections) return json({ error: "validation_failed" }, 422);
+    const limit=rowPlan(restaurant)?.dish_limit;
+    if(limit&&sections.reduce((n,s)=>n+s.items.length,0)>limit)return json({error:"dish_limit_exceeded",message:"Лимит блюд тарифа превышен.",limit},409);
     if(Object.hasOwn(body,"expected_version")&&(!Number.isSafeInteger(body.expected_version)||body.expected_version<0))return json({error:"invalid_menu_version"},422);
     const version=await menuVersion(env.DB,restaurant.id);
     if(Object.hasOwn(body,"expected_version")&&body.expected_version!==version)return json({error:"menu_revision_conflict"},409);
     const existing = await env.DB.prepare("SELECT id FROM dishes WHERE restaurant_id = ?1").bind(restaurant.id).all();
     const existingIds = new Set((existing.results || []).map((row) => row.id));
-    const retainedIds = new Set();
+    const retainedIds = new Set(sections.flatMap(section=>section.items.map(item=>item.id)).filter(id=>id&&existingIds.has(id)));
     const statements = [menuGuard(env.DB,restaurant.id,version)];
-    sections.forEach((section, i) => {
-      statements.push(env.DB.prepare("INSERT INTO categories (id, restaurant_id, title, group_key, sort_order, is_visible) VALUES (?1, ?2, ?3, ?4, ?5, ?6) ON CONFLICT(restaurant_id, id) DO UPDATE SET title = excluded.title, group_key = excluded.group_key, sort_order = excluded.sort_order, is_visible = excluded.is_visible").bind(section.id, restaurant.id, section.title, section.group, i, section.visible ? 1 : 0));
-      section.items.forEach((item, j) => {
-        const id = item.id && existingIds.has(item.id) ? item.id : "d_" + crypto.randomUUID().replaceAll("-", "").slice(0, 12);
-        retainedIds.add(id);
-        statements.push(env.DB.prepare("INSERT INTO dishes (id, restaurant_id, category_id, name, price, weight, description, tag, sort_order, is_available) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10) ON CONFLICT(restaurant_id, id) DO UPDATE SET category_id = excluded.category_id, name = excluded.name, price = excluded.price, weight = excluded.weight, description = excluded.description, tag = excluded.tag, sort_order = excluded.sort_order, is_available = excluded.is_available").bind(id, restaurant.id, section.id, item.name, item.price, item.weight, item.description, item.tag, j, item.available ? 1 : 0));
-      });
-    });
     for (const id of existingIds) if (!retainedIds.has(id)) {
       statements.push(env.DB.prepare("DELETE FROM media WHERE restaurant_id = ?1 AND dish_id = ?2").bind(restaurant.id, id));
       statements.push(env.DB.prepare("DELETE FROM dishes WHERE restaurant_id = ?1 AND id = ?2").bind(restaurant.id, id));
     }
+    sections.forEach((section, i) => {
+      statements.push(env.DB.prepare("INSERT INTO categories (id, restaurant_id, title, group_key, sort_order, is_visible) VALUES (?1, ?2, ?3, ?4, ?5, ?6) ON CONFLICT(restaurant_id, id) DO UPDATE SET title = excluded.title, group_key = excluded.group_key, sort_order = excluded.sort_order, is_visible = excluded.is_visible").bind(section.id, restaurant.id, section.title, section.group, i, section.visible ? 1 : 0));
+      section.items.forEach((item, j) => {
+        const id = item.id && existingIds.has(item.id) ? item.id : "d_" + crypto.randomUUID().replaceAll("-", "").slice(0, 12);
+        statements.push(env.DB.prepare("INSERT INTO dishes (id, restaurant_id, category_id, name, price, weight, description, tag, sort_order, is_available) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10) ON CONFLICT(restaurant_id, id) DO UPDATE SET category_id = excluded.category_id, name = excluded.name, price = excluded.price, weight = excluded.weight, description = excluded.description, tag = excluded.tag, sort_order = excluded.sort_order, is_available = excluded.is_available").bind(id, restaurant.id, section.id, item.name, item.price, item.weight, item.description, item.tag, j, item.available ? 1 : 0));
+      });
+    });
     const existingCategories = await env.DB.prepare("SELECT id FROM categories WHERE restaurant_id = ?1").bind(restaurant.id).all();
     const retainedCategories = new Set(sections.map((section) => section.id));
     for (const row of existingCategories.results || []) if (!retainedCategories.has(row.id)) statements.push(env.DB.prepare("DELETE FROM categories WHERE restaurant_id = ?1 AND id = ?2").bind(restaurant.id, row.id));
     statements.push(snapshotStatement(env.DB, restaurant.id),releaseGuard(env.DB,restaurant.id));
-    try{await env.DB.batch(statements);}catch(error){if(revisionConflict(error))return json({error:"menu_revision_conflict"},409);throw error;}
+    try{await env.DB.batch(statements);}catch(error){if(revisionConflict(error))return json({error:"menu_revision_conflict"},409);if(/dish_limit_exceeded/.test(String(error?.message||error)))return json({error:"dish_limit_exceeded",message:"Лимит блюд тарифа превышен. Изменения не сохранены."},409);throw error;}
     // Removed media metadata is journaled by the D1 trigger; R2 bytes are retained.
     return json({ ok: true, sections: sections.length, public_url: "/" + slug });
   }
@@ -375,3 +379,4 @@ export async function handleOwner(request, env, path) {
     throw error;
   }
 }
+
