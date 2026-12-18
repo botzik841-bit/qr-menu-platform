@@ -187,6 +187,40 @@ nav a:hover{color:#d4e5c4}
 @media(max-width:1050px){.hero{padding-inline:30px;gap:15px}.hero-card{padding:18px;min-height:540px}.hero h1{font-size:clamp(42px,5vw,65px)}.edit-preview{gap:10px}.edit-preview .tour-screen{padding:16px}.edit-preview .mini-dish,.edit-preview .mini-dish.lead{grid-template-columns:48px minmax(0,1fr)}.edit-preview .mini-dish img,.edit-preview .mini-dish.lead img,.edit-preview .mini-dish .mini-photo-fallback,.edit-preview .mini-dish.lead .mini-photo-fallback{width:48px;height:48px}}
 @media(max-width:800px){header{height:66px}.hero{margin-top:-66px;padding:92px 14px 14px;grid-template-columns:minmax(0,1fr);min-height:0}.hero-copy{padding:15px 10px 24px}.hero h1{font-size:clamp(39px,9vw,60px)}.lede{font-size:16px;margin-top:16px}.hero-card{padding:14px;min-height:0}.hero-preview{min-height:0}.edit-preview{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.edit-preview .phone{width:min(100%,235px)}.edit-preview .mini-menu{min-height:0;padding:9px}.edit-preview .tour-screen{padding:14px}.edit-preview .tour-screen h3{font-size:17px}}
 @media(max-width:420px){.hero{padding-inline:10px}.hero-copy{padding-inline:8px}.edit-preview{grid-template-columns:minmax(0,1fr)}.edit-preview .phone{width:min(100%,245px);justify-self:center}.edit-preview .tour-screen{max-width:100%;width:100%}.hero h1{font-size:clamp(35px,9vw,39px)}}
+
+/* Swipeable pricing on mobile and a compact, useful demo. */
+.pricing-nav{display:none}
+@media(max-width:800px){
+ .plans{display:grid;grid-auto-flow:column;grid-auto-columns:min(86%,360px);grid-template-columns:none;gap:12px;overflow-x:auto;overscroll-behavior-x:contain;scroll-snap-type:x mandatory;scroll-padding-inline:0;scrollbar-width:none;padding:4px 1px 12px;touch-action:pan-x pan-y}
+ .plans::-webkit-scrollbar{display:none}
+ .plan{scroll-snap-align:start;scroll-snap-stop:always;min-width:0}
+ .pricing-nav{display:flex;align-items:center;justify-content:center;gap:16px;margin:4px 0 0}
+ .pricing-nav button{display:grid;place-items:center;min-width:44px;min-height:44px;border:1px solid #becbbd;border-radius:50%;background:#fffdf8;color:#16382e;font-size:21px}
+ .pricing-nav button:disabled{opacity:.4}
+ .pricing-position{min-width:56px;text-align:center;color:#53695d;font-size:13px;font-weight:650}
+ .hero{background-image:linear-gradient(90deg,rgba(7,24,17,.72),rgba(7,24,17,.48)),url("/restaurant-hero.webp");background-position:center bottom}
+ .hero-copy{padding-top:10px;padding-bottom:15px}
+ .actions{margin:16px 0 5px}
+ .hero-card{padding:12px}
+ .hero-preview{padding:12px 0}
+ .tour-controls{margin-bottom:4px}
+ .edit-preview{gap:9px}
+ .edit-preview .phone{width:100%;max-width:none;padding:0;border:0;border-radius:12px;background:transparent;box-shadow:none}
+ .edit-preview .mini-menu{padding:0;min-height:0;background:transparent}
+ .edit-preview .mini-head,.edit-preview .mini-category,.edit-preview .mini-dish:not(.lead){display:none}
+ .edit-preview .mini-dish.lead{margin:0;grid-template-columns:56px minmax(0,1fr);padding:7px;background:#fffdf8}
+ .edit-preview .mini-dish.lead img,.edit-preview .mini-dish.lead .mini-photo-fallback{width:56px;height:56px}
+ .edit-preview .tour-screen{padding:14px;max-width:none}
+ .edit-preview .tour-screen h3{font-size:17px}
+ .edit-preview .tour-screen p{margin:4px 0 9px}
+ .edit-preview .tour-screen label{margin-bottom:5px}
+ .edit-preview .tour-screen input{min-height:44px}
+ .edit-preview .tour-screen .demo-action{min-height:44px;margin-top:9px}
+ .hero-preview:not(:has(.edit-preview)) .mini-dish.lead{grid-template-columns:53px minmax(0,1fr);padding:5px;gap:9px}
+ .hero-preview:not(:has(.edit-preview)) .mini-dish.lead img,.hero-preview:not(:has(.edit-preview)) .mini-dish.lead .mini-photo-fallback{height:53px;width:53px;border-radius:6px}
+ .hero-preview:not(:has(.edit-preview)) .mini-dish.lead>div{display:block;padding:0}
+ .hero-preview:not(:has(.edit-preview)) .mini-menu{min-height:0}
+}
 </style>
 </head>
 <body>
@@ -218,7 +252,7 @@ nav a:hover{color:#d4e5c4}
   </div>
   <section id="plans">
     <div class="section-head"><h2>Выберите свой тариф</h2><p>Подключение бесплатно на всех тарифах.</p></div>
-    <div class="plans">
+    <div class="plans" id="pricing-track" tabindex="0" role="region" aria-label="Тарифы. Пролистайте для сравнения">
       <article class="plan">
         <div class="plan-head"><h3>FREE</h3><p>Для первого меню</p></div>
         <div><div class="monthly">0 ₽ <small>навсегда</small></div><div class="price">0 ₽ <span>подключение</span></div></div>
@@ -244,6 +278,7 @@ nav a:hover{color:#d4e5c4}
         <ul class="features"><li>До 500 блюд</li><li>Все 5 дизайнов</li><li>Фото блюд</li><li>Поиск, категории и избранное</li><li>Редактор и импорт меню</li><li>Массовые правки цен</li><li>QR-таблички PNG/PDF</li><li>Калькулятор корзины</li><li>Хостинг</li><li>Расширенная аналитика</li><li>Фирменные цвета и логотип</li><li>Индивидуальный дизайн по согласованию</li><li>Приоритетная поддержка</li></ul>
       </article>
     </div>
+    <div class="pricing-nav" aria-label="Переключение тарифов"><button type="button" id="pricing-prev" aria-label="Предыдущий тариф">‹</button><span class="pricing-position" id="pricing-position" aria-live="polite">1 / 4</span><button type="button" id="pricing-next" aria-label="Следующий тариф">›</button></div>
     <p class="pricing-notes">Корзина считает стоимость, заказы не отправляет. Статистика открытий приблизительная.</p>
   </section>
   <section id="connect">
@@ -261,6 +296,24 @@ nav a:hover{color:#d4e5c4}
 </main>
 <footer><strong>QR menu chr</strong><span>Демо содержит примерные блюда и цены.</span></footer>
 <script>
+
+const pricingTrack=document.querySelector("#pricing-track"),pricingCards=[...pricingTrack.querySelectorAll(".plan")],pricingPrev=document.querySelector("#pricing-prev"),pricingNext=document.querySelector("#pricing-next"),pricingPosition=document.querySelector("#pricing-position");
+let pricingIndex=0;
+function updatePricingPosition(){
+ const trackLeft=pricingTrack.getBoundingClientRect().left;
+ pricingIndex=pricingCards.reduce((best,card,index)=>Math.abs(card.getBoundingClientRect().left-trackLeft)<Math.abs(pricingCards[best].getBoundingClientRect().left-trackLeft)?index:best,0);
+ pricingPosition.textContent=(pricingIndex+1)+" / "+pricingCards.length;
+ pricingPrev.disabled=pricingIndex===0;pricingNext.disabled=pricingIndex===pricingCards.length-1;
+}
+function showPricing(index){
+ const card=pricingCards[Math.max(0,Math.min(pricingCards.length-1,index))];if(!card)return;
+ pricingTrack.scrollBy({left:card.getBoundingClientRect().left-pricingTrack.getBoundingClientRect().left,behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"instant":"smooth"});
+}
+pricingPrev.addEventListener("click",()=>showPricing(pricingIndex-1));pricingNext.addEventListener("click",()=>showPricing(pricingIndex+1));
+pricingTrack.addEventListener("scroll",updatePricingPosition,{passive:true});
+pricingTrack.addEventListener("keydown",event=>{if(event.target!==pricingTrack)return;if(event.key==="ArrowRight"||event.key==="ArrowLeft"){event.preventDefault();showPricing(pricingIndex+(event.key==="ArrowRight"?1:-1));}});
+window.addEventListener("resize",updatePricingPosition);updatePricingPosition();
+
 const select=document.querySelector("#request-plan"),requestText=document.querySelector("#request-text"),restaurantName=document.querySelector("#restaurant-name"),wa=document.querySelector("#whatsapp-contact"),ig=document.querySelector("#instagram-contact"),note=document.querySelector("#contact-note");
 let contact={};
 function updateRequest(){
