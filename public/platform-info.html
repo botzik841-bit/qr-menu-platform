@@ -257,20 +257,50 @@ nav a:hover{color:#d4e5c4}
 .hero-theme-controls button:hover:not([aria-pressed=true]){background:rgba(234,242,224,.16)}
 .demo-open{background:rgba(232,240,222,.1);border-color:rgba(222,235,216,.35);color:#f7faf3}
 .demo-open:hover{background:rgba(232,240,222,.2)}
+
+/* Commercial page: clear benefits and real product preview. */
+.hero-eyebrow{font-size:11px;font-weight:800;letter-spacing:.13em;text-transform:uppercase;color:#c5d8be;margin-bottom:16px}
+.hero .lede{max-width:485px}
+.value-strip{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:32px 0 0}
+.value-strip article,.steps-grid article,.feature-grid article{background:#fffdf8;border:1px solid #dfe6d9;border-radius:17px;padding:23px}
+.value-strip strong{display:block;font-size:clamp(23px,2.5vw,31px);line-height:1.1;letter-spacing:-.045em}
+.value-strip span{display:block;margin-top:9px;color:#637268;font-size:13px}
+.story-section{padding-top:82px}
+.story-heading{max-width:690px;margin-bottom:28px}
+.story-kicker{font-size:11px;letter-spacing:.13em;text-transform:uppercase;color:#64806c;font-weight:800;margin-bottom:9px}
+.story-heading h2{font-size:clamp(32px,4vw,48px);letter-spacing:-.055em;line-height:1.08}
+.story-heading>p:last-child{color:#637268;margin-top:12px}
+.steps-grid,.feature-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.steps-grid article,.feature-grid article{min-height:176px}
+.steps-grid span,.feature-grid span{font-size:11px;font-weight:800;letter-spacing:.09em;color:#6d8a6c}
+.steps-grid h3,.feature-grid h3{font-size:19px;letter-spacing:-.025em;margin:21px 0 8px}
+.steps-grid p,.feature-grid p{color:#637268;font-size:14px;line-height:1.55}
+.setup-band{display:grid;grid-template-columns:1.4fr repeat(4,1fr);gap:20px;margin-top:14px;padding:28px;background:#143e2f;color:#f4f7ec;border-radius:19px;align-items:start}
+.setup-band .story-kicker{color:#b5cda8}.setup-band h3{font-size:19px;line-height:1.2}
+.setup-band>p{font-size:13px;line-height:1.4;border-top:1px solid #73917b;padding-top:11px}
+.setup-band>p span{display:block;color:#b8d1a7;font-size:11px;font-weight:800;margin-bottom:8px}
+.faq-section{padding-bottom:60px;max-width:850px}
+.faq-section details{border-bottom:1px solid #dce3d7;padding:18px 2px}
+.faq-section summary{font-weight:700;cursor:pointer;list-style:none;display:flex;justify-content:space-between;gap:12px}
+.faq-section summary::after{content:"+";font-size:22px;line-height:1}
+.faq-section details[open] summary::after{content:"−"}
+.faq-section details p{color:#637268;font-size:14px;max-width:690px;margin-top:10px;line-height:1.6}
+@media(max-width:800px){nav .nav-extra{display:none}.value-strip{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:18px}.value-strip article{padding:17px}.story-section{padding-top:58px}.steps-grid,.feature-grid{grid-template-columns:1fr;gap:9px}.steps-grid article,.feature-grid article{min-height:0;padding:20px}.steps-grid h3,.feature-grid h3{margin-top:12px}.setup-band{grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;padding:22px}.setup-band>div{grid-column:1/-1}.faq-section{padding-bottom:38px}}
+@media(max-width:340px){.value-strip strong{font-size:21px}.value-strip span{font-size:12px}}
 </style>
 </head>
 <body>
 <header>
   <a class="wordmark" href="/platform/info" aria-label="QR menu chr">QR MENU <small>chr</small></a>
-  <nav aria-label="Навигация"><a href="#demos">Демо</a><a href="#plans">Тарифы</a><a href="/login" class="login">Войти</a></nav>
+  <nav aria-label="Навигация"><a class="nav-extra" href="#how-it-works">Как это работает</a><a class="nav-extra" href="#features">Возможности</a><a href="#demos">Демо</a><a href="#plans">Тарифы</a><a href="/login" class="login">Войти</a></nav>
 </header>
 <main>
   <div class="hero">
     <div class="hero-copy">
-      <h1>QR-меню, <span>которое хочется открыть.</span></h1>
-      <p class="lede">Меню, стоп-лист и аналитика<br>для вашего ресторана.</p>
-      <div class="actions"><a class="button light" href="#connect" id="trial-cta">Начать бесплатно</a><a class="secondary-link" href="#demos">Попробовать демо <span aria-hidden="true">↗</span></a></div>
-      <p class="trial-note">До 15 блюд бесплатно, без ограничения срока.</p>
+      <p class="hero-eyebrow">Электронное меню для кафе и ресторанов</p><h1>QR-меню, <span>которое хочется открыть.</span></h1>
+      <p class="lede">Меняйте блюда, цены и фото без перепечатки QR-кода. Гости открывают меню с телефона — без приложения.</p>
+      <div class="actions"><a class="button light" href="#connect" id="trial-cta">Начать бесплатно</a><a class="secondary-link" href="#demos">Посмотреть дизайн <span aria-hidden="true">↗</span></a></div>
+      <p class="trial-note">До 15 блюд бесплатно, без ограничения срока. Подключение — 0 ₽.</p>
     </div>
     <div class="hero-card" id="demos">
       
@@ -286,6 +316,29 @@ nav a:hover{color:#d4e5c4}
       <a class="demo-open" id="hero-open" href="/platform/demo/luxury" target="_blank" rel="noopener noreferrer">Открыть полное меню <span aria-hidden="true">↗</span></a>
     </div>
   </div>
+  <section class="value-strip" aria-label="Ключевые преимущества">
+    <article><strong>0 ₽</strong><span>подключение на всех тарифах</span></article>
+    <article><strong>15 блюд</strong><span>бесплатно, без ограничения срока</span></article>
+    <article><strong>5 дизайнов</strong><span>на выбор в платных тарифах</span></article>
+    <article><strong>1 QR-код</strong><span>меню меняется, код остаётся прежним</span></article>
+  </section>
+  <section id="how-it-works" class="story-section">
+    <div class="story-heading"><p class="story-kicker">Просто для гостей и команды</p><h2>Как это работает</h2><p>Актуальное меню всегда под рукой — у гостей и у вас.</p></div>
+    <div class="steps-grid">
+      <article><span>01</span><h3>Гость сканирует QR</h3><p>Камера телефона открывает меню в браузере. Приложение не нужно.</p></article>
+      <article><span>02</span><h3>Выбирает блюда</h3><p>Фото, цены, поиск и категории помогают быстро найти нужное.</p></article>
+      <article><span>03</span><h3>Вы обновляете меню</h3><p>Меняйте цены и блюда в редакторе. QR-код остаётся прежним.</p></article>
+    </div>
+    <div class="setup-band"><div><p class="story-kicker">Без лишних сложностей</p><h3>От идеи до меню — онлайн</h3></div><p><span>01</span> Расскажите о заведении</p><p><span>02</span> Выберите дизайн</p><p><span>03</span> Добавьте блюда</p><p><span>04</span> Получите QR-код</p></div>
+  </section>
+  <section id="features" class="story-section">
+    <div class="story-heading"><p class="story-kicker">Для ежедневной работы</p><h2>Больше, чем меню по QR</h2><p>Инструменты, которые помогают держать меню актуальным.</p></div>
+    <div class="feature-grid">
+      <article><span>МЕНЮ</span><h3>Всё в одном месте</h3><p>Добавляйте фото и описания, меняйте цены и категории без программиста.</p></article>
+      <article><span>СТОП-ЛИСТ</span><h3>Скрывайте недоступное</h3><p>Управляйте доступностью блюд, чтобы гости видели актуальное меню.</p></article>
+      <article><span>АНАЛИТИКА · BUSINESS</span><h3>Понимайте интерес гостей</h3><p>Смотрите приблизительное число открытий и время посещений. Расширенная аналитика доступна в PREMIUM.</p></article>
+    </div>
+  </section>
   <section id="plans">
     <div class="section-head"><h2>Выберите свой тариф</h2><p>Подключение бесплатно на всех тарифах.</p></div>
     <div class="plans" id="pricing-track" tabindex="0" role="region" aria-label="Тарифы. Пролистайте для сравнения">
@@ -316,6 +369,14 @@ nav a:hover{color:#d4e5c4}
     </div>
     <div class="pricing-nav" aria-label="Переключение тарифов"><button type="button" id="pricing-prev" aria-label="Предыдущий тариф">‹</button><span class="pricing-position" id="pricing-position" aria-live="polite">1 / 4</span><button type="button" id="pricing-next" aria-label="Следующий тариф">›</button></div>
     <p class="pricing-notes">Корзина считает стоимость, заказы не отправляет. Статистика открытий приблизительная.</p>
+  </section>
+  <section id="faq" class="story-section faq-section">
+    <div class="story-heading"><p class="story-kicker">Отвечаем на вопросы</p><h2>Частые вопросы</h2></div>
+    <details><summary>Нужно ли гостям скачивать приложение?</summary><p>Нет. Меню открывается в браузере телефона после сканирования QR-кода.</p></details>
+    <details><summary>Нужно ли менять QR-код при изменении цен?</summary><p>Нет, адрес меню остаётся прежним. Вы можете менять его содержимое.</p></details>
+    <details><summary>Можно ли отправить заказ через меню?</summary><p>Корзина помогает гостю посчитать стоимость выбранных блюд. Заказ она не отправляет.</p></details>
+    <details><summary>Сколько стоит подключение?</summary><p>Подключение бесплатное на всех тарифах. Бесплатный тариф позволяет добавить до 15 блюд.</p></details>
+    <details><summary>Можно ли оформить меню в стиле заведения?</summary><p>На BUSINESS и PREMIUM доступны фирменные цвета и логотип. Индивидуальный дизайн на PREMIUM — по согласованию.</p></details>
   </section>
   <section id="connect">
     <div class="connect-copy"><h2>Подключить ресторан</h2><p>Выберите тариф и напишите нам.</p></div>
