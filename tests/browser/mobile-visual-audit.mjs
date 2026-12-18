@@ -674,6 +674,7 @@ try {
       await sales.waitForFunction(()=>[...document.querySelectorAll("#hero-preview .mini-dish img")].length===3&&[...document.querySelectorAll("#hero-preview .mini-dish img")].every(img=>img.complete&&img.naturalWidth>0));
     }
     await sales.locator('[data-tour="edit"]').click();
+    if(width<=430)check(await sales.locator(".edit-preview").evaluate(el=>el.getBoundingClientRect().height<390),"mobile price demo compact");
     await sales.locator("#tour-price").fill("475");
     await sales.locator(".demo-action").click();
     check(await sales.locator("#hero-preview .mini-price").first().innerText()==="475 ₽","price updates on the menu preview");
@@ -697,9 +698,24 @@ try {
     check(await sales.locator("#plans .included").count()===0 && await sales.locator(".plan .features").count()===4,"features inside each plan");
     check(await sales.locator(".plan .features").evaluateAll(els=>els.every(el=>el.querySelectorAll("li").length>=7)),"complete feature lists");
     check(await sales.locator(".plan .price").allTextContents().then(v=>v.join("|")==="0 ₽ подключение|0 ₽ подключение|0 ₽ подключение|0 ₽ подключение"),"all setup fees are zero");
-    check(await sales.locator(".plan").evaluateAll(els=>els.every(el=>{const r=el.getBoundingClientRect();return r.left>=0&&r.right<=innerWidth+1;})),"all prices fit viewport");
-    if(width<=800)check(await sales.locator(".plan").evaluateAll(els=>els.every((el,i)=>i===0||el.getBoundingClientRect().top>els[i-1].getBoundingClientRect().bottom)),"mobile pricing stack");
-    else check(await sales.locator(".plan").evaluateAll(els=>els.every(el=>Math.abs(el.getBoundingClientRect().top-els[0].getBoundingClientRect().top)<2)),"desktop plans in one row");
+    if(width<=800){
+      check(await sales.locator("#pricing-track").evaluate(el=>el.scrollWidth>el.clientWidth),"mobile tariffs are swipeable");
+      check(await sales.locator("#pricing-prev").isDisabled(),"first tariff has no previous");
+      check(await sales.locator("#pricing-track").evaluate(el=>el.clientHeight<=el.firstElementChild.offsetHeight+24),"carousel fits selected card height");
+      await sales.locator("#pricing-next").click();
+      await sales.waitForFunction(()=>document.querySelector("#pricing-position").textContent==="2 / 4");
+      check(await sales.locator("#pricing-track").evaluate(el=>el.scrollLeft>0),"next button scrolls cards");
+      await sales.locator("#pricing-next").click();await sales.waitForFunction(()=>document.querySelector("#pricing-position").textContent==="3 / 4");
+      await sales.locator("#pricing-next").click();await sales.waitForFunction(()=>document.querySelector("#pricing-position").textContent==="4 / 4");
+      check(await sales.locator("#pricing-next").isDisabled(),"last tariff has no next");
+      await sales.locator("#pricing-prev").click();await sales.waitForFunction(()=>document.querySelector("#pricing-position").textContent==="3 / 4");
+      await sales.locator("#pricing-track").evaluate(el=>el.scrollTo({left:0,behavior:"instant"}));
+      await sales.waitForFunction(()=>document.querySelector("#pricing-position").textContent==="1 / 4");
+      await sales.screenshot({path:join(out,"commercial-carousel-"+width+".png"),animations:"disabled"});
+    }else{
+      check(await sales.locator(".plan").evaluateAll(els=>els.every(el=>{const r=el.getBoundingClientRect();return r.left>=0&&r.right<=innerWidth+1;})),"all prices fit desktop");
+      check(await sales.locator(".plan").evaluateAll(els=>els.every(el=>Math.abs(el.getBoundingClientRect().top-els[0].getBoundingClientRect().top)<2)),"desktop plans in one row");
+    }
     await sales.locator("#plans h2").scrollIntoViewIfNeeded();
     await sales.screenshot({path:join(out,"commercial-plans-"+width+".png"),animations:"disabled"});
     await sales.getByRole("button",{name:"Выбрать BUSINESS",exact:true}).click();
