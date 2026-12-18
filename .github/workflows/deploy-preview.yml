@@ -141,12 +141,15 @@ jobs:
           };
           const page = await get("/platform/info");
           const html = await page.text();
-          if (!html.includes("function buildMini(") || html.includes('document.createElement("iframe")')) throw Error("Old commercial page");
+          if (!html.includes("real-menu-frame") || !html.includes("function buildMini(")) throw Error("Commercial menu preview missing");
           if (page.redirected || page.url !== base + "/platform/info") throw Error("Unexpected commercial page redirect: " + page.url);
           if (page.headers.get("x-frame-options")?.toUpperCase() !== "DENY" || !page.headers.get("content-security-policy")?.includes("frame-ancestors 'none'")) throw Error("Frame protection missing: " + JSON.stringify({url:page.url,frame:page.headers.get("x-frame-options"),csp:page.headers.get("content-security-policy")}));
           const config = await (await get("/api/platform/contact")).json();
           if (!config.whatsapp || !config.instagram) throw Error("Commercial configuration missing");
           for (const theme of ["luxury","minimal","modern","warm","cartel"]) {
+            const demoPage = await get("/platform/demo/" + theme);
+            if (demoPage.headers.get("x-frame-options")?.toUpperCase() !== "SAMEORIGIN" || !demoPage.headers.get("content-security-policy")?.includes("frame-ancestors 'self'")) throw Error("Demo frame policy incorrect");
+            await demoPage.body?.cancel();
             const data = await (await get("/api/platform/demo/" + theme)).json();
             if (data.restaurant?.template_key !== theme) throw Error("Demo theme mismatch");
             const dishes = data.sections.flatMap(s => s.items).slice(0,3);
