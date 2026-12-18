@@ -154,6 +154,39 @@ nav .login{background:#fffdf8;border-color:#dce2d6}
 @media(max-width:1050px){.edit-preview{gap:8px}.edit-preview .tour-screen{padding:12px}}
 @media(max-width:800px){.hero{grid-template-columns:minmax(0,1fr)}.edit-preview .phone{width:min(100%,230px)}}
 @media(max-width:420px){.edit-preview{grid-template-columns:1fr}.edit-preview .phone{justify-self:center;width:min(100%,210px)}.edit-preview .tour-screen{max-width:300px;justify-self:center}.hero-preview:has(.edit-preview){padding:14px 0}}
+
+/* Full-width hero aligned with the approved concept */
+body{background:#f8f6ef}
+header{position:relative;z-index:2;color:#fff9e9;height:86px}
+.wordmark small{color:#c6d7bc}
+nav .login{background:transparent;color:#fff9e9;border:1px solid #d6e4c1}
+nav a:hover{color:#d4e5c4}
+.hero{width:100vw;margin-left:calc(50% - 50vw);margin-top:-86px;padding:115px max(32px,calc((100vw - 1500px)/2)) 64px;min-height:760px;grid-template-columns:minmax(0,.78fr) minmax(0,1.22fr);gap:28px;border:0;border-radius:0;box-shadow:none;background:linear-gradient(90deg,rgba(5,22,14,.65),rgba(5,22,14,.48)),url("/restaurant-hero.webp") center 62%/cover no-repeat,#173d30}
+.hero-copy{padding:24px 12px 24px 0;justify-content:center}
+.hero h1{font-size:clamp(48px,5vw,76px);font-weight:800;line-height:1.02;letter-spacing:-.065em;color:#fff7e7}
+.hero h1 span{color:#fff7e7}
+.lede{font-size:clamp(17px,1.6vw,24px);line-height:1.4;max-width:460px;color:#fff7e7;margin-top:30px}
+.hero .secondary-link{color:#fff7e7}
+.hero-card{margin:0;padding:22px 28px;border-radius:25px;background:#e9ecdc;border:1px solid rgba(255,255,255,.65);box-shadow:0 24px 55px -30px #071c13;min-height:610px}
+.tour-controls{max-width:630px;align-self:center;background:#f7f5ec;border-color:#daddcf}
+.hero-preview{flex:1;padding:18px 0;min-height:430px}
+.edit-preview{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px}
+.edit-preview .phone{width:min(100%,315px);justify-self:center;transform:none;border-radius:35px;padding:8px;background:#17271f}
+.edit-preview .mini-menu{min-height:390px;background:#faf6ed;color:#20362b;padding:15px;border-radius:25px}
+.edit-preview .mini-head{font-family:system-ui,sans-serif!important;font-size:18px}
+.edit-preview .mini-dish,.edit-preview .mini-dish.lead{display:grid;grid-template-columns:64px minmax(0,1fr);gap:10px;align-items:center;border-radius:10px;padding:6px;margin:7px 0;background:#fffdf8;border:1px solid #e5e4d7}
+.edit-preview .mini-dish img,.edit-preview .mini-dish.lead img,.edit-preview .mini-dish .mini-photo-fallback,.edit-preview .mini-dish.lead .mini-photo-fallback{width:64px;height:64px;border-radius:8px;object-fit:cover}
+.edit-preview .mini-dish>div,.edit-preview .mini-dish.lead>div{display:flex;align-items:center;justify-content:space-between;gap:6px;padding:0;min-width:0}.edit-preview .mini-dish strong{min-width:0}.edit-preview .mini-price{white-space:nowrap}
+.edit-preview .mini-price,.edit-preview .mini-dish.lead .mini-price{margin-top:5px}
+.edit-preview .tour-screen{max-width:350px;background:#f9f8ef;border:0;border-radius:20px;padding:25px;box-shadow:none}
+.edit-preview .tour-screen h3{font-size:22px;line-height:1.15}
+.edit-preview .tour-screen label{font-size:14px;font-weight:700;display:block;margin-bottom:8px}
+.edit-preview .tour-screen input{min-height:52px;font-size:20px}
+.edit-preview .tour-screen .demo-action{min-height:52px;font-size:15px}
+.demo-open{min-height:44px}
+@media(max-width:1050px){.hero{padding-inline:30px;gap:15px}.hero-card{padding:18px;min-height:540px}.hero h1{font-size:clamp(42px,5vw,65px)}.edit-preview{gap:10px}.edit-preview .tour-screen{padding:16px}.edit-preview .mini-dish,.edit-preview .mini-dish.lead{grid-template-columns:48px minmax(0,1fr)}.edit-preview .mini-dish img,.edit-preview .mini-dish.lead img,.edit-preview .mini-dish .mini-photo-fallback,.edit-preview .mini-dish.lead .mini-photo-fallback{width:48px;height:48px}}
+@media(max-width:800px){header{height:66px}.hero{margin-top:-66px;padding:92px 14px 14px;grid-template-columns:minmax(0,1fr);min-height:0}.hero-copy{padding:15px 10px 24px}.hero h1{font-size:clamp(39px,9vw,60px)}.lede{font-size:16px;margin-top:16px}.hero-card{padding:14px;min-height:0}.hero-preview{min-height:0}.edit-preview{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.edit-preview .phone{width:min(100%,235px)}.edit-preview .mini-menu{min-height:0;padding:9px}.edit-preview .tour-screen{padding:14px}.edit-preview .tour-screen h3{font-size:17px}}
+@media(max-width:420px){.hero{padding-inline:10px}.hero-copy{padding-inline:8px}.edit-preview{grid-template-columns:minmax(0,1fr)}.edit-preview .phone{width:min(100%,245px);justify-self:center}.edit-preview .tour-screen{max-width:100%;width:100%}.hero h1{font-size:clamp(35px,9vw,39px)}}
 </style>
 </head>
 <body>
@@ -165,13 +198,13 @@ nav .login{background:#fffdf8;border-color:#dce2d6}
   <div class="hero">
     <div class="hero-copy">
       <h1>QR-меню, <span>которое хочется открыть.</span></h1>
-      <p class="lede">Красивое меню для гостей и удобные инструменты для вашего ресторана.</p><p class="hero-benefits">Меню <span>•</span> Стоп-лист <span>•</span> Аналитика</p>
+      <p class="lede">Меню, стоп-лист и аналитика<br>для вашего ресторана.</p>
       <div class="actions"><a class="button light" href="#connect" id="trial-cta">Начать бесплатно</a><a class="secondary-link" href="#demos">Попробовать демо <span aria-hidden="true">↗</span></a></div>
       <p class="trial-note">До 15 блюд бесплатно, без ограничения срока.</p>
     </div>
     <div class="hero-card" id="demos">
-      <div class="demo-header"><span>Возможности для ресторана</span><span>Интерактивный пример</span></div>
-      <div class="tour-controls" role="group" aria-label="Возможности продукта"><button type="button" data-tour="menu" aria-pressed="true">Меню</button><button type="button" data-tour="edit" aria-pressed="false">Правка цен</button><button type="button" data-tour="analytics" aria-pressed="false">Аналитика</button></div>
+      
+      <div class="tour-controls" role="group" aria-label="Возможности продукта"><button type="button" data-tour="menu" aria-pressed="false">Меню</button><button type="button" data-tour="edit" aria-pressed="true">Правка цен</button><button type="button" data-tour="analytics" aria-pressed="false">Аналитика</button></div>
       <div class="hero-theme-controls" role="group" aria-label="Дизайн меню">
         <button type="button" data-hero-theme="luxury" aria-pressed="true">Luxury</button>
         <button type="button" data-hero-theme="minimal" aria-pressed="false">Minimal</button>
@@ -260,7 +293,7 @@ function buildMini(menu,theme){
  return phone;
 }
 const heroButtons=[...document.querySelectorAll("[data-hero-theme]")],heroPreview=document.querySelector("#hero-preview"),heroOpen=document.querySelector("#hero-open");
-const demoResults=new Map();let activeDemo="luxury",activeTour="menu",run=null,ready=false;
+const demoResults=new Map();let activeDemo="luxury",activeTour="edit",run=null,ready=false;
 function demoHref(theme){return run?"/preview-"+theme+"-"+run:"/platform/demo/"+theme;}
 function renderDemo(theme){
  if(activeTour!=="menu")return;
@@ -269,13 +302,13 @@ function renderDemo(theme){
  else {heroPreview.replaceChildren(node("div","preview-message",state?.failed?"Миниатюра недоступна. Откройте полное меню.":"Загружаем меню…"));heroPreview.setAttribute("aria-busy",state?.failed?"false":"true");}
 }
 function updateHero(theme){
- activeDemo=theme;heroButtons.forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.heroTheme===theme)));renderDemo(theme);
+ activeDemo=theme;heroOpen.href=demoHref(theme);heroButtons.forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.heroTheme===theme)));renderDemo(theme);
  if(!ready||demoResults.has(theme))return;
  const state={menu:null,failed:false};demoResults.set(theme,state);
  fetch(run?"/api/public"+demoHref(theme)+"/menu":"/api/platform/demo/"+theme,{cache:"no-store"})
   .then(r=>{if(!r.ok)throw Error("demo unavailable");return r.json();})
-  .then(menu=>{if(menu.restaurant?.template_key!==theme||!Array.isArray(menu.sections)||!menu.sections.some(s=>Array.isArray(s.items)&&s.items.length))throw Error("invalid demo");state.menu=menu;if(activeDemo===theme)renderDemo(theme);})
-  .catch(()=>{state.failed=true;if(activeDemo===theme)renderDemo(theme);});
+  .then(menu=>{if(menu.restaurant?.template_key!==theme||!Array.isArray(menu.sections)||!menu.sections.some(s=>Array.isArray(s.items)&&s.items.length))throw Error("invalid demo");state.menu=menu;if(activeDemo===theme){if(activeTour==="edit")showTour("edit");else renderDemo(theme);}})
+  .catch(()=>{state.failed=true;if(activeDemo===theme){if(activeTour==="edit")showTour("edit");else renderDemo(theme);}});
 }
 heroButtons.forEach(b=>b.addEventListener("click",()=>updateHero(b.dataset.heroTheme)));
 
@@ -296,7 +329,7 @@ function showTour(mode){
    const button=node("button","demo-action","Изменить цену");button.type="button";const status=node("p","tour-note");status.setAttribute("role","status");
    button.onclick=()=>{const v=Number(field.value);if(!Number.isInteger(v)||v<1||v>99999){status.textContent="Укажите целую цену от 1 до 99 999 ₽.";return;}price.textContent=v+" "+(sample.restaurant.currency||"₽");status.textContent="Цена в примере обновлена. В настоящем меню нужно сохранить изменения.";};
    panel.append(button,status);wrap.append(panel);
-  }else{panel.append(node("p","","Пример меню загружается. Вернитесь во вкладку «Меню» и попробуйте ещё раз."));wrap.append(panel);}
+  }else{panel.append(node("p","",state?.failed?"Не удалось загрузить пример. Откройте полное меню.":"Загружаем пример меню…"));wrap.append(panel);}
   heroPreview.replaceChildren(wrap);return;
  }else{
   panel.append(node("h3","","Аналитика меню"),node("p","","Пример данных за 7 дней"));

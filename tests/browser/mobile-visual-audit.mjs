@@ -652,6 +652,11 @@ try {
     check(await sales.locator(".plan").count()===4,"four commercial plans");
     check(await sales.locator("[data-hero-theme]").count()===5,"five interactive commercial designs");
     check(await sales.locator("#demos").count()===1&&await sales.locator("#demo-catalog").count()===0,"one demo gallery");
+    await sales.locator("#tour-price").waitFor();
+    check(await sales.locator('[data-tour="edit"]').getAttribute("aria-pressed")==="true","price demo is visible on entry");
+    await sales.waitForFunction(()=>{const images=[...document.querySelectorAll("#hero-preview .mini-dish img")];return images.length===3&&images.every(img=>img.complete&&img.naturalWidth>0)});
+    await sales.screenshot({path:join(out,"commercial-initial-"+width+".png"),animations:"disabled",fullPage:false});
+    await sales.locator('[data-tour="menu"]').click();
     const mini=sales.locator("#hero-preview .mini-menu");
     await mini.waitFor();
     check(await sales.locator("#hero-preview .mini-dish").count()===3,"hero has populated menu sample");
