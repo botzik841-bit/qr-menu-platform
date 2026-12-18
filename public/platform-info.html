@@ -63,6 +63,36 @@ footer{border-top:1px solid var(--line);padding:18px 0 30px;display:flex;justify
 @media(max-width:410px){nav{gap:12px}.hero-copy{padding:25px 18px 20px}.hero h1{font-size:clamp(29px,9vw,37px)}.hero-card{padding:10px}.hero-theme-controls{gap:2px;padding:3px}.hero-theme-controls button{font-size:11px;padding-inline:2px}.hero .secondary-link{font-size:13px}.actions .button{padding:11px 15px;min-height:44px;font-size:13px}.demo-header span:last-child{font-size:11px}.request-fields{grid-template-columns:1fr}}
 @media(max-width:340px){header,main,footer{width:calc(100% - 20px)}.wordmark{font-size:19px}.wordmark small{font-size:10px}nav{font-size:12px;gap:9px}nav .login{padding:6px 9px}.hero h1{font-size:29px}.hero-copy{padding:23px 15px 17px}.hero .secondary-link{font-size:12px}.hero-theme-controls button{font-size:10px}.plan{padding:16px}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important}}
+
+/* Commercial page: focused product demo and complete comparable plans. */
+body{background:#f8f6ef}
+.hero{background:radial-gradient(ellipse at 17% 1%,#315740 0%,#173d30 45%,#102e25 100%);border:1px solid #284d3c;box-shadow:0 20px 60px -45px #15372a99}
+.hero h1{font-weight:780;letter-spacing:-.075em;line-height:.99}
+.hero h1 span{color:#c4d8b8}
+.hero-card{background:radial-gradient(ellipse at 50% 36%,#fff6da 0%,#e5ead7 52%,#c6d7c2 100%);border:1px solid #f9fae9;box-shadow:inset 0 0 45px #ffffff31}
+.actions .button{min-height:52px;padding-inline:24px;box-shadow:0 10px 24px -13px #071e1690}
+.phone{box-shadow:0 32px 60px -25px #18382eb5,0 2px 5px #16382e30;transform:rotate(-2deg);transition:transform .25s}
+.hero-card:hover .phone{transform:rotate(0)}
+#plans{padding-top:72px}
+.plans{gap:16px}
+.plan{padding:28px;border-radius:26px;gap:18px;box-shadow:0 12px 40px -32px #16382e38}
+.plan-head{min-height:56px}
+.plan-head h3{font-size:18px;letter-spacing:.045em}
+.plan-head p{font-size:13px;color:var(--muted);margin-top:4px}
+.plan .monthly{font-size:clamp(32px,3.5vw,48px);letter-spacing:-.07em}
+.plan .price{margin-top:6px}
+.plan .features{gap:10px;padding-top:18px;font-size:14px}
+.plan.featured{background:#16382e;color:#fffdf8;border-color:#16382e;box-shadow:0 20px 45px -27px #16382e9e}
+.plan.featured .plan-head p,.plan.featured .price span{color:#bcd0bc}
+.plan.featured .features{border-color:#426453}
+.plan.featured .features li::before{color:#b9e3af}
+.plan.featured .button{background:#d9e8ce;color:#16382e}
+.plan.featured .button:hover{background:#eef5e7}
+.plan .button{min-height:48px;border-radius:14px;margin-top:0}.plan .features{flex:1}
+@media(max-width:1050px){.plan{padding:20px}.plan .monthly{font-size:36px}}
+@media(max-width:800px){#plans{padding-top:39px}.plans{gap:14px}.plan{padding:20px;gap:14px}.plan-head{min-height:0}.plan .features{gap:7px;padding-top:12px}.hero h1{line-height:1.02}.phone{transform:none}.actions .button{min-height:46px}}
+@media(max-width:340px){.plan{padding:17px}.hero h1{font-size:29px}}
+@media(prefers-reduced-motion:reduce){.phone{transform:none}}
 </style>
 </head>
 <body>
@@ -73,10 +103,10 @@ footer{border-top:1px solid var(--line);padding:18px 0 30px;display:flex;justify
 <main>
   <div class="hero">
     <div class="hero-copy">
-      <h1>QR-меню <span>для ресторанов.</span></h1>
-      <p class="lede">Гости выбирают блюда. Вы обновляете цены и фото по тому же QR-коду.</p>
-      <div class="actions"><a class="button light" href="#connect" id="trial-cta">15 дней бесплатно</a></div>
-      <p class="trial-note">BUSINESS для первых 5 заведений. Без предоплаты и автосписаний.</p>
+      <h1>Ваше меню. <span>Всегда актуально.</span></h1>
+      <p class="lede">QR-меню для ресторанов. Меняйте цены, фотографии и блюда без перепечатки QR-кодов.</p>
+      <div class="actions"><a class="button light" href="#connect" id="trial-cta">Начать бесплатно</a></div>
+      <p class="trial-note">До 15 блюд бесплатно, без ограничения срока.</p>
     </div>
     <div class="hero-card" id="demos">
       <div class="demo-header"><span>Живое демо</span><span>5 дизайнов</span></div>
@@ -92,39 +122,38 @@ footer{border-top:1px solid var(--line);padding:18px 0 30px;display:flex;justify
     </div>
   </div>
   <section id="plans">
-    <div class="section-head"><h2>Тарифы</h2><p>Первый месяц включён в подключение.</p></div>
-    <div class="included"><strong>В каждом тарифе</strong><span>5 дизайнов и поиск</span><span>Редактор, импорт списком и фото</span><span>Избранное</span><span>QR и таблички</span><span>Хостинг</span></div>
+    <div class="section-head"><h2>Выберите свой тариф</h2><p>Подключение бесплатно на всех тарифах.</p></div>
     <div class="plans">
       <article class="plan">
-        <h3>START</h3>
-        <div><div class="monthly">490 ₽ <small>/ мес.</small></div><div class="price">4 900 ₽ <span>подключение</span></div></div>
-        <ul class="features"><li>Самостоятельные правки меню</li><li>Массовое изменение цен</li></ul>
-        <button class="button outline choose" data-plan="START">Выбрать START</button>
+        <div class="plan-head"><h3>FREE</h3><p>Для маленькой кофейни</p></div>
+        <div><div class="monthly">0 ₽ <small>навсегда</small></div><div class="price">0 ₽ <span>подключение</span></div></div>
+        <button class="button outline choose" data-plan="FREE">Начать бесплатно</button>
+        <ul class="features"><li>До 15 блюд</li><li>1 готовый дизайн</li><li>Поиск и категории</li><li>Фото блюд</li><li>Редактор меню</li><li>Постоянный QR-код</li><li>Хостинг меню</li></ul>
       </article>
       <article class="plan featured">
-        <h3>BUSINESS</h3>
-        <div><div class="monthly">690 ₽ <small>/ мес.</small></div><div class="price">7 900 ₽ <span>подключение</span></div></div>
-        <ul class="features"><li>Всё из START</li><li>Калькулятор корзины</li><li>Открытия меню и популярные часы</li></ul>
-        <button class="button choose" data-plan="BUSINESS">Выбрать BUSINESS</button>
+        <div class="plan-head"><h3>START</h3><p>Для полноценного меню</p></div>
+        <div><div class="monthly">1 900 ₽ <small>/ мес.</small></div><div class="price">0 ₽ <span>подключение</span></div></div>
+        <button class="button choose" data-plan="START">Выбрать START</button>
+        <ul class="features"><li>До 100 блюд</li><li>Все 5 дизайнов</li><li>Поиск, категории и избранное</li><li>Фото блюд</li><li>Редактор и импорт списком</li><li>Массовое изменение цен</li><li>QR по столам и таблички</li><li>Калькулятор корзины</li><li>Базовая аналитика</li><li>Хостинг меню</li></ul>
       </article>
       <article class="plan">
-        <h3>PREMIUM</h3>
-        <div><div class="monthly">990 ₽ <small>/ мес.</small></div><div class="price">11 900 ₽ <span>подключение</span></div></div>
-        <ul class="features"><li>Всё из BUSINESS</li><li>Логотип и фирменные цвета</li><li>Расширенная аналитика и поддержка</li></ul>
-        <button class="button outline choose" data-plan="PREMIUM">Выбрать PREMIUM</button>
+        <div class="plan-head"><h3>BUSINESS</h3><p>Для ресторанов с фирменным стилем</p></div>
+        <div><div class="monthly">2 900 ₽ <small>/ мес.</small></div><div class="price">0 ₽ <span>подключение</span></div></div>
+        <button class="button outline choose" data-plan="BUSINESS">Выбрать BUSINESS</button>
+        <ul class="features"><li>Расширенный лимит блюд</li><li>Все 5 дизайнов</li><li>Поиск, категории и избранное</li><li>Фото блюд</li><li>Редактор и импорт списком</li><li>Массовое изменение цен</li><li>QR по столам и таблички</li><li>Калькулятор корзины</li><li>Расширенная аналитика</li><li>Логотип и фирменные цвета</li><li>Поддержка</li><li>Хостинг меню</li></ul>
       </article>
     </div>
-    <p class="pricing-notes">После пробного периода действуют условия BUSINESS при вашем согласии. Корзина считает стоимость, заказы не отправляет. Статистика открытий приблизительная.</p>
+    <p class="pricing-notes">Корзина считает стоимость, заказы не отправляет. Статистика открытий приблизительная.</p>
   </section>
   <section id="connect">
     <div class="connect-copy"><h2>Подключить ресторан</h2><p>Выберите тариф и напишите нам.</p></div>
     <div class="request-box">
       <div class="request-fields">
-        <div><label for="request-plan">Тариф</label><select id="request-plan"><option>START</option><option>BUSINESS</option><option value="TRIAL">15 дней BUSINESS бесплатно</option><option>PREMIUM</option></select></div>
+        <div><label for="request-plan">Тариф</label><select id="request-plan"><option>FREE</option><option>START</option><option>BUSINESS</option></select></div>
         <div><label for="restaurant-name">Название (необязательно)</label><input id="restaurant-name" maxlength="120" autocomplete="organization" placeholder="Ваш ресторан"></div>
       </div>
       <div class="contact-actions"><a class="button light" id="whatsapp-contact" target="_blank" rel="noopener noreferrer" hidden>WhatsApp ↗</a><a class="button ig" id="instagram-contact" target="_blank" rel="noopener noreferrer" hidden>Instagram ↗</a></div>
-      <details class="message-details"><summary>Текст заявки</summary><textarea id="request-text" aria-label="Текст заявки" readonly>Здравствуйте! Хочу подключить QR menu chr, тариф START.</textarea></details>
+      <details class="message-details"><summary>Текст заявки</summary><textarea id="request-text" aria-label="Текст заявки" readonly>Здравствуйте! Хочу подключить QR menu chr, тариф FREE.</textarea></details>
       <p id="contact-note" role="status">Загружаем контакты…</p>
     </div>
   </section>
@@ -134,14 +163,14 @@ footer{border-top:1px solid var(--line);padding:18px 0 30px;display:flex;justify
 const select=document.querySelector("#request-plan"),requestText=document.querySelector("#request-text"),restaurantName=document.querySelector("#restaurant-name"),wa=document.querySelector("#whatsapp-contact"),ig=document.querySelector("#instagram-contact"),note=document.querySelector("#contact-note");
 let contact={};
 function updateRequest(){
- requestText.value=(select.value==="TRIAL"?"Здравствуйте! Хочу попробовать BUSINESS бесплатно на 15 дней.":"Здравствуйте! Хочу подключить QR menu chr, тариф "+select.value+".")+(restaurantName.value.trim()?" Название ресторана: "+restaurantName.value.trim():"");
+ requestText.value=("Здравствуйте! Хочу подключить QR menu chr, тариф "+select.value+".")+(restaurantName.value.trim()?" Название ресторана: "+restaurantName.value.trim():"");
  if(/^\d{7,15}$/.test(contact.whatsapp||"")){wa.href="https://wa.me/"+contact.whatsapp+"?text="+encodeURIComponent(requestText.value);wa.hidden=false;}
  if(/^[A-Za-z0-9._]{1,30}$/.test(contact.instagram||"")){ig.href="https://ig.me/m/"+contact.instagram;ig.hidden=false;}
  note.textContent=!wa.hidden?"WhatsApp — готовое сообщение." : !ig.hidden?"В Instagram укажите выбранный тариф.":"Контакты пока недоступны.";
  if(!ig.hidden&&!wa.hidden)note.textContent="В WhatsApp текст заполнится. В Instagram укажите тариф.";
 }
 function choosePlan(plan){select.value=plan;updateRequest();}
-document.querySelector("#trial-cta").addEventListener("click",()=>choosePlan("TRIAL"));
+document.querySelector("#trial-cta").addEventListener("click",()=>choosePlan("FREE"));
 select.onchange=updateRequest;restaurantName.addEventListener("input",updateRequest);
 document.querySelectorAll(".choose").forEach(button=>button.onclick=()=>{choosePlan(button.dataset.plan);document.querySelector("#connect").scrollIntoView({behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"instant":"smooth"});select.focus({preventScroll:true});});
 function node(tag,cls,value){const el=document.createElement(tag);if(cls)el.className=cls;if(value!==undefined)el.textContent=value;return el;}
