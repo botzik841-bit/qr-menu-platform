@@ -1,7 +1,7 @@
 import { BodyTooLarge, readBoundedText, readBoundedBytes } from "./request-body.js";
 import { snapshotStatement } from "./snapshot.js";
 import { hashPassword } from "./auth.js";
-import { getPlan, planKey } from "./plans.js";
+import { getPlan, rowPlan, dbPlanKey } from "./plans.js";
 import { listRestaurants, restaurantBilling, recordPayment } from "./billing.js";
 
 // ---------- Settings ----------
@@ -195,10 +195,12 @@ async function onboardRestaurant(request, env) {
   const body = await readJsonObject(request);
   const slug = slugOf(body.slug);
   const name = text(body.name, "name", { max: 80, required: true });
-  const plan=getPlan(body.plan_key===undefined?"start":body.plan_key);
-  if(!plan)throw invalid("plan_key","plan_key must be start, business or premium");
+  const version=body.offer_version===undefined?1:body.offer_version;
+  const plan=getPlan(body.plan_key===undefined?(version===3?"free":"start"):body.plan_key,version);
+  if(!plan)throw invalid("plan_key","Invalid plan or offer version");
   const templateKey = body.template_key === undefined ? "minimal" : body.template_key;
   if (typeof templateKey !== "string" || !TEMPLATE_RE.test(templateKey)) throw invalid("template_key", "template_key must match [a-z0-9-]{1,32}");
+  if(version===3&&(!["minimal","luxury","modern","warm","cartel"].includes(templateKey)||(plan.plan_key==="free"&&templateKey!=="minimal")))throw invalid("template_key","FREE includes only Minimal; choose a permitted design");
   const currency = body.currency === undefined ? "₺" : text(body.currency, "currency", { max: 8, required: true });
   const timezone = body.timezone === undefined ? "Europe/Istanbul" : body.timezone;
   try { new Intl.DateTimeFormat("en", { timeZone: timezone }); } catch { throw invalid("timezone", "timezone must be a valid IANA zone, e.g. Europe/Istanbul"); }
@@ -214,8 +216,8 @@ async function onboardRestaurant(request, env) {
   const userId = existing?.id || crypto.randomUUID();
   const restaurantId = crypto.randomUUID();
   const statements = [
-    env.DB.prepare("INSERT INTO restaurants (id, slug, name, template_key, currency, timezone, plan_key, cart_enabled, analytics_level) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9)")
-      .bind(restaurantId, slug, name, templateKey, currency, timezone, plan.plan_key, Number(plan.cart_enabled), plan.analytics_level),
+    env.DB.prepare("INSERT INTO restaurants (id, slug, name, template_key, currency, timezone, plan_key, cart_enabled, analytics_level, offer_version) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10)")
+      .bind(restaurantId, slug, name, templateKey, currency, timezone, dbPlanKey(plan), Number(plan.cart_enabled), plan.analytics_level, version),
     snapshotStatement(env.DB, restaurantId)
   ];
   if (!existing) {
@@ -243,10 +245,12 @@ async function createRestaurant(request, env) {
   const body = await readJsonObject(request);
   const slug = slugOf(body.slug);
   const name = text(body.name, "name", { max: 80, required: true });
-  const plan=getPlan(body.plan_key===undefined?"start":body.plan_key);
-  if(!plan)throw invalid("plan_key","plan_key must be start, business or premium");
+  const version=body.offer_version===undefined?1:body.offer_version;
+  const plan=getPlan(body.plan_key===undefined?(version===3?"free":"start"):body.plan_key,version);
+  if(!plan)throw invalid("plan_key","Invalid plan or offer version");
   const templateKey = body.template_key === undefined ? "minimal" : body.template_key;
   if (typeof templateKey !== "string" || !TEMPLATE_RE.test(templateKey)) throw invalid("template_key", "template_key must match [a-z0-9-]{1,32}");
+  if(version===3&&(!["minimal","luxury","modern","warm","cartel"].includes(templateKey)||(plan.plan_key==="free"&&templateKey!=="minimal")))throw invalid("template_key","FREE includes only Minimal; choose a permitted design");
   const currency = body.currency === undefined ? "₽" : text(body.currency, "currency", { max: 8, required: true });
   const timezone = body.timezone === undefined ? "Europe/Moscow" : body.timezone;
   try { new Intl.DateTimeFormat("en", { timeZone: timezone }); } catch { throw invalid("timezone", "timezone must be a valid IANA zone, e.g. Europe/Moscow"); }
@@ -255,8 +259,8 @@ async function createRestaurant(request, env) {
   try {
     await env.DB.batch([
       env.DB.prepare(
-        "INSERT INTO restaurants (id, slug, name, template_key, currency, timezone, plan_key, cart_enabled, analytics_level) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9)"
-      ).bind(id, slug, name, templateKey, currency, timezone, plan.plan_key, Number(plan.cart_enabled), plan.analytics_level),
+        "INSERT INTO restaurants (id, slug, name, template_key, currency, timezone, plan_key, cart_enabled, analytics_level, offer_version) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10)"
+      ).bind(id, slug, name, templateKey, currency, timezone, dbPlanKey(plan), Number(plan.cart_enabled), plan.analytics_level, version),
       snapshotStatement(env.DB, id) // empty-but-valid snapshot, so /api/public/:slug/menu answers 200 right away
     ]);
   } catch (err) {
@@ -426,9 +430,9 @@ async function replaceMenu(request, env, slug) {
 async function setRestaurantCart(request, env, slug) {
   const body = await readJsonObject(request);
   if (typeof body.enabled !== "boolean") throw invalid("enabled", "enabled must be a boolean");
-  const restaurant = await env.DB.prepare("SELECT id, slug, plan_key, cart_enabled, analytics_level FROM restaurants WHERE slug = ?1 LIMIT 1").bind(slug).first();
+  const restaurant = await env.DB.prepare("SELECT id, slug, plan_key, cart_enabled, analytics_level, offer_version FROM restaurants WHERE slug = ?1 LIMIT 1").bind(slug).first();
   if (!restaurant) throw new HttpError(404, "restaurant_not_found", "Restaurant not found");
-  if (restaurant.plan_key && getPlan(restaurant.plan_key)?.cart_enabled !== body.enabled) {
+  if (rowPlan(restaurant) && rowPlan(restaurant)?.cart_enabled !== body.enabled) {
     throw new HttpError(409,"managed_plan","Change the restaurant plan instead");
   }
   if (body.enabled && SNAPSHOT_LOCKED_SLUGS.has(restaurant.slug)) {
@@ -443,26 +447,27 @@ async function setRestaurantCart(request, env, slug) {
 async function setRestaurantAnalytics(request, env, slug) {
   const body=await readJsonObject(request);
   if(!["off","basic","advanced"].includes(body.level))throw invalid("level","level must be off, basic or advanced");
-  const restaurant=await env.DB.prepare("SELECT id, slug, plan_key, cart_enabled, analytics_level FROM restaurants WHERE slug = ?1 LIMIT 1").bind(slug).first();
+  const restaurant=await env.DB.prepare("SELECT id, slug, plan_key, cart_enabled, analytics_level, offer_version FROM restaurants WHERE slug = ?1 LIMIT 1").bind(slug).first();
   if(!restaurant)throw new HttpError(404,"restaurant_not_found","Restaurant not found");
-  if(restaurant.plan_key && getPlan(restaurant.plan_key)?.analytics_level!==body.level)throw new HttpError(409,"managed_plan","Change the restaurant plan instead");
+  if(rowPlan(restaurant) && rowPlan(restaurant)?.analytics_level!==body.level)throw new HttpError(409,"managed_plan","Change the restaurant plan instead");
   if(restaurant.slug==="cartel"&&body.level!=="off")throw new HttpError(409,"legacy_analytics_locked","Legacy menu does not support analytics");
   await env.DB.prepare("UPDATE restaurants SET analytics_level = ?1 WHERE id = ?2").bind(body.level,restaurant.id).run();
   return json({ok:true,restaurant:slug,analytics_level:body.level});
 }
 
 async function restaurantPlan(request,env,slug){
-  const restaurant=await env.DB.prepare("SELECT id, slug, plan_key, cart_enabled, analytics_level FROM restaurants WHERE slug = ?1 LIMIT 1").bind(slug).first();
+  const restaurant=await env.DB.prepare("SELECT id, slug, plan_key, cart_enabled, analytics_level, offer_version FROM restaurants WHERE slug = ?1 LIMIT 1").bind(slug).first();
   if(!restaurant)throw new HttpError(404,"restaurant_not_found","Restaurant not found");
-  if(request.method==="GET")return json({restaurant:slug,plan_key:planKey(restaurant.plan_key),cart_enabled:restaurant.cart_enabled===1,analytics_level:restaurant.analytics_level,legacy_locked:SNAPSHOT_LOCKED_SLUGS.has(slug)});
+  if(request.method==="GET")return json({restaurant:slug,plan_key:rowPlan(restaurant)?.plan_key??null,cart_enabled:restaurant.cart_enabled===1,analytics_level:restaurant.analytics_level,...(restaurant.offer_version===3?{offer_version:3,dish_limit:rowPlan(restaurant)?.dish_limit}:{}),legacy_locked:SNAPSHOT_LOCKED_SLUGS.has(slug)});
   if(request.method!=="PUT")throw new HttpError(405,"method_not_allowed","Use GET or PUT",{headers:{allow:"GET, PUT"}});
   const body=await readJsonObject(request);
-  const plan=getPlan(body.plan_key);
-  if(!plan)throw invalid("plan_key","plan_key must be start, business or premium");
+  const plan=getPlan(body.plan_key,restaurant.offer_version);
+  if(!plan)throw invalid("plan_key","Invalid plan for this restaurant’s offer version");
+  if(body.offer_version!==undefined&&body.offer_version!==restaurant.offer_version)throw new HttpError(409,"offer_version_locked","Existing terms must be preserved");
   if(SNAPSHOT_LOCKED_SLUGS.has(restaurant.slug))throw new HttpError(409,"legacy_plan_locked","Legacy restaurant must be migrated before assigning a plan");
   // One atomic UPDATE preserves menu content, IDs, images, URL and analytics history.
-  await env.DB.prepare("UPDATE restaurants SET plan_key = ?1, cart_enabled = ?2, analytics_level = ?3, updated_at = CURRENT_TIMESTAMP WHERE id = ?4")
-    .bind(plan.plan_key,Number(plan.cart_enabled),plan.analytics_level,restaurant.id).run();
+  await env.DB.prepare("UPDATE restaurants SET plan_key = ?1, cart_enabled = ?2, analytics_level = ?3, template_key=CASE WHEN offer_version=3 AND ?1 IS NULL THEN 'minimal' ELSE template_key END, updated_at = CURRENT_TIMESTAMP WHERE id = ?4")
+    .bind(dbPlanKey(plan),Number(plan.cart_enabled),plan.analytics_level,restaurant.id).run();
   return json({ok:true,restaurant:slug,...plan});
 }
 
@@ -543,6 +548,8 @@ export async function handleAdmin(request, env, path) {
       return json({ error: err.code, message: err.message, ...rest }, err.status, headers || {});
     }
     const databaseMessage = String(err && err.message || err || "");
+    if(/dish_limit_exceeded/.test(databaseMessage))return json({error:"dish_limit_exceeded",message:"Лимит блюд тарифа превышен. Изменения не сохранены."},409);
+    if(/plan_features_mismatch|offer_version_locked/.test(databaseMessage))return json({error:"managed_plan",message:"Операция не разрешена текущим тарифом."},409);
     if (/Network connection lost|Replica disconnected from primary|D1 DB reset because its code was updated|Internal error while starting up D1 DB storage caused object to be reset|Internal error in D1 DB storage caused object to be reset|Cannot resolve D1 DB due to transient issue on remote node|D1 DB is overloaded\. (?:Requests queued for too long|Too many requests queued)|D1 DB is overloaded\. Too many resources consumed within a 10 second window|D1 DB's isolate exceeded its memory limit and was reset|SQLITE_BUSY|SQLITE_LOCKED|database is locked|database is busy|\b7429\b/i.test(databaseMessage)) {
       console.error("admin database temporarily unavailable", err && err.message);
       return json({ error: "database_unavailable", message: "Database temporarily unavailable" }, 503, { "retry-after": "5" });

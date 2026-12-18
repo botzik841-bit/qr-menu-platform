@@ -205,7 +205,7 @@ for (const path of ["/dashboard", "/platform-admin"]) {
 }
 const salesPage=await request("/platform/info");
 const salesText=salesPage.raw.replace(/<[^>]*>/g," ").replace(/\s+/g," ");
-for(const price of ["490 ₽ / мес.","690 ₽ / мес.","990 ₽ / мес.","4 900 ₽ подключение","7 900 ₽ подключение","11 900 ₽ подключение"]){
+for(const price of ["0 ₽ навсегда","990 ₽ / мес.","1 900 ₽ / мес.","2 900 ₽ / мес.","0 ₽ подключение"]){
   if(!salesText.includes(price))throw Error("Commercial preview price missing: "+price);
 }
 if(!salesPage.raw.includes('meta name="robots" content="noindex,nofollow"'))throw Error("Commercial preview robots protection missing");

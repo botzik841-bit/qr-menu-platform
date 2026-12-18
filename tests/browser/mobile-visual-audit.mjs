@@ -614,7 +614,7 @@ try {
     await sales.route("**/api/platform/contact",route=>route.fulfill({json:{whatsapp:"12025550123",instagram:"fixture_contact",demo_run:"12345"}}));
     await sales.goto(origin+"/platform/info");
     await sales.locator("#whatsapp-contact").waitFor({state:"visible"});
-    check(await sales.locator(".plan").count()===3,"three commercial plans");
+    check(await sales.locator(".plan").count()===4,"four commercial plans");
     check(await sales.locator("[data-hero-theme]").count()===5,"five interactive commercial designs");
     check(await sales.locator("#demos").count()===1&&await sales.locator("#demo-catalog").count()===0,"one demo gallery");
     const mini=sales.locator("#hero-preview .mini-menu");
@@ -637,13 +637,13 @@ try {
     check(await sales.locator("#request-plan").inputValue()==="FREE","free CTA selects FREE");
     check((await sales.locator("#request-text").inputValue()).includes("FREE"),"free request is explicit");
     check(await sales.locator("#faq").count()===0&&await sales.locator(".pricing-notes").innerText().then(v=>v.includes("заказы не отправляет")),"concise honest limitations");
-    check(await sales.locator(".plan .monthly").allTextContents().then(values=>values.join("|")==="0 ₽ навсегда|1 900 ₽ / мес.|2 900 ₽ / мес."),"approved commercial prices");
+    check(await sales.locator(".plan .monthly").allTextContents().then(values=>values.join("|")==="0 ₽ навсегда|990 ₽ / мес.|1 900 ₽ / мес.|2 900 ₽ / мес."),"approved commercial prices");
     check(await sales.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth),"commercial page no horizontal overflow");
     check(await sales.locator(".wordmark").textContent().then(t=>t.trim().replace(/\s+/g," ").toLowerCase()==="qr menu chr"),"commercial brand");
     check(await sales.locator("#plans .section-head").innerText().then(v=>v.includes("Подключение бесплатно")),"free setup disclosed");
-    check(await sales.locator("#plans .included").count()===0 && await sales.locator(".plan .features").count()===3,"features inside each plan");
+    check(await sales.locator("#plans .included").count()===0 && await sales.locator(".plan .features").count()===4,"features inside each plan");
     check(await sales.locator(".plan .features").evaluateAll(els=>els.every(el=>el.querySelectorAll("li").length>=7)),"complete feature lists");
-    check(await sales.locator(".plan .price").allTextContents().then(v=>v.join("|")==="0 ₽ подключение|0 ₽ подключение|0 ₽ подключение"),"all setup fees are zero");
+    check(await sales.locator(".plan .price").allTextContents().then(v=>v.join("|")==="0 ₽ подключение|0 ₽ подключение|0 ₽ подключение|0 ₽ подключение"),"all setup fees are zero");
     check(await sales.locator(".plan").evaluateAll(els=>els.every(el=>{const r=el.getBoundingClientRect();return r.left>=0&&r.right<=innerWidth+1;})),"all prices fit viewport");
     if(width<=800)check(await sales.locator(".plan").evaluateAll(els=>els.every((el,i)=>i===0||el.getBoundingClientRect().top>els[i-1].getBoundingClientRect().bottom)),"mobile pricing stack");
     else check(await sales.locator(".plan").evaluateAll(els=>els.every(el=>Math.abs(el.getBoundingClientRect().top-els[0].getBoundingClientRect().top)<2)),"desktop plans in one row");
@@ -654,7 +654,7 @@ try {
     check((await sales.locator("#request-text").inputValue()).includes("BUSINESS"),"request text updated");
     await sales.locator("#restaurant-name").fill("Тест & кафе");
     const contactUrl=new URL(await sales.locator("#whatsapp-contact").getAttribute("href"));
-    check(contactUrl.hostname==="wa.me"&&contactUrl.pathname==="/12025550123"&&contactUrl.searchParams.get("text").includes("PREMIUM")&&contactUrl.searchParams.get("text").includes("Тест & кафе"),"WhatsApp link includes encoded chosen tariff and restaurant");
+    check(contactUrl.hostname==="wa.me"&&contactUrl.pathname==="/12025550123"&&contactUrl.searchParams.get("text").includes("BUSINESS")&&contactUrl.searchParams.get("text").includes("Тест & кафе"),"WhatsApp link includes encoded chosen tariff and restaurant");
     check(await sales.locator("#instagram-contact").getAttribute("href")==="https://ig.me/m/fixture_contact","Instagram direct link");
     check(await sales.locator("#copy-request").count()===0,"no copy step");
     await sales.locator("#connect").getByText("Текст заявки",{exact:true}).click();
