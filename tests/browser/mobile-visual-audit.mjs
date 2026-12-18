@@ -652,6 +652,7 @@ try {
     await sales.goto(origin+"/platform/info");
     await sales.locator("#whatsapp-contact").waitFor({state:"visible"});
     check(await sales.locator(".plan").count()===4,"four commercial plans");
+    check(await sales.locator(".value-strip article").count()===4&&await sales.locator(".steps-grid article").count()===3&&await sales.locator(".feature-grid article").count()===3,"commercial benefits and product explanation");
     check(await sales.locator("[data-hero-theme]").count()===5,"five interactive commercial designs");
     check(await sales.locator("#demos").count()===1&&await sales.locator("#demo-catalog").count()===0,"one demo gallery");
     check(await sales.locator('[data-tour="menu"]').getAttribute("aria-pressed")==="true","real menu is visible on entry");
@@ -684,7 +685,7 @@ try {
     await sales.locator("#trial-cta").click();
     check(await sales.locator("#request-plan").inputValue()==="FREE","free CTA selects FREE");
     check((await sales.locator("#request-text").inputValue()).includes("FREE"),"free request is explicit");
-    check(await sales.locator("#faq").count()===0&&await sales.locator(".pricing-notes").innerText().then(v=>v.includes("заказы не отправляет")),"concise honest limitations");
+    check(await sales.locator("#faq").count()===1&&await sales.locator(".pricing-notes").innerText().then(v=>v.includes("заказы не отправляет")),"concise honest limitations");
     check(await sales.locator(".plan .monthly").allTextContents().then(values=>values.join("|")==="0 ₽ навсегда|990 ₽ / мес.|1 900 ₽ / мес.|2 900 ₽ / мес."),"approved commercial prices");
     check(await sales.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth),"commercial page no horizontal overflow");
     if(width<=430)check(await sales.evaluate(()=>{const a=document.querySelector(".hero-copy").getBoundingClientRect(),b=document.querySelector(".hero-card").getBoundingClientRect();return b.top>=a.bottom-1&&b.width>=window.innerWidth*.75;}),"mobile hero stacks demo below text with usable width");
