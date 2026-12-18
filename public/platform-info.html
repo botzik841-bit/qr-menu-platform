@@ -308,6 +308,47 @@ nav a:hover{color:#d4e5c4}
 #copy-status:empty{display:none}#copy-status{color:#d9e8d6;font-size:12px}
 @media(max-width:800px){#connect{grid-template-columns:1fr;gap:22px;padding:25px 20px}.feature-grid article{min-height:0}.plan-options button{flex:1 1 auto}}
 @media(max-width:340px){.plan-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}#connect .contact-actions .button{flex:1 1 140px}}
+
+/* Restaurant atmosphere and actual menu screenshots, inspired by the approved concept. */
+.hero{grid-template-columns:minmax(0,.93fr) minmax(0,1.07fr);align-items:center;gap:clamp(20px,3vw,54px);padding-top:116px;padding-bottom:56px;background:linear-gradient(90deg,rgba(3,20,12,.83),rgba(3,20,12,.51) 58%,rgba(3,20,12,.36)),url("/restaurant-hero.webp") center 65%/cover no-repeat,#123b2c}
+.hero-copy{position:relative;z-index:1}
+.hero h1{font-family:Georgia,"Times New Roman",serif;font-size:clamp(48px,5.3vw,80px);font-weight:400;letter-spacing:-.055em;line-height:1.02;max-width:660px}
+.hero h1 span{color:#e7f0da}
+.hero .lede{max-width:490px;color:#e7eee1;line-height:1.55}
+.hero .actions{gap:16px}
+.hero .secondary-link{border:1px solid rgba(238,246,232,.65);border-radius:100px;padding:12px 20px;text-align:center}
+.hero-card{position:relative;background:transparent;border:0;box-shadow:none;overflow:visible;min-height:0;padding:12px 0;justify-content:flex-start}
+.tour-controls{max-width:500px;width:100%;background:rgba(6,30,20,.72);border:1px solid rgba(226,238,217,.25);border-radius:13px}
+.hero-theme-controls{max-width:500px;width:100%;margin-top:8px;border-bottom:1px solid rgba(226,238,217,.25)}
+.hero-preview{position:relative;min-height:0;padding:20px 0;flex:0 0 auto}
+.real-phone{width:min(100%,318px);height:585px;padding:10px;border:2px solid #597760;background:#0b251b;border-radius:42px;box-shadow:0 24px 55px #020e09a6,0 0 0 3px #ffffff12}
+.real-menu-image{border-radius:30px;object-position:center top}
+.hero-insights{display:contents}
+.hero-insight{position:absolute;z-index:2;display:flex;align-items:flex-start;gap:10px;width:164px;padding:14px;border:1px solid rgba(207,226,198,.46);border-radius:15px;color:#f3f6e9;background:rgba(11,42,29,.88);box-shadow:0 14px 35px #071b1266;backdrop-filter:blur(10px)}
+.hero-insight>span{font-size:24px;line-height:1;color:#cadcc0}
+.hero-insight strong,.hero-insight small{display:block}
+.hero-insight strong{font-size:14px}.hero-insight small{margin-top:5px;color:#c9d8c3;font-size:11px;line-height:1.35}
+.hero-insight-stop{left:0;top:38%}.hero-insight-analytics{right:0;top:58%}
+.hero-card:has(.tour-controls button[aria-pressed=true]:not(:first-child)) .hero-insights{display:none}
+.demo-open{max-width:500px;width:100%;align-self:center}
+@media(max-width:1100px){.hero-insight{width:140px;padding:11px}.hero-insight-stop{left:-8px}.hero-insight-analytics{right:-8px}}
+@media(max-width:800px){
+ .hero{grid-template-columns:minmax(0,1fr);padding:96px 18px 28px;gap:10px;background-position:center bottom}
+ .hero-copy{padding:12px 0 20px}
+ .hero h1{font-size:clamp(43px,10.4vw,62px);line-height:1.02;max-width:570px}
+ .hero .lede{font-size:16px;line-height:1.5;margin-top:16px}
+ .hero .actions{margin:22px 0 10px}
+ .hero .secondary-link{font-size:13px;padding:10px 14px}
+ .hero-card{width:100%;padding:0;min-height:0}
+ .tour-controls,.hero-theme-controls,.demo-open{max-width:520px}
+ .hero-preview{padding:18px 0 12px}
+ .real-phone{width:min(100%,290px);height:520px;border-radius:36px}
+ .real-menu-image{border-radius:25px}
+ .hero-insights{display:flex;width:100%;max-width:520px;gap:8px;margin:0 0 12px}
+ .hero-insight{position:static;width:auto;flex:1;min-width:0;padding:10px;box-shadow:none}
+ .hero-insight strong{font-size:12px}.hero-insight small{font-size:10px}.hero-insight>span{font-size:19px}
+}
+@media(max-width:340px){.hero{padding-inline:12px}.hero h1{font-size:39px}.hero .actions{gap:8px}.hero .secondary-link{padding:10px}.real-phone{width:min(100%,260px);height:480px}.hero-insight{gap:6px;padding:9px}}
 </style>
 </head>
 <body>
@@ -318,9 +359,9 @@ nav a:hover{color:#d4e5c4}
 <main>
   <div class="hero">
     <div class="hero-copy">
-      <p class="hero-eyebrow">Электронное меню для кафе и ресторанов</p><h1>QR-меню, <span>которое хочется открыть.</span></h1>
-      <p class="lede">Меняйте блюда, цены и фото без перепечатки QR-кода. Гости открывают меню с телефона — без приложения.</p>
-      <div class="actions"><a class="button light" href="#connect" id="trial-cta">Начать бесплатно</a><a class="secondary-link" href="#demos">Посмотреть дизайн <span aria-hidden="true">↗</span></a></div>
+      <p class="hero-eyebrow">QR MENU CHR · Для кафе и ресторанов</p><h1>Меню, которое <span>работает на ваш ресторан.</span></h1>
+      <p class="lede">Красивое меню для гостей и удобные инструменты для ресторана: обновляйте блюда, управляйте доступностью и смотрите аналитику.</p>
+      <div class="actions"><a class="button light" href="#connect" id="trial-cta">Начать бесплатно</a><a class="secondary-link" href="#demos">Смотреть демо <span aria-hidden="true">↗</span></a></div>
       <p class="trial-note">До 15 блюд бесплатно, без ограничения срока. Подключение — 0 ₽.</p>
     </div>
     <div class="hero-card" id="demos">
@@ -334,6 +375,10 @@ nav a:hover{color:#d4e5c4}
         <button type="button" data-hero-theme="cartel" aria-pressed="false">Cartel</button>
       </div>
       <div class="hero-preview" id="hero-preview" aria-live="polite" aria-busy="true"><div class="preview-message">Загружаем меню…</div></div>
+      <div class="hero-insights" aria-label="Возможности ресторана">
+        <div class="hero-insight hero-insight-stop"><span aria-hidden="true">◌</span><div><strong>Стоп-лист</strong><small>Управляйте доступностью блюд</small></div></div>
+        <div class="hero-insight hero-insight-analytics"><span aria-hidden="true">▥</span><div><strong>Аналитика</strong><small>Следите за открытиями меню</small></div></div>
+      </div>
       <a class="demo-open" id="hero-open" href="/platform/demo/luxury" target="_blank" rel="noopener noreferrer">Открыть полное меню <span aria-hidden="true">↗</span></a>
     </div>
   </div>
