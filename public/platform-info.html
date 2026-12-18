@@ -93,6 +93,9 @@ body{background:#f8f6ef}
 @media(max-width:800px){#plans{padding-top:39px}.plans{grid-template-columns:1fr;gap:14px}.plan{padding:20px;gap:14px}.plan-head{min-height:0}.plan .features{gap:7px;padding-top:12px}.hero h1{line-height:1.02}.phone{transform:none}.actions .button{min-height:46px}}
 @media(max-width:340px){.plan{padding:17px}.hero h1{font-size:29px}}
 @media(prefers-reduced-motion:reduce){.phone{transform:none}}
+
+/* Interactive product tour */
+.tour-controls{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;width:100%;margin-bottom:10px}.tour-controls button{border:1px solid #cad7c5;background:#f8faf2;border-radius:12px;min-height:44px;font-size:12px;font-weight:700;padding:8px 4px}.tour-controls button[aria-pressed=true]{color:#fff;background:#214b3b;border-color:#214b3b}.tour-screen{width:min(100%,320px);background:#fffdf7;border:1px solid #d7e1d1;border-radius:22px;padding:20px;box-shadow:0 22px 45px -28px #18382e90;color:#16382e}.tour-screen h3{font-size:20px;letter-spacing:-.04em}.tour-screen p{font-size:12px;color:#53695d;margin:8px 0 15px}.tour-screen input{width:100%;padding:11px;border:1px solid #bacbb9;border-radius:10px;background:#fff}.tour-list{display:grid;gap:8px;margin-top:12px}.tour-item{padding:10px;border-radius:10px;background:#eef3e8;display:flex;justify-content:space-between;gap:8px;font-size:13px}.tour-screen .demo-action{width:100%;margin-top:14px;border:0;background:#214b3b;color:white;border-radius:10px;min-height:44px;font-weight:700}.tour-metric{display:flex;align-items:baseline;gap:8px;margin:18px 0 8px}.tour-metric strong{font-size:38px;letter-spacing:-.06em}.tour-metric span{font-size:12px;color:#53695d}.tour-bars{height:100px;display:flex;align-items:end;gap:8px;border-bottom:1px solid #ccdacc}.tour-bars span{background:#729a79;border-radius:5px 5px 0 0;flex:1}.tour-note{font-size:11px!important;line-height:1.4}.tour-controls button:focus-visible{outline:3px solid #b78643}.hero-card:has(.tour-controls button[aria-pressed=true]:not(:first-child)) .hero-theme-controls{display:none}
 </style>
 </head>
 <body>
@@ -109,7 +112,8 @@ body{background:#f8f6ef}
       <p class="trial-note">До 15 блюд бесплатно, без ограничения срока.</p>
     </div>
     <div class="hero-card" id="demos">
-      <div class="demo-header"><span>Живое демо</span><span>5 дизайнов</span></div>
+      <div class="demo-header"><span>Возможности для ресторана</span><span>Интерактивный пример</span></div>
+      <div class="tour-controls" role="group" aria-label="Возможности продукта"><button type="button" data-tour="menu" aria-pressed="true">Меню</button><button type="button" data-tour="edit" aria-pressed="false">Правка цен</button><button type="button" data-tour="analytics" aria-pressed="false">Аналитика</button></div>
       <div class="hero-theme-controls" role="group" aria-label="Дизайн меню">
         <button type="button" data-hero-theme="luxury" aria-pressed="true">Luxury</button>
         <button type="button" data-hero-theme="minimal" aria-pressed="false">Minimal</button>
@@ -198,9 +202,10 @@ function buildMini(menu,theme){
  return phone;
 }
 const heroButtons=[...document.querySelectorAll("[data-hero-theme]")],heroPreview=document.querySelector("#hero-preview"),heroOpen=document.querySelector("#hero-open");
-const demoResults=new Map();let activeDemo="luxury",run=null,ready=false;
+const demoResults=new Map();let activeDemo="luxury",activeTour="menu",run=null,ready=false;
 function demoHref(theme){return run?"/preview-"+theme+"-"+run:"/platform/demo/"+theme;}
 function renderDemo(theme){
+ if(activeTour!=="menu")return;
  const state=demoResults.get(theme);heroOpen.href=demoHref(theme);
  if(state?.menu){heroPreview.replaceChildren(buildMini(state.menu,theme));heroPreview.setAttribute("aria-busy","false");}
  else {heroPreview.replaceChildren(node("div","preview-message",state?.failed?"Миниатюра недоступна. Откройте полное меню.":"Загружаем меню…"));heroPreview.setAttribute("aria-busy",state?.failed?"false":"true");}
@@ -215,6 +220,28 @@ function updateHero(theme){
   .catch(()=>{state.failed=true;if(activeDemo===theme)renderDemo(theme);});
 }
 heroButtons.forEach(b=>b.addEventListener("click",()=>updateHero(b.dataset.heroTheme)));
+
+const tourButtons=[...document.querySelectorAll("[data-tour]")];
+function showTour(mode){
+ activeTour=mode;tourButtons.forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.tour===mode)));
+ if(mode==="menu"){renderDemo(activeDemo);return;}
+ heroPreview.setAttribute("aria-busy","false");
+ const panel=node("div","tour-screen");
+ if(mode==="edit"){
+  panel.append(node("h3","","Измените цену за минуту"),node("p","","Попробуйте на примере — настоящее меню не изменится."));
+  const row=node("div","tour-item");row.append(node("strong","","Брускетта"),node("span","","Текущая цена: 390 ₽"));panel.append(row);
+  const label=node("label","","Новая цена, ₽");label.setAttribute("for","tour-price");panel.append(label);
+  const field=node("input");field.id="tour-price";field.type="number";field.min="1";field.max="99999";field.value="420";panel.append(field);
+  const button=node("button","demo-action","Показать изменение");button.type="button";const status=node("p","tour-note");status.setAttribute("role","status");button.onclick=()=>{const v=Number(field.value);if(!Number.isFinite(v)||v<1||v>99999){status.textContent="Укажите цену от 1 до 99 999 ₽.";return;}row.lastChild.textContent="Новая цена: "+v+" ₽";status.textContent="Пример изменён. В настоящем меню сохранение происходит в личном кабинете.";};panel.append(button,status);
+ }else{
+  panel.append(node("h3","","Аналитика меню"),node("p","","Пример данных за 7 дней"));
+  const metric=node("div","tour-metric");metric.append(node("strong","","1 248"),node("span","","открытий меню"));panel.append(metric);
+  const bars=node("div","tour-bars");bars.setAttribute("aria-label","Пример числа открытий по дням");[32,53,40,68,56,83,100].forEach(n=>{const bar=node("span");bar.style.height=n+"%";bars.append(bar)});panel.append(bars);
+  const list=node("div","tour-list");for(const [a,b] of [["Час с наибольшим числом открытий","19:00"],["Популярная категория","Горячие блюда"],["Добавления в корзину","Брускетта"]]){const item=node("div","tour-item");item.append(node("span","",a),node("strong","",b));list.append(item)}panel.append(list,node("p","tour-note","Пример, не данные реального ресторана. Категории и добавления в корзину — расширенная аналитика PREMIUM. Открытия приблизительны."));
+ }
+ heroPreview.replaceChildren(panel);
+}
+tourButtons.forEach(b=>b.addEventListener("click",()=>showTour(b.dataset.tour)));
 function initDemos(configured){
  const override=new URLSearchParams(location.search).get("demo_run");
  run=location.hostname==="dev-qr-menu-platform.botzik841.workers.dev"&&/^\d{1,20}$/.test(configured||"")&&/^\d{1,20}$/.test(override||"")?override:null;

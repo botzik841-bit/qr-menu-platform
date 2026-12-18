@@ -633,6 +633,17 @@ try {
       check(await sales.locator("#hero-preview .mini-dish").count()===3,"theme switch preserves real sample dishes");
       await sales.waitForFunction(()=>[...document.querySelectorAll("#hero-preview .mini-dish img")].length===3&&[...document.querySelectorAll("#hero-preview .mini-dish img")].every(img=>img.complete&&img.naturalWidth>0));
     }
+    await sales.locator('[data-tour="edit"]').click();
+    await sales.locator("#tour-price").fill("475");
+    await sales.locator(".demo-action").click();
+    check((await sales.locator("#hero-preview").innerText()).includes("475 ₽"),"price edit demonstration works");
+    await sales.locator('[data-tour="analytics"]').click();
+    check((await sales.locator("#hero-preview").innerText()).includes("Пример, не данные реального ресторана"),"analytics clearly identified as example");
+    check((await sales.locator("#hero-preview").innerText()).includes("PREMIUM"),"advanced analytics availability identified");
+    check(await sales.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth),"interactive tour has no horizontal overflow");
+    await sales.screenshot({path:join(out,"commercial-analytics-"+width+".png"),animations:"disabled",fullPage:false});
+    await sales.locator('[data-tour="menu"]').click();
+    check(await sales.locator("#hero-preview .mini-dish").count()===3,"return to live menu demo");
     await sales.locator("#trial-cta").click();
     check(await sales.locator("#request-plan").inputValue()==="FREE","free CTA selects FREE");
     check((await sales.locator("#request-text").inputValue()).includes("FREE"),"free request is explicit");
