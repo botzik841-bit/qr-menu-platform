@@ -67,7 +67,7 @@ const server = createServer((req,res)=>{
     const demo=commercialDemo(path.split("/").at(-1));
     res.writeHead(demo?200:404,{"content-type":"application/json"});res.end(JSON.stringify(demo));return;
   }
-  if(path.startsWith("/platform/demo/")&&commercialDemo(path.split("/").at(-1))){
+  if((path.startsWith("/platform/demo/")||path.startsWith("/platform/embed/"))&&commercialDemo(path.split("/").at(-1))){
     const theme=path.split("/").at(-1);
     res.writeHead(200,{"content-type":"text/html;charset=utf-8"});
     res.end(html.toString().replace("<script>","<script>window.__QR_MENU_DEMO_THEME__="+JSON.stringify(theme)+";"));return;
@@ -652,26 +652,20 @@ try {
     check(await sales.locator(".plan").count()===4,"four commercial plans");
     check(await sales.locator("[data-hero-theme]").count()===5,"five interactive commercial designs");
     check(await sales.locator("#demos").count()===1&&await sales.locator("#demo-catalog").count()===0,"one demo gallery");
-    await sales.locator("#tour-price").waitFor();
-    check(await sales.locator('[data-tour="edit"]').getAttribute("aria-pressed")==="true","price demo is visible on entry");
-    await sales.waitForFunction(()=>{const images=[...document.querySelectorAll("#hero-preview .mini-dish img")];return images.length===3&&images.every(img=>img.complete&&img.naturalWidth>0)});
+    check(await sales.locator('[data-tour="menu"]').getAttribute("aria-pressed")==="true","real menu is visible on entry");
+    const phone=sales.frameLocator("#hero-preview iframe");
+    await phone.locator(".dish").first().waitFor();
+    check(await sales.locator("#hero-preview iframe").count()===1,"real demo page in phone");
     await sales.screenshot({path:join(out,"commercial-initial-"+width+".png"),animations:"disabled",fullPage:false});
-    await sales.locator('[data-tour="menu"]').click();
-    const mini=sales.locator("#hero-preview .mini-menu");
-    await mini.waitFor();
-    check(await sales.locator("#hero-preview .mini-dish").count()===3,"hero has populated menu sample");
-    check(await sales.locator("iframe").count()===0,"no blocked iframe previews");
-    await sales.waitForFunction(()=>[...document.querySelectorAll("#hero-preview .mini-dish img")].length===3&&[...document.querySelectorAll("#hero-preview .mini-dish img")].every(img=>img.complete&&img.naturalWidth>0));
-    check(await sales.locator("#hero-preview .mini-price").first().innerText()==="390 ₽","real fixture price displayed");
     await sales.screenshot({path:join(out,"commercial-hero-"+width+".png"),animations:"disabled",fullPage:false});captures++;
     for(const theme of ["minimal","modern","warm","cartel","luxury"]){
       await sales.locator('[data-hero-theme="'+theme+'"]').click();
-      await sales.waitForFunction(theme=>document.querySelector("#hero-preview .mini-menu")?.dataset.theme===theme,theme);
+      await sales.waitForFunction(theme=>document.querySelector("#hero-preview iframe")?.contentDocument?.documentElement?.dataset?.template===theme,theme);
+      await sales.frameLocator("#hero-preview iframe").locator(".dish").first().waitFor();
       check(await sales.locator('[data-hero-theme="'+theme+'"]').getAttribute("aria-pressed")==="true","hero theme selection is accessible");
       check(await sales.locator('[data-hero-theme][aria-pressed=true]').count()===1,"only one selected style");
       check(await sales.locator("#hero-open").getAttribute("href")==="/platform/demo/"+theme,"hero opens selected live menu");
-      check(await sales.locator("#hero-preview .mini-dish").count()===3,"theme switch preserves real sample dishes");
-      await sales.waitForFunction(()=>[...document.querySelectorAll("#hero-preview .mini-dish img")].length===3&&[...document.querySelectorAll("#hero-preview .mini-dish img")].every(img=>img.complete&&img.naturalWidth>0));
+      check(await sales.locator("#hero-preview iframe").getAttribute("src")==="/platform/embed/"+theme,"phone loads real theme");
     }
     await sales.locator('[data-tour="edit"]').click();
     if(width<=430)check(await sales.locator(".edit-preview").evaluate(el=>el.getBoundingClientRect().height<390),"mobile price demo compact");
@@ -685,7 +679,8 @@ try {
     check(await sales.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth),"interactive tour has no horizontal overflow");
     await sales.screenshot({path:join(out,"commercial-analytics-"+width+".png"),animations:"disabled",fullPage:false});
     await sales.locator('[data-tour="menu"]').click();
-    check(await sales.locator("#hero-preview .mini-dish").count()===3,"return to live menu demo");
+    await sales.frameLocator("#hero-preview iframe").locator(".dish").first().waitFor();
+    check(await sales.locator("#hero-preview iframe").getAttribute("src")==="/platform/embed/luxury","return to real menu demo");
     await sales.locator("#trial-cta").click();
     check(await sales.locator("#request-plan").inputValue()==="FREE","free CTA selects FREE");
     check((await sales.locator("#request-text").inputValue()).includes("FREE"),"free request is explicit");

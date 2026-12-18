@@ -239,6 +239,12 @@ nav a:hover{color:#d4e5c4}
 @media(max-width:1050px){.hero{padding-inline:24px;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr)}.hero h1{font-size:clamp(42px,5vw,60px)}.hero-card{min-height:0}.edit-preview .tour-screen{padding:15px}}
 @media(max-width:800px){.hero{grid-template-columns:minmax(0,1fr);padding:91px 14px 14px}.hero h1{font-size:clamp(38px,9vw,60px)}.hero-card{padding:12px}.edit-preview .phone{max-width:none;border:0;box-shadow:none;border-radius:12px}.edit-preview .mini-menu{min-height:0}.edit-preview .edit-categories{display:none}.edit-preview .tour-screen{padding:14px}.edit-preview .tour-screen h3{font-size:17px}}
 @media(max-width:420px){.hero{padding-inline:10px}.hero h1{font-size:clamp(35px,9vw,39px)}.edit-preview{grid-template-columns:minmax(0,1fr)}}
+
+/* Show the real public demo page inside a complete phone, never a fabricated miniature. */
+.real-phone{width:min(100%,300px);height:565px;padding:10px 8px 12px;border:2px solid #355647;border-radius:37px;background:#112e23;box-shadow:0 24px 48px -24px #0b271bae;overflow:hidden}
+.real-menu-frame{display:block;width:100%;height:100%;border:0;border-radius:27px;background:#fff;overscroll-behavior:contain}
+@media(max-width:800px){.real-phone{width:min(100%,300px);height:510px;border-radius:32px}.real-menu-frame{border-radius:23px}}
+@media(max-width:340px){.real-phone{width:min(100%,260px);height:480px}}
 </style>
 </head>
 <body>
@@ -256,7 +262,7 @@ nav a:hover{color:#d4e5c4}
     </div>
     <div class="hero-card" id="demos">
       
-      <div class="tour-controls" role="group" aria-label="Возможности продукта"><button type="button" data-tour="menu" aria-pressed="false">Меню</button><button type="button" data-tour="edit" aria-pressed="true">Правка цен</button><button type="button" data-tour="analytics" aria-pressed="false">Аналитика</button></div>
+      <div class="tour-controls" role="group" aria-label="Возможности продукта"><button type="button" data-tour="menu" aria-pressed="true">Меню</button><button type="button" data-tour="edit" aria-pressed="false">Правка цен</button><button type="button" data-tour="analytics" aria-pressed="false">Аналитика</button></div>
       <div class="hero-theme-controls" role="group" aria-label="Дизайн меню">
         <button type="button" data-hero-theme="luxury" aria-pressed="true">Luxury</button>
         <button type="button" data-hero-theme="minimal" aria-pressed="false">Minimal</button>
@@ -365,13 +371,17 @@ function buildMini(menu,theme){
  return phone;
 }
 const heroButtons=[...document.querySelectorAll("[data-hero-theme]")],heroPreview=document.querySelector("#hero-preview"),heroOpen=document.querySelector("#hero-open");
-const demoResults=new Map();let activeDemo="luxury",activeTour="edit",run=null,ready=false;
+const demoResults=new Map();let activeDemo="luxury",activeTour="menu",run=null,ready=false;
 function demoHref(theme){return run?"/preview-"+theme+"-"+run:"/platform/demo/"+theme;}
 function renderDemo(theme){
  if(activeTour!=="menu")return;
- const state=demoResults.get(theme);heroOpen.href=demoHref(theme);
- if(state?.menu){heroPreview.replaceChildren(buildMini(state.menu,theme));heroPreview.setAttribute("aria-busy","false");}
- else {heroPreview.replaceChildren(node("div","preview-message",state?.failed?"Миниатюра недоступна. Откройте полное меню.":"Загружаем меню…"));heroPreview.setAttribute("aria-busy",state?.failed?"false":"true");}
+ heroOpen.href=demoHref(theme);
+ const current=heroPreview.querySelector(".real-menu-frame");const path="/platform/embed/"+encodeURIComponent(theme);
+ if(current&&current.getAttribute("src")===path)return;
+ const device=node("div","real-phone"),frame=node("iframe","real-menu-frame");
+ frame.setAttribute("title","Настоящее демонстрационное меню: "+theme);
+ frame.setAttribute("sandbox","allow-scripts allow-same-origin");frame.setAttribute("src",path);
+ device.append(frame);heroPreview.replaceChildren(device);heroPreview.setAttribute("aria-busy","false");
 }
 function updateHero(theme){
  activeDemo=theme;heroOpen.href=demoHref(theme);heroButtons.forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.heroTheme===theme)));renderDemo(theme);

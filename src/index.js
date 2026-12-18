@@ -107,7 +107,7 @@ async function routeRequest(request, env) {
     }
     const publicDemoRoute = /^\/api\/platform\/demo\/(luxury|minimal|modern|warm|cartel)$/.exec(path);
     if (publicDemoRoute) return json(commercialDemo(publicDemoRoute[1]));
-    const demoPageRoute = /^\/platform\/demo\/(luxury|minimal|modern|warm|cartel)$/.exec(path);
+    const demoPageRoute = /^\/platform\/(?:demo|embed)\/(luxury|minimal|modern|warm|cartel)$/.exec(path);
     if (demoPageRoute) return serveRestaurantMenu(env, request, "commercial-demo-" + demoPageRoute[1], demoPageRoute[1]);
 
     if (path === "/api/platform/contact") {
@@ -259,10 +259,11 @@ export default {
     const response = await routeRequest(request, env);
     const headers = new Headers(response.headers);
     headers.set("x-content-type-options", "nosniff");
-    headers.set("x-frame-options", "DENY");
+    const demoPath=new URL(request.url).pathname; const isPublicDemo=["luxury","minimal","modern","warm","cartel"].some(theme=>demoPath==="/platform/embed/"+theme||demoPath==="/platform/embed/"+theme+"/");
+    headers.set("x-frame-options", isPublicDemo ? "SAMEORIGIN" : "DENY");
     headers.set("referrer-policy", "strict-origin-when-cross-origin");
     headers.set("permissions-policy", "camera=(), microphone=(), geolocation=()");
-    headers.set("content-security-policy", "default-src 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'none'; form-action 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://images.unsplash.com; connect-src 'self'; font-src 'self' data:");
+    headers.set("content-security-policy", "default-src 'self'; base-uri 'self'; object-src 'none'; frame-ancestors "+(isPublicDemo?"'self'":"'none'")+"; form-action 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://images.unsplash.com; connect-src 'self'; font-src 'self' data:");
     return new Response(response.body, {
       status: response.status,
       statusText: response.statusText,
