@@ -436,7 +436,8 @@ try {
   await owner.getByText("Статистика пока не подключена.",{exact:false}).waitFor();
   check(await owner.locator(".analytics-controls").isHidden(),"off level shows no statistics");
   analyticsFixtureLevel="advanced";
-  await owner.getByRole("button",{name:"Обновить",exact:true}).click();
+  await owner.locator('[data-view="menu"]').click();
+  await owner.locator('[data-view="analytics"]').click();
   await owner.getByText("Краткий отчёт",{exact:true}).waitFor();
   const reportDownload=owner.waitForEvent("download");
   await owner.getByRole("button",{name:"Скачать CSV",exact:true}).click();
