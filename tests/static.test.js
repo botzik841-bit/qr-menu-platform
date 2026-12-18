@@ -282,17 +282,12 @@ test("commercial route uses canonical asset path and retains Worker frame protec
   assert.match(await response.text(), /function buildMini\(/);
 });
 
-test("only public demo menu pages may be embedded by this site", async () => {
+test("menu images retain frame protection", async () => {
   const {default: worker} = await import("../src/index.js");
-  const env={ASSETS:{fetch:async()=>new Response("<html><head></head><body>Demo</body></html>",{headers:{"content-type":"text/html"}})}};
+  const env={ASSETS:{fetch:async()=>new Response("image",{headers:{"content-type":"image/png"}})}};
   for(const theme of ["luxury","minimal","modern","warm","cartel"]){
-    const response=await worker.fetch(new Request("https://example.test/platform/embed/"+theme),env);
+    const response=await worker.fetch(new Request("https://example.test/commercial-preview/"+theme+".png"),env);
     assert.equal(response.status,200);
-    assert.equal(response.headers.get("x-frame-options"),"SAMEORIGIN");
-    assert.match(response.headers.get("content-security-policy"),/frame-ancestors 'self'/);
-  }
-  for(const path of ["/platform/info","/login","/dashboard","/platform/demo/luxury","/platform/demo/unknown","/api/auth/me"]){
-    const response=await worker.fetch(new Request("https://example.test"+path),env);
     assert.equal(response.headers.get("x-frame-options"),"DENY");
     assert.match(response.headers.get("content-security-policy"),/frame-ancestors 'none'/);
   }

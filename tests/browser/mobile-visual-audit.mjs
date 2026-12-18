@@ -58,10 +58,12 @@ const demoImages=new Map(await Promise.all(commercialPhotos.map(async(_,i)=>{
   const file="dish-"+(i+1)+".jpg";
   return ["/commercial-demo-photos/"+file,await readFile(join(process.cwd(),"public","commercial-demo-photos",file))];
 })));
+const previewImages=new Map(await Promise.all(["luxury","minimal","modern","warm","cartel"].map(async theme=>["/commercial-preview/"+theme+".png",await readFile(join(process.cwd(),"public","commercial-preview",theme+".png"))])));
 const server = createServer((req,res)=>{
   const url = new URL(req.url, "http://localhost");
   const path = decodeURIComponent(url.pathname);
   if(path==="/restaurant-hero.webp"){res.writeHead(200,{"content-type":"image/webp"});res.end(heroBackground);return}
+  if(previewImages.has(path)){res.writeHead(200,{"content-type":"image/png"});res.end(previewImages.get(path));return}
   if(demoImages.has(path)){res.writeHead(200,{"content-type":"image/jpeg"});res.end(demoImages.get(path));return}
   if(path.startsWith("/api/platform/demo/")){
     const demo=commercialDemo(path.split("/").at(-1));
@@ -653,19 +655,16 @@ try {
     check(await sales.locator("[data-hero-theme]").count()===5,"five interactive commercial designs");
     check(await sales.locator("#demos").count()===1&&await sales.locator("#demo-catalog").count()===0,"one demo gallery");
     check(await sales.locator('[data-tour="menu"]').getAttribute("aria-pressed")==="true","real menu is visible on entry");
-    const phone=sales.frameLocator("#hero-preview iframe");
-    await phone.locator(".dish").first().waitFor();
-    check(await sales.locator("#hero-preview iframe").count()===1,"real demo page in phone");
+    await sales.locator("#hero-preview img.real-menu-image").waitFor();
+    check(await sales.locator("#hero-preview iframe").count()===0,"no embedded menu");
     await sales.screenshot({path:join(out,"commercial-initial-"+width+".png"),animations:"disabled",fullPage:false});
     await sales.screenshot({path:join(out,"commercial-hero-"+width+".png"),animations:"disabled",fullPage:false});captures++;
     for(const theme of ["minimal","modern","warm","cartel","luxury"]){
       await sales.locator('[data-hero-theme="'+theme+'"]').click();
-      await sales.waitForFunction(theme=>document.querySelector("#hero-preview iframe")?.contentDocument?.documentElement?.dataset?.template===theme,theme);
-      await sales.frameLocator("#hero-preview iframe").locator(".dish").first().waitFor();
+      await sales.waitForFunction(theme=>{const img=document.querySelector("#hero-preview img.real-menu-image");return img?.getAttribute("src")==="/commercial-preview/"+theme+".png"&&img.complete&&img.naturalWidth>0},theme);
       check(await sales.locator('[data-hero-theme="'+theme+'"]').getAttribute("aria-pressed")==="true","hero theme selection is accessible");
       check(await sales.locator('[data-hero-theme][aria-pressed=true]').count()===1,"only one selected style");
       check(await sales.locator("#hero-open").getAttribute("href")==="/platform/demo/"+theme,"hero opens selected live menu");
-      check(await sales.locator("#hero-preview iframe").getAttribute("src")==="/platform/embed/"+theme,"phone loads real theme");
     }
     await sales.locator('[data-tour="edit"]').click();
     if(width<=430)check(await sales.locator(".edit-preview").evaluate(el=>el.getBoundingClientRect().height<390),"mobile price demo compact");
