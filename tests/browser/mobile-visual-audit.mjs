@@ -678,8 +678,8 @@ try {
     check(await sales.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth),"interactive tour has no horizontal overflow");
     await sales.screenshot({path:join(out,"commercial-analytics-"+width+".png"),animations:"disabled",fullPage:false});
     await sales.locator('[data-tour="menu"]').click();
-    await sales.frameLocator("#hero-preview iframe").locator(".dish").first().waitFor();
-    check(await sales.locator("#hero-preview iframe").getAttribute("src")==="/platform/embed/luxury","return to real menu demo");
+    await sales.waitForFunction(()=>{const img=document.querySelector("#hero-preview img.real-menu-image");return img?.getAttribute("src")==="/commercial-preview/luxury.png"&&img.complete&&img.naturalWidth>0});
+    check(await sales.locator("#hero-preview iframe").count()===0,"return to static menu preview");
     await sales.locator("#trial-cta").click();
     check(await sales.locator("#request-plan").inputValue()==="FREE","free CTA selects FREE");
     check((await sales.locator("#request-text").inputValue()).includes("FREE"),"free request is explicit");
