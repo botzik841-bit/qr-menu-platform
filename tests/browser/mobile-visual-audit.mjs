@@ -701,6 +701,7 @@ try {
     if(width<=800){
       check(await sales.locator("#pricing-track").evaluate(el=>el.scrollWidth>el.clientWidth),"mobile tariffs are swipeable");
       check(await sales.locator("#pricing-prev").isDisabled(),"first tariff has no previous");
+      check(await sales.locator("#pricing-track").evaluate(el=>el.clientHeight<=el.firstElementChild.offsetHeight+24),"carousel fits selected card height");
       await sales.locator("#pricing-next").click();
       await sales.waitForFunction(()=>document.querySelector("#pricing-position").textContent==="2 / 4");
       check(await sales.locator("#pricing-track").evaluate(el=>el.scrollLeft>0),"next button scrolls cards");

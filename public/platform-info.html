@@ -191,7 +191,7 @@ nav a:hover{color:#d4e5c4}
 /* Swipeable pricing on mobile and a compact, useful demo. */
 .pricing-nav{display:none}
 @media(max-width:800px){
- .plans{display:grid;grid-auto-flow:column;grid-auto-columns:min(86%,360px);grid-template-columns:none;gap:12px;overflow-x:auto;overscroll-behavior-x:contain;scroll-snap-type:x mandatory;scroll-padding-inline:0;scrollbar-width:none;padding:4px 1px 12px;touch-action:pan-x pan-y}
+ .plans{display:grid;align-items:start;grid-auto-flow:column;grid-auto-columns:min(86%,360px);grid-template-columns:none;gap:12px;overflow-x:auto;overscroll-behavior-x:contain;scroll-snap-type:x mandatory;scroll-padding-inline:0;scrollbar-width:none;padding:4px 1px 12px;touch-action:pan-x pan-y}
  .plans::-webkit-scrollbar{display:none}
  .plan{scroll-snap-align:start;scroll-snap-stop:always;min-width:0}
  .pricing-nav{display:flex;align-items:center;justify-content:center;gap:16px;margin:4px 0 0}
@@ -302,6 +302,7 @@ let pricingIndex=0;
 function updatePricingPosition(){
  const trackLeft=pricingTrack.getBoundingClientRect().left;
  pricingIndex=pricingCards.reduce((best,card,index)=>Math.abs(card.getBoundingClientRect().left-trackLeft)<Math.abs(pricingCards[best].getBoundingClientRect().left-trackLeft)?index:best,0);
+ pricingTrack.style.height=matchMedia("(max-width: 800px)").matches?(pricingCards[pricingIndex].offsetHeight+16)+"px":"";
  pricingPosition.textContent=(pricingIndex+1)+" / "+pricingCards.length;
  pricingPrev.disabled=pricingIndex===0;pricingNext.disabled=pricingIndex===pricingCards.length-1;
 }
