@@ -138,6 +138,22 @@ nav .login{background:#fffdf8;border-color:#dce2d6}
 @media(max-width:800px){header{height:66px}.hero{grid-template-columns:minmax(0,1fr);min-height:0;border-radius:22px}.hero-copy{padding:33px 24px 28px}.hero h1{font-size:clamp(41px,9vw,62px)}.lede{font-size:16px;margin-top:16px}.hero-benefits{margin-top:16px;font-size:12px}.hero-card{margin:0 8px 8px;padding:15px;border-radius:17px}.hero-preview{min-height:0;padding:18px 0}.phone{transform:none}#plans{padding-top:44px}.plan{padding:20px}.section-head{margin-bottom:18px}}
 @media(max-width:340px){.hero-copy{padding:27px 17px 22px}.hero h1{font-size:38px}.hero-benefits{font-size:11px}.hero-card{padding:10px}.plan{padding:17px}}
 @media(prefers-reduced-motion:reduce){.phone{transform:none}}
+
+/* Restaurant photography and live, isolated price demonstration */
+.hero{background:linear-gradient(90deg,rgba(7,24,17,.88),rgba(7,24,17,.62) 55%,rgba(7,24,17,.48)),url("/restaurant-hero.webp") center 64%/cover no-repeat,#173d30}
+.hero h1{font-family:system-ui,-apple-system,"Segoe UI",sans-serif;font-weight:780;letter-spacing:-.07em;line-height:1.02}
+.hero h1 span{color:#e8f0df}
+.hero-preview:has(.edit-preview){display:flex;align-items:center;justify-content:center}
+.edit-preview{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px;align-items:center;width:100%}
+.edit-preview .phone{width:min(100%,240px);justify-self:end;transform:none}
+.edit-preview .mini-menu{min-height:0}
+.edit-preview .mini-dish.lead img,.edit-preview .mini-dish.lead .mini-photo-fallback{height:110px}
+.edit-preview .tour-screen{width:100%;padding:16px}
+.edit-preview .tour-screen h3{font-size:17px}
+.edit-preview .tour-screen input{font-size:16px}
+@media(max-width:1050px){.edit-preview{gap:8px}.edit-preview .tour-screen{padding:12px}}
+@media(max-width:800px){.hero{grid-template-columns:minmax(0,1fr)}.edit-preview .phone{width:min(100%,230px)}}
+@media(max-width:420px){.edit-preview{grid-template-columns:1fr}.edit-preview .phone{justify-self:center;width:min(100%,210px)}.edit-preview .tour-screen{max-width:300px;justify-self:center}.hero-preview:has(.edit-preview){padding:14px 0}}
 </style>
 </head>
 <body>
@@ -270,11 +286,18 @@ function showTour(mode){
  heroPreview.setAttribute("aria-busy","false");
  const panel=node("div","tour-screen");
  if(mode==="edit"){
-  panel.append(node("h3","","Измените цену за минуту"),node("p","","Попробуйте на примере — настоящее меню не изменится."));
-  const row=node("div","tour-item");row.append(node("strong","","Брускетта"),node("span","","Текущая цена: 390 ₽"));panel.append(row);
-  const label=node("label","","Новая цена, ₽");label.setAttribute("for","tour-price");panel.append(label);
-  const field=node("input");field.id="tour-price";field.type="number";field.min="1";field.max="99999";field.value="420";panel.append(field);
-  const button=node("button","demo-action","Показать изменение");button.type="button";const status=node("p","tour-note");status.setAttribute("role","status");button.onclick=()=>{const v=Number(field.value);if(!Number.isFinite(v)||v<1||v>99999){status.textContent="Укажите цену от 1 до 99 999 ₽.";return;}row.lastChild.textContent="Новая цена: "+v+" ₽";status.textContent="Пример изменён. В настоящем меню сохранение происходит в личном кабинете.";};panel.append(button,status);
+  const state=demoResults.get(activeDemo),sample=state?.menu;
+  const wrap=node("div","edit-preview");
+  if(sample){
+   const phone=buildMini(sample,activeDemo),price=phone.querySelector(".mini-price"),name=phone.querySelector(".mini-dish strong");
+   wrap.append(phone);panel.append(node("h3","","Попробуйте изменить цену"),node("p","","Пример не меняет настоящее меню."));
+   const label=node("label","",name?.textContent||"Блюдо");label.setAttribute("for","tour-price");panel.append(label);
+   const field=node("input");field.id="tour-price";field.type="number";field.min="1";field.max="99999";field.step="1";field.value=String(sample.sections.flatMap(s=>s.items||[])[0]?.[1]||390);panel.append(field);
+   const button=node("button","demo-action","Изменить цену");button.type="button";const status=node("p","tour-note");status.setAttribute("role","status");
+   button.onclick=()=>{const v=Number(field.value);if(!Number.isInteger(v)||v<1||v>99999){status.textContent="Укажите целую цену от 1 до 99 999 ₽.";return;}price.textContent=v+" "+(sample.restaurant.currency||"₽");status.textContent="Цена в примере обновлена. В настоящем меню нужно сохранить изменения.";};
+   panel.append(button,status);wrap.append(panel);
+  }else{panel.append(node("p","","Пример меню загружается. Вернитесь во вкладку «Меню» и попробуйте ещё раз."));wrap.append(panel);}
+  heroPreview.replaceChildren(wrap);return;
  }else{
   panel.append(node("h3","","Аналитика меню"),node("p","","Пример данных за 7 дней"));
   const metric=node("div","tour-metric");metric.append(node("strong","","1 248"),node("span","","открытий меню"));panel.append(metric);

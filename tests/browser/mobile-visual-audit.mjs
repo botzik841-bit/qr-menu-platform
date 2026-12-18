@@ -42,6 +42,7 @@ const dashboard = await readFile(join(process.cwd(),"public","dashboard.html"),"
 const adminHtml=await readFile(join(process.cwd(),"public","platform-admin.html"),"utf8");
 const qrBundle=await readFile(join(process.cwd(),"public","qr-code.js"));
 const commercialHtml=await readFile(join(process.cwd(),"public","platform-info.html"),"utf8");
+const heroBackground=await readFile(join(process.cwd(),"public","restaurant-hero.webp"));
 let publishedTemplate="minimal";
 let fixtureBrand={subtitle:null,accent:null,logo:null},brandWrites=0;
 let fixturePlan="premium",planWrites=0;
@@ -60,6 +61,7 @@ const demoImages=new Map(await Promise.all(commercialPhotos.map(async(_,i)=>{
 const server = createServer((req,res)=>{
   const url = new URL(req.url, "http://localhost");
   const path = decodeURIComponent(url.pathname);
+  if(path==="/restaurant-hero.webp"){res.writeHead(200,{"content-type":"image/webp"});res.end(heroBackground);return}
   if(demoImages.has(path)){res.writeHead(200,{"content-type":"image/jpeg"});res.end(demoImages.get(path));return}
   if(path.startsWith("/api/platform/demo/")){
     const demo=commercialDemo(path.split("/").at(-1));
@@ -669,7 +671,8 @@ try {
     await sales.locator('[data-tour="edit"]').click();
     await sales.locator("#tour-price").fill("475");
     await sales.locator(".demo-action").click();
-    check((await sales.locator("#hero-preview").innerText()).includes("475 ₽"),"price edit demonstration works");
+    check(await sales.locator("#hero-preview .mini-price").first().innerText()==="475 ₽","price updates on the menu preview");
+    check((await sales.locator("#hero-preview").innerText()).includes("настоящем меню"),"demo clearly distinguishes real publishing");
     await sales.locator('[data-tour="analytics"]').click();
     check((await sales.locator("#hero-preview").innerText()).includes("Пример, не данные реального ресторана"),"analytics clearly identified as example");
     check((await sales.locator("#hero-preview").innerText()).includes("PREMIUM"),"advanced analytics availability identified");
