@@ -660,7 +660,7 @@ try {
     await sales.screenshot({path:join(out,"commercial-hero-"+width+".png"),animations:"disabled",fullPage:false});captures++;
     for(const theme of ["minimal","modern","warm","cartel","luxury"]){
       await sales.locator('[data-hero-theme="'+theme+'"]').click();
-      await sales.waitForFunction(theme=>document.querySelector("#hero-preview iframe")?.contentDocument?.documentElement.dataset.template===theme,theme);
+      await sales.waitForFunction(theme=>document.querySelector("#hero-preview iframe")?.contentDocument?.documentElement?.dataset?.template===theme,theme);
       await sales.frameLocator("#hero-preview iframe").locator(".dish").first().waitFor();
       check(await sales.locator('[data-hero-theme="'+theme+'"]').getAttribute("aria-pressed")==="true","hero theme selection is accessible");
       check(await sales.locator('[data-hero-theme][aria-pressed=true]').count()===1,"only one selected style");
