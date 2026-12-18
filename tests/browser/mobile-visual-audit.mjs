@@ -458,6 +458,7 @@ try {
   owner.once("dialog",dialog=>dialog.accept());
   await owner.getByRole("button",{name:"Обновить меню",exact:true}).click();
   await owner.locator("#save-menu-button").waitFor();
+  menuWriteAttempts.length=0;
   console.log("PASS public analytics collection and owner tier reports");
   analyticsFixtureLevel="advanced";
   const admin=await browser.newPage({viewport:{width:390,height:844}});
