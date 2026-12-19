@@ -665,7 +665,7 @@ try {
     await sales.goto(origin+"/platform/info");
     await sales.locator("#whatsapp-contact").waitFor({state:"visible"});
     check(await sales.locator(".plan").count()===4,"four commercial plans");
-    check(await sales.locator(".hero-insight").count()===1,"analytics shown without oversized stop-list callout");
+    check(await sales.locator(".hero-insight").count()===3,"analytics, cart and design cards shown");
     check(await sales.locator(".value-strip article").count()===4&&await sales.locator(".steps-grid article").count()===3&&await sales.locator(".feature-grid article").count()===9,"commercial benefits and product explanation");
     check(await sales.locator("[data-hero-theme]").count()===6,"six interactive commercial designs");
     check(await sales.locator("#demos").count()===1&&await sales.locator("#demo-catalog").count()===0,"one demo gallery");
@@ -693,6 +693,10 @@ try {
     await sales.locator('[data-tour="analytics"]').click();
     check((await sales.locator("#hero-preview").innerText()).includes("Пример, не данные реального ресторана"),"analytics clearly identified as example");
     check((await sales.locator("#hero-preview").innerText()).includes("PREMIUM"),"advanced analytics availability identified");
+    check(await sales.locator("#motion-toggle").getAttribute("aria-label")==="Запустить анимацию","pause control clearly offers resuming");
+    check(await sales.locator("#motion-toggle .motion-label").textContent()==="Продолжить","pause control has a visible label");
+    const separate=await sales.evaluate(()=>{const card=document.querySelector(".analytics-showcase").getBoundingClientRect(),button=document.querySelector("#hero-open").getBoundingClientRect(),stage=document.querySelector("#hero-preview").getBoundingClientRect();return stage.bottom<=button.top+1&&card.bottom<=button.top+1});
+    check(separate,"analytics stays above the full menu button");
     check(Math.abs(await sales.locator("#demos").evaluate(el=>el.getBoundingClientRect().height)-stableHeight)<2,"demo height stays fixed for analytics");
     check(await sales.locator(".analytics-count").allTextContents().then(v=>v.join(",")==="95,156,120,180,145,250,302"),"daily sample counts are visible");
     check(await sales.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth),"interactive tour has no horizontal overflow");
