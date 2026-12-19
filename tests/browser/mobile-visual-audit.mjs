@@ -648,6 +648,16 @@ try {
   check(await owner.locator(".dish-row-price").first().innerText()==="380 ₽"&&await owner.locator("#save-menu-button").isEnabled(),"batch staged without publishing");
   await owner.close();
   console.log("PASS text import validation and append-only staging");
+  {
+    const wide=await browser.newPage({viewport:{width:1920,height:1024},reducedMotion:"reduce"});
+    await wide.route("**/*",route=>route.request().url().startsWith(origin)?route.continue():route.abort());
+    await wide.goto(origin+"/platform/info");
+    await wide.locator("#hero-preview .real-phone").waitFor();
+    const bounds=await wide.evaluate(()=>({width:document.documentElement.clientWidth,scroll:document.documentElement.scrollWidth,phone:document.querySelector(".real-phone").getBoundingClientRect().bottom,button:document.querySelector("#hero-open").getBoundingClientRect().bottom,height:innerHeight}));
+    check(bounds.scroll<=bounds.width+1,"desktop hero has no horizontal scrolling");
+    check(bounds.phone<=bounds.height && bounds.button<=bounds.height,"desktop phone and demo button fit viewport");
+    await wide.screenshot({path:join(out,"commercial-desktop-fit.png"),animations:"disabled"});await wide.close();
+  }
   for(const width of [320,375,390,430,1280]){
     const sales=await browser.newPage({viewport:{width,height:900}});
     await sales.route("**/*",route=>route.request().url().startsWith(origin)?route.continue():route.abort());
