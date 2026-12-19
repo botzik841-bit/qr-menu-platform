@@ -59,7 +59,7 @@ const demoImages=new Map(await Promise.all(commercialPhotos.map(async(_,i)=>{
   const file="dish-"+(i+1)+".jpg";
   return ["/commercial-demo-photos/"+file,await readFile(join(process.cwd(),"public","commercial-demo-photos",file))];
 })));
-const previewImages=new Map(await Promise.all(["luxury","minimal","modern","warm","cartel"].map(async theme=>["/commercial-preview/"+theme+".png",await readFile(join(process.cwd(),"public","commercial-preview",theme+".png"))])));
+const previewImages=new Map(await Promise.all(["luxury","minimal","modern","warm","cartel","bistro"].map(async theme=>["/commercial-preview/"+theme+".png",await readFile(join(process.cwd(),"public","commercial-preview",theme+".png"))])));
 const server = createServer((req,res)=>{
   const url = new URL(req.url, "http://localhost");
   const path = decodeURIComponent(url.pathname);
@@ -657,14 +657,14 @@ try {
     check(await sales.locator(".plan").count()===4,"four commercial plans");
     check(await sales.locator(".hero-insight").count()===2,"restaurant benefits shown beside real menu");
     check(await sales.locator(".value-strip article").count()===4&&await sales.locator(".steps-grid article").count()===3&&await sales.locator(".feature-grid article").count()===9,"commercial benefits and product explanation");
-    check(await sales.locator("[data-hero-theme]").count()===5,"five interactive commercial designs");
+    check(await sales.locator("[data-hero-theme]").count()===6,"six interactive commercial designs");
     check(await sales.locator("#demos").count()===1&&await sales.locator("#demo-catalog").count()===0,"one demo gallery");
     check(await sales.locator('[data-tour="menu"]').getAttribute("aria-pressed")==="true","real menu is visible on entry");
     await sales.locator("#hero-preview img.real-menu-image").waitFor();
     check(await sales.locator("#hero-preview iframe").count()===0,"no embedded menu");
     await sales.screenshot({path:join(out,"commercial-initial-"+width+".png"),animations:"disabled",fullPage:false});
     await sales.screenshot({path:join(out,"commercial-hero-"+width+".png"),animations:"disabled",fullPage:false});captures++;
-    for(const theme of ["minimal","modern","warm","cartel","luxury"]){
+    for(const theme of ["minimal","modern","warm","cartel","bistro","luxury"]){
       await sales.locator('[data-hero-theme="'+theme+'"]').click();
       await sales.waitForFunction(theme=>{const img=document.querySelector("#hero-preview img.real-menu-image");return img?.getAttribute("src")==="/commercial-preview/"+theme+".png"&&img.complete&&img.naturalWidth>0},theme);
       check((await sales.locator("#hero-preview img.real-menu-image").evaluate(el=>getComputedStyle(el).objectPosition)).endsWith("0%"),"menu screenshot starts at its top edge");

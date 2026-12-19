@@ -166,7 +166,7 @@ test("bulk photo uploader can skip files without a dish match", () => {
 });
 
 
-test("public cart calculator is opt-in, local-only, and styled for all five templates", () => {
+test("public cart calculator is opt-in, local-only, and styled for all six templates", () => {
   const menu = readFileSync(join(root, "public", "menu.html"), "utf8");
   assert.match(menu, /data\.restaurant\.cart_enabled===true/);
   assert.match(menu, /id="cart-bar"/);
@@ -179,6 +179,7 @@ test("public cart calculator is opt-in, local-only, and styled for all five temp
   assert.match(menu, /:root\[data-template="minimal"\] \.cart-bar/);
   assert.match(menu, /:root\[data-template="modern"\] \.cart-bar/);
   assert.match(menu, /:root\[data-template="warm"\] \.cart-bar/);
+  assert.match(menu, /:root\[data-template="bistro"\] \.cart-bar/);
   assert.doesNotMatch(menu, /Отправить заказ|Оформить заказ|Оплатить заказ/);
 });
 
@@ -285,7 +286,7 @@ test("commercial route uses canonical asset path and retains Worker frame protec
 test("menu images retain frame protection", async () => {
   const {default: worker} = await import("../src/index.js");
   const env={ASSETS:{fetch:async()=>new Response("image",{headers:{"content-type":"image/png"}})}};
-  for(const theme of ["luxury","minimal","modern","warm","cartel"]){
+  for(const theme of ["luxury","minimal","modern","warm","cartel","bistro"]){
     const response=await worker.fetch(new Request("https://example.test/commercial-preview/"+theme+".png"),env);
     assert.equal(response.status,200);
     assert.equal(response.headers.get("x-frame-options"),"DENY");

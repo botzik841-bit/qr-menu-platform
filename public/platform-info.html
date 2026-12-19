@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#f8f6ef">
-<meta name="description" content="QR MENU CHR — электронное меню для кафе и ресторанов. Пять дизайнов, редактор меню, постоянный QR-код.">
+<meta name="description" content="QR MENU CHR — электронное меню для кафе и ресторанов. Шесть дизайнов, редактор меню, постоянный QR-код.">
 <meta name="robots" content="noindex,nofollow">
 <title>QR MENU CHR — QR-меню для ресторанов</title>
 <style>
@@ -35,6 +35,7 @@ nav{display:flex;align-items:center;gap:27px;font-size:14px;font-weight:630}nav 
 .mini-menu[data-theme="minimal"]{--mini-bg:#f9faf6;--mini-card:#fff;--mini-text:#202522;--mini-accent:#31453c;--mini-line:#e3e7e1}
 .mini-menu[data-theme="modern"]{--mini-bg:#e1eaf0;--mini-card:#f7fbff;--mini-text:#203747;--mini-accent:#25597b;--mini-line:#cbdde7}
 .mini-menu[data-theme="warm"]{--mini-bg:#e7e9db;--mini-card:#fffbf1;--mini-text:#344438;--mini-accent:#425f46;--mini-line:#d5dcce}
+ .mini-menu[data-theme="bistro"]{--mini-bg:#f4e6d0;--mini-card:#fffaf1;--mini-text:#34241d;--mini-accent:#af4f20;--mini-line:#e7d6b8}
 .mini-menu[data-theme="cartel"]{--mini-bg:#201b17;--mini-card:#30251e;--mini-text:#f8e5cd;--mini-accent:#e9bd84;--mini-line:#4f3e30}
 .mini-head{font-size:17px;letter-spacing:-.04em;font-weight:800;padding:9px 5px 12px;display:flex;align-items:center;border-bottom:1px solid var(--mini-line);overflow-wrap:anywhere}.mini-menu[data-theme="luxury"] .mini-head,.mini-menu[data-theme="cartel"] .mini-head{font-family:Georgia,serif;letter-spacing:0}
 .mini-category{font-weight:750;font-size:11px;padding:10px 2px 5px}
@@ -370,6 +371,8 @@ nav a:hover{color:#d4e5c4}
 @media(max-width:800px){.hero-preview{height:550px;min-height:550px;max-height:550px;padding:15px 0}.hero-card:has(.tour-controls button[aria-pressed=true]:not(:first-child)) .hero-insights{display:flex;visibility:hidden}.analytics-showcase{padding:16px;width:min(100%,400px)}.analytics-heading h3{font-size:20px}.analytics-stats{margin-top:10px;gap:8px}.analytics-stat{padding:9px}.analytics-stat strong{font-size:23px}.analytics-stat small{font-size:10px}.analytics-chart{padding:10px 2px 5px}.analytics-bars{height:88px;gap:6px}.analytics-days{gap:6px}.analytics-popular{padding:9px}.analytics-showcase .tour-note{margin-top:7px}}
 @media(max-width:340px){.hero-preview{height:510px;min-height:510px;max-height:510px}.analytics-showcase{padding:12px}.analytics-bars{height:75px;gap:4px}.analytics-count{font-size:9px}.analytics-days{gap:4px}.analytics-popular{align-items:flex-start;flex-direction:column;gap:3px}.analytics-popular strong{text-align:left}}
 @media(prefers-reduced-motion:reduce){.hero-preview>* ,.analytics-bar{animation:none}}
+
+@media(max-width:420px){.hero-theme-controls{gap:1px}.hero-theme-controls button{font-size:10px;padding-inline:1px}}
 </style>
 </head>
 <body>
@@ -395,6 +398,7 @@ nav a:hover{color:#d4e5c4}
         <button type="button" data-hero-theme="modern" aria-pressed="false">Modern</button>
         <button type="button" data-hero-theme="warm" aria-pressed="false">Warm</button>
         <button type="button" data-hero-theme="cartel" aria-pressed="false">Cartel</button>
+        <button type="button" data-hero-theme="bistro" aria-pressed="false">Bistro</button>
       </div>
       <div class="hero-preview" id="hero-preview" aria-live="polite" aria-busy="true"><div class="preview-message">Загружаем меню…</div></div>
       <div class="hero-insights" aria-label="Возможности ресторана">
@@ -407,7 +411,7 @@ nav a:hover{color:#d4e5c4}
   <section class="value-strip" aria-label="Ключевые преимущества">
     <article><strong>0 ₽</strong><span>подключение на всех тарифах</span></article>
     <article><strong>15 блюд</strong><span>бесплатно, без ограничения срока</span></article>
-    <article><strong>5 дизайнов</strong><span>на выбор в платных тарифах</span></article>
+    <article><strong>6 дизайнов</strong><span>на выбор в платных тарифах</span></article>
     <article><strong>1 QR-код</strong><span>меню меняется, код остаётся прежним</span></article>
   </section>
   <section id="how-it-works" class="story-section">
@@ -447,19 +451,19 @@ nav a:hover{color:#d4e5c4}
         <div class="plan-head"><h3>START</h3><p>Для небольшого кафе</p></div>
         <div><div class="monthly">990 ₽ <small>/ мес.</small></div><div class="price">0 ₽ <span>подключение</span></div></div>
         <button class="button outline choose" data-plan="START">Выбрать START</button>
-        <ul class="features"><li>До 100 блюд</li><li>Все 5 дизайнов</li><li>Фото блюд</li><li>Поиск, категории и избранное</li><li>Редактор и импорт меню</li><li>Массовые правки цен</li><li>QR-таблички PNG/PDF</li><li>Калькулятор корзины</li><li>Хостинг</li></ul>
+        <ul class="features"><li>До 100 блюд</li><li>Все 6 дизайнов</li><li>Фото блюд</li><li>Поиск, категории и избранное</li><li>Редактор и импорт меню</li><li>Массовые правки цен</li><li>QR-таблички PNG/PDF</li><li>Калькулятор корзины</li><li>Хостинг</li></ul>
       </article>
       <article class="plan featured">
         <div class="plan-head"><h3>BUSINESS</h3><p>Для растущего ресторана</p></div>
         <div><div class="monthly">1 900 ₽ <small>/ мес.</small></div><div class="price">0 ₽ <span>подключение</span></div></div>
         <button class="button choose" data-plan="BUSINESS">Выбрать BUSINESS</button>
-        <ul class="features"><li>До 300 блюд</li><li>Все 5 дизайнов</li><li>Фото блюд</li><li>Поиск, категории и избранное</li><li>Редактор и импорт меню</li><li>Массовые правки цен</li><li>QR-таблички PNG/PDF</li><li>Калькулятор корзины</li><li>Хостинг</li><li>Базовая аналитика</li><li>Фирменные цвета и логотип</li></ul>
+        <ul class="features"><li>До 300 блюд</li><li>Все 6 дизайнов</li><li>Фото блюд</li><li>Поиск, категории и избранное</li><li>Редактор и импорт меню</li><li>Массовые правки цен</li><li>QR-таблички PNG/PDF</li><li>Калькулятор корзины</li><li>Хостинг</li><li>Базовая аналитика</li><li>Фирменные цвета и логотип</li></ul>
       </article>
       <article class="plan">
         <div class="plan-head"><h3>PREMIUM</h3><p>Для индивидуального оформления</p></div>
         <div><div class="monthly">2 900 ₽ <small>/ мес.</small></div><div class="price">0 ₽ <span>подключение</span></div></div>
         <button class="button outline choose" data-plan="PREMIUM">Выбрать PREMIUM</button>
-        <ul class="features"><li>До 500 блюд</li><li>Все 5 дизайнов</li><li>Фото блюд</li><li>Поиск, категории и избранное</li><li>Редактор и импорт меню</li><li>Массовые правки цен</li><li>QR-таблички PNG/PDF</li><li>Калькулятор корзины</li><li>Хостинг</li><li>Расширенная аналитика</li><li>Фирменные цвета и логотип</li><li>Индивидуальный дизайн по согласованию</li><li>Приоритетная поддержка</li></ul>
+        <ul class="features"><li>До 500 блюд</li><li>Все 6 дизайнов</li><li>Фото блюд</li><li>Поиск, категории и избранное</li><li>Редактор и импорт меню</li><li>Массовые правки цен</li><li>QR-таблички PNG/PDF</li><li>Калькулятор корзины</li><li>Хостинг</li><li>Расширенная аналитика</li><li>Фирменные цвета и логотип</li><li>Индивидуальный дизайн по согласованию</li><li>Приоритетная поддержка</li></ul>
       </article>
     </div>
     <div class="pricing-nav" aria-label="Переключение тарифов"><button type="button" id="pricing-prev" aria-label="Предыдущий тариф">‹</button><span class="pricing-position" id="pricing-position" aria-live="polite">1 / 4</span><button type="button" id="pricing-next" aria-label="Следующий тариф">›</button></div>
