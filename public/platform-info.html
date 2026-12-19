@@ -378,7 +378,8 @@ nav a:hover{color:#d4e5c4}
 .wordmark{gap:10px;letter-spacing:-.05em}
 @media(min-width:801px){body>header{width:min(calc(100% - 64px),1536px)}body>header nav{flex:1;justify-content:space-evenly;margin-left:clamp(30px,5vw,100px)}}
 @media(max-width:800px){.brand-symbol{width:25px;height:25px}.wordmark{gap:6px}}
-@media(max-width:340px){.brand-symbol{width:22px;height:22px}}
+@media(max-width:420px){body>header nav a[href="#demos"]{display:none}body>header nav{gap:10px}body>header .wordmark{font-size:20px;min-width:0}}
+@media(max-width:340px){.brand-symbol{width:22px;height:22px}body>header .wordmark{font-size:18px}body>header nav{gap:8px}}
 .demo-motion-head button{display:grid;place-items:center;width:36px;height:36px;padding:0;border:1px solid rgba(222,235,216,.4);border-radius:50%;background:rgba(13,49,33,.7);color:#eef5e9;text-decoration:none;font-size:14px;line-height:1}
 .demo-motion-head button:hover{background:#dbead2;color:#123b2c}
 .scroll-reveal{opacity:0;transform:translateY(18px);transition:opacity .55s ease,transform .55s ease}
