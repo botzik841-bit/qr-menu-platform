@@ -669,7 +669,9 @@ try {
       check(await sales.locator('[data-hero-theme][aria-pressed=true]').count()===1,"only one selected style");
       check(await sales.locator("#hero-open").getAttribute("href")==="/platform/demo/"+theme,"hero opens selected live menu");
     }
+    const stableHeight=await sales.locator("#demos").evaluate(el=>el.getBoundingClientRect().height);
     await sales.locator('[data-tour="edit"]').click();
+    check(Math.abs(await sales.locator("#demos").evaluate(el=>el.getBoundingClientRect().height)-stableHeight)<2,"demo height stays fixed for price tab");
     if(width<=430)check(await sales.locator(".edit-preview").evaluate(el=>el.getBoundingClientRect().height<390),"mobile price demo compact");
     await sales.locator("#tour-price").fill("475");
     await sales.locator(".demo-action").click();
@@ -678,6 +680,8 @@ try {
     await sales.locator('[data-tour="analytics"]').click();
     check((await sales.locator("#hero-preview").innerText()).includes("Пример, не данные реального ресторана"),"analytics clearly identified as example");
     check((await sales.locator("#hero-preview").innerText()).includes("PREMIUM"),"advanced analytics availability identified");
+    check(Math.abs(await sales.locator("#demos").evaluate(el=>el.getBoundingClientRect().height)-stableHeight)<2,"demo height stays fixed for analytics");
+    check(await sales.locator(".analytics-count").allTextContents().then(v=>v.join(",")==="95,156,120,180,145,250,302"),"daily sample counts are visible");
     check(await sales.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth),"interactive tour has no horizontal overflow");
     await sales.screenshot({path:join(out,"commercial-analytics-"+width+".png"),animations:"disabled",fullPage:false});
     await sales.locator('[data-tour="menu"]').click();
