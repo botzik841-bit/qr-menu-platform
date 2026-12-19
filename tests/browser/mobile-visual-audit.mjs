@@ -697,6 +697,7 @@ try {
     check(await sales.locator("#motion-toggle .motion-label").textContent()==="Продолжить","pause control has a visible label");
     const separate=await sales.evaluate(()=>{const card=document.querySelector(".analytics-showcase").getBoundingClientRect(),button=document.querySelector("#hero-open").getBoundingClientRect(),stage=document.querySelector("#hero-preview").getBoundingClientRect();return stage.bottom<=button.top+1&&card.bottom<=button.top+1});
     check(separate,"analytics stays above the full menu button");
+    if(width===1280){await sales.locator("#hero-preview").hover();await sales.locator("#hero-preview").evaluate(el=>el.scrollTop=el.scrollHeight);const before=await sales.evaluate(()=>window.scrollY);await sales.mouse.wheel(0,600);await sales.waitForTimeout(300);check(await sales.evaluate(()=>window.scrollY)>before,"page scrolls when pointer is over analytics");}
     check(Math.abs(await sales.locator("#demos").evaluate(el=>el.getBoundingClientRect().height)-stableHeight)<2,"demo height stays fixed for analytics");
     check(await sales.locator(".analytics-count").allTextContents().then(v=>v.join(",")==="95,156,120,180,145,250,302"),"daily sample counts are visible");
     check(await sales.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth),"interactive tour has no horizontal overflow");

@@ -390,14 +390,14 @@ nav a:hover{color:#d4e5c4}
 html,body{overflow-x:clip}
 @media(min-width:801px) and (max-height:1100px){
  .hero{padding-top:100px;padding-bottom:24px}
- .hero-preview{height:clamp(520px,calc(100svh - 480px),625px);min-height:clamp(520px,calc(100svh - 480px),625px);max-height:clamp(520px,calc(100svh - 480px),625px)}
+ .hero-preview{height:clamp(500px,calc(100svh - 500px),605px);min-height:clamp(500px,calc(100svh - 500px),605px);max-height:clamp(500px,calc(100svh - 500px),605px)}
  .real-phone{height:clamp(400px,calc(100svh - 520px),585px);width:auto;aspect-ratio:318/585}
 }
 
 /* Keep the sample chart inside its reserved space and make pause unmistakable. */
 .demo-motion-head #motion-toggle{width:auto;min-height:38px;display:inline-flex;align-items:center;justify-content:center;gap:7px;padding:7px 12px;border-radius:99px;font-weight:700;font-size:12px;line-height:1}
 #motion-toggle .motion-play{display:none}#motion-toggle[aria-pressed="false"] .motion-play{display:block}#motion-toggle[aria-pressed="false"] .motion-pause{display:none}
-.hero-preview{overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain}
+.hero-preview{overflow-y:auto;overflow-x:hidden;overscroll-behavior-y:auto}
 .hero-preview>*{align-self:safe center}
 @media(min-width:801px) and (max-height:1100px){
  .analytics-showcase{padding:15px}
@@ -433,7 +433,7 @@ html,body{overflow-x:clip}
       <p class="hero-eyebrow">QR MENU CHR · Для кафе и ресторанов</p><h1>Меню, которое <span>работает на ваш ресторан.</span></h1>
       <p class="lede">Красивое меню для гостей и удобные инструменты для ресторана: обновляйте блюда, управляйте доступностью и смотрите аналитику.</p>
       <div class="actions"><a class="button light" href="#connect" id="trial-cta">Начать бесплатно</a><a class="secondary-link" href="#demos">Смотреть демо <span aria-hidden="true">↗</span></a></div>
-      <p class="trial-note">До 15 блюд бесплатно, без ограничения срока. Подключение — 0 ₽.</p>
+      <p class="trial-note">До 15 блюд бесплатно, без ограничения срока. Подключение — <span style="white-space:nowrap">0 ₽.</span></p>
     </div>
     <div class="hero-card insights-animate" id="demos">
       
