@@ -489,10 +489,10 @@ html,body{overflow-x:clip}
     </div>
   </div>
   <section class="value-strip" aria-label="Ключевые преимущества">
-    <article><strong>0 ₽</strong><span>подключение на всех тарифах</span></article>
-    <article><strong>15 блюд</strong><span>бесплатно, без ограничения срока</span></article>
-    <article><strong>6 дизайнов</strong><span>на выбор в платных тарифах</span></article>
-    <article><strong>1 QR-код</strong><span>меню меняется, код остаётся прежним</span></article>
+    <article><strong data-count="0" data-count-suffix=" ₽">0 ₽</strong><span>подключение на всех тарифах</span></article>
+    <article><strong data-count="15" data-count-suffix=" блюд">15 блюд</strong><span>бесплатно, без ограничения срока</span></article>
+    <article><strong data-count="6" data-count-suffix=" дизайнов">6 дизайнов</strong><span>на выбор в платных тарифах</span></article>
+    <article><strong data-count="1" data-count-suffix=" QR-код">1 QR-код</strong><span>меню меняется, код остаётся прежним</span></article>
   </section>
   <section id="how-it-works" class="story-section">
     <div class="story-heading"><p class="story-kicker">Просто для гостей и команды</p><h2>Как это работает</h2><p>Актуальное меню всегда под рукой — у гостей и у вас.</p></div>
@@ -710,10 +710,18 @@ heroButtons.forEach(b=>b.addEventListener("click",stopMotion));
 heroPreview.addEventListener("pointerdown",stopMotion);heroPreview.addEventListener("focusin",stopMotion);
 motionToggle.addEventListener("click",()=>{motionEnabled=!motionEnabled;updateMotion();});
 updateMotion();
+function animateMetric(el){
+ const target=Number(el.dataset.count),suffix=el.dataset.countSuffix||"";
+ if(!Number.isFinite(target)||target<=0)return;
+ const start=performance.now(),duration=1400;
+ el.textContent="0"+suffix;
+ function step(now){const progress=Math.min((now-start)/duration,1),eased=1-Math.pow(1-progress,3);el.textContent=Math.round(target*eased)+suffix;if(progress<1)requestAnimationFrame(step);}
+ requestAnimationFrame(step);
+}
 if("IntersectionObserver" in window&&!matchMedia("(prefers-reduced-motion: reduce)").matches){
  const targets=[...document.querySelectorAll(".value-strip article, .story-heading, .steps-grid article, .setup-band, .feature-grid article, #plans .section-head, .plan, .pricing-notes, #faq .faq-list, #connect")];
  targets.forEach((el,i)=>el.style.setProperty("--reveal-delay",((i%3)*.08)+"s"));
- const observer=new IntersectionObserver((entries)=>entries.forEach(entry=>{if(entry.isIntersecting){entry.target.classList.add("is-visible");observer.unobserve(entry.target);}}),{threshold:.05,rootMargin:"0px 0px -20px 0px"});
+ const observer=new IntersectionObserver((entries)=>entries.forEach(entry=>{if(entry.isIntersecting){entry.target.classList.add("is-visible");entry.target.querySelectorAll("[data-count]").forEach(animateMetric);observer.unobserve(entry.target);}}),{threshold:.05,rootMargin:"0px 0px -20px 0px"});
  targets.forEach(el=>{el.classList.add("scroll-reveal");observer.observe(el)});
 }
 function initDemos(configured){

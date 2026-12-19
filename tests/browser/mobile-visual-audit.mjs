@@ -658,6 +658,16 @@ try {
     check(bounds.phone<=bounds.height && bounds.button<=bounds.height,"desktop phone and demo button fit viewport");
     await wide.screenshot({path:join(out,"commercial-desktop-fit.png"),animations:"disabled"});await wide.close();
   }
+  {
+    const metrics=await browser.newPage({viewport:{width:1280,height:900},reducedMotion:"no-preference"});
+    await metrics.route("**/*",route=>route.request().url().startsWith(origin)?route.continue():route.abort());
+    await metrics.goto(origin+"/platform/info");
+    await metrics.locator(".value-strip").scrollIntoViewIfNeeded();
+    await metrics.waitForFunction(()=>{const el=document.querySelector('[data-count="15"]');return el.closest("article").classList.contains("is-visible")&&parseInt(el.textContent,10)<15;});
+    await metrics.waitForFunction(()=>document.querySelector('[data-count="15"]').textContent==="15 блюд");
+    check(await metrics.locator(".value-strip strong").allTextContents().then(v=>v.join("|")==="0 ₽|15 блюд|6 дизайнов|1 QR-код"),"animated metrics keep their correct final values");
+    await metrics.close();
+  }
   for(const width of [320,375,390,430,1280]){
     const sales=await browser.newPage({viewport:{width,height:900}});
     await sales.route("**/*",route=>route.request().url().startsWith(origin)?route.continue():route.abort());
