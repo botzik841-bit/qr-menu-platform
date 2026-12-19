@@ -1,5 +1,5 @@
 // Public, illustrative menu data only. Never creates tenants or records payments.
-const themes={luxury:"Luxury",minimal:"Minimal",modern:"Modern",warm:"Warm",cartel:"Cartel"};
+const themes={luxury:"Luxury",minimal:"Minimal",modern:"Modern",warm:"Warm",cartel:"Cartel",bistro:"Bistro"};
 export const commercialPhotos=[
   "https://images.unsplash.com/photo-1792736945306-ad15bd4cc438?fm=jpg&fit=crop&w=720&h=720&q=82",
   "https://images.unsplash.com/photo-1760023570385-ee484f7076b3?fm=jpg&fit=crop&w=720&h=720&q=82",

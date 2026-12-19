@@ -252,7 +252,7 @@ async function handleOwnerRequest(request, env, path) {
     // The original Cartel URL uses a separate legacy renderer. Never promise
     // a live template switch there or rebuild its special snapshot.
     if (restaurant.slug === "cartel") return json({ error: "legacy_template_locked" }, 409);
-    const allowed = new Set(["luxury", "minimal", "modern", "warm", "cartel"]);
+    const allowed = new Set(["luxury", "minimal", "modern", "warm", "cartel", "bistro"]);
     if (parts[1] === "template" && request.method === "PUT") {
       let body;
       try {

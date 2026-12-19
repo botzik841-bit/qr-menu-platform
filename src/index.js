@@ -99,16 +99,16 @@ async function routeRequest(request, env) {
       return json({ error: "method_not_allowed" }, 405, { allow: "GET, HEAD" });
     }
 
-    if (/^\/commercial-preview\/(luxury|minimal|modern|warm|cartel)\.png$/.test(path)) return env.ASSETS.fetch(request);
+    if (/^\/commercial-preview\/(luxury|minimal|modern|warm|cartel|bistro)\.png$/.test(path)) return env.ASSETS.fetch(request);
     const demoPhotoRoute = /^\/commercial-demo-photos\/dish-([1-6])\.jpg$/.exec(path);
     if (demoPhotoRoute) {
       const asset = await env.ASSETS.fetch(request);
       if (asset.ok && asset.headers.get("content-type")?.startsWith("image/")) return asset;
       return Response.redirect(commercialPhotos[Number(demoPhotoRoute[1])-1], 302);
     }
-    const publicDemoRoute = /^\/api\/platform\/demo\/(luxury|minimal|modern|warm|cartel)$/.exec(path);
+    const publicDemoRoute = /^\/api\/platform\/demo\/(luxury|minimal|modern|warm|cartel|bistro)$/.exec(path);
     if (publicDemoRoute) return json(commercialDemo(publicDemoRoute[1]));
-    const demoPageRoute = /^\/platform\/demo\/(luxury|minimal|modern|warm|cartel)$/.exec(path);
+    const demoPageRoute = /^\/platform\/demo\/(luxury|minimal|modern|warm|cartel|bistro)$/.exec(path);
     if (demoPageRoute) return serveRestaurantMenu(env, request, "commercial-demo-" + demoPageRoute[1], demoPageRoute[1]);
 
     if (path === "/api/platform/contact") {

@@ -200,7 +200,7 @@ async function onboardRestaurant(request, env) {
   if(!plan)throw invalid("plan_key","Invalid plan or offer version");
   const templateKey = body.template_key === undefined ? "minimal" : body.template_key;
   if (typeof templateKey !== "string" || !TEMPLATE_RE.test(templateKey)) throw invalid("template_key", "template_key must match [a-z0-9-]{1,32}");
-  if(version===3&&(!["minimal","luxury","modern","warm","cartel"].includes(templateKey)||(plan.plan_key==="free"&&templateKey!=="minimal")))throw invalid("template_key","FREE includes only Minimal; choose a permitted design");
+  if(version===3&&(!["minimal","luxury","modern","warm","cartel","bistro"].includes(templateKey)||(plan.plan_key==="free"&&templateKey!=="minimal")))throw invalid("template_key","FREE includes only Minimal; choose a permitted design");
   const currency = body.currency === undefined ? "₺" : text(body.currency, "currency", { max: 8, required: true });
   const timezone = body.timezone === undefined ? "Europe/Istanbul" : body.timezone;
   try { new Intl.DateTimeFormat("en", { timeZone: timezone }); } catch { throw invalid("timezone", "timezone must be a valid IANA zone, e.g. Europe/Istanbul"); }
@@ -250,7 +250,7 @@ async function createRestaurant(request, env) {
   if(!plan)throw invalid("plan_key","Invalid plan or offer version");
   const templateKey = body.template_key === undefined ? "minimal" : body.template_key;
   if (typeof templateKey !== "string" || !TEMPLATE_RE.test(templateKey)) throw invalid("template_key", "template_key must match [a-z0-9-]{1,32}");
-  if(version===3&&(!["minimal","luxury","modern","warm","cartel"].includes(templateKey)||(plan.plan_key==="free"&&templateKey!=="minimal")))throw invalid("template_key","FREE includes only Minimal; choose a permitted design");
+  if(version===3&&(!["minimal","luxury","modern","warm","cartel","bistro"].includes(templateKey)||(plan.plan_key==="free"&&templateKey!=="minimal")))throw invalid("template_key","FREE includes only Minimal; choose a permitted design");
   const currency = body.currency === undefined ? "₽" : text(body.currency, "currency", { max: 8, required: true });
   const timezone = body.timezone === undefined ? "Europe/Moscow" : body.timezone;
   try { new Intl.DateTimeFormat("en", { timeZone: timezone }); } catch { throw invalid("timezone", "timezone must be a valid IANA zone, e.g. Europe/Moscow"); }

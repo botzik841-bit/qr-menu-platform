@@ -415,7 +415,7 @@ downloadCard.onclick=()=>{
 if(menu.restaurant.plan_key==="free"){tableCard.hidden=true;qrActions.hidden=true;qrActions.nextElementSibling.hidden=true;qrPanel.append(el("p","muted","Готовые QR-таблички доступны с тарифа START."));}views.qr.append(qrPanel);
 const appearance=el("section","panel");appearance.id="menu-appearance-panel";
 appearance.append(el("h2","","Оформление меню"),el("p","muted","Выберите один из пяти шаблонов. Предпросмотр не публикует изменения. После сохранения ссылка, QR-код, блюда, цены и фотографии останутся прежними."));
-const templates=[["luxury","Luxury","Элегантный стиль","#eee4d4","#453722","#927344"],["minimal","Minimal","Чистый и сдержанный","#f8f8f6","#202522","#334c3e"],["modern","Modern","Современный стиль","#deebf2","#203747","#28627d"],["warm","Warm","Уютная атмосфера","#f3ecdf","#344438","#657b5c"],["cartel","Cartel","Выразительный характер","#201a16","#f5ecdf","#ee7d45"]];
+const templates=[["luxury","Luxury","Элегантный стиль","#eee4d4","#453722","#927344"],["minimal","Minimal","Чистый и сдержанный","#f8f8f6","#202522","#334c3e"],["modern","Modern","Современный стиль","#deebf2","#203747","#28627d"],["warm","Warm","Уютная атмосфера","#f3ecdf","#344438","#657b5c"],["cartel","Cartel","Выразительный характер","#201a16","#f5ecdf","#ee7d45"],["bistro","Bistro","Яркая сетка блюд","#f4e6d0","#34241d","#af4f20"]];
 const restaurantSlug=current;
 let selected=menu.restaurant.template_key||"minimal",published=selected,saving=false;
 const locked=restaurantSlug==="cartel";

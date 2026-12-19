@@ -11,6 +11,7 @@ const skins = [
   ["minimal", "light"], ["minimal", "dark"],
   ["modern", "light"], ["modern", "dark"],
   ["warm", "light"], ["warm", "dark"],
+  ["bistro", "light"], ["bistro", "dark"],
   ["cartel", "klen"], ["cartel", "grafit"], ["cartel", "svet"]
 ];
 const widths = [320, 375, 390, 430, 1280];
@@ -211,6 +212,7 @@ try {
         if (template==="luxury"&&variant==="light") check(metrics.priceColor==="rgb(101, 73, 30)",id+": Luxury light price contrast");
         if (template==="warm") check(metrics.eyebrowColor==="rgb(255, 253, 243)",id+": Warm header contrast");
         if (template==="minimal"&&variant==="light") check(metrics.eyebrowColor==="rgb(89, 99, 93)",id+": Minimal header contrast");
+        if(template==="bistro")check(await page.locator("#content>section").first().evaluate(el=>getComputedStyle(el).gridTemplateColumns.split(" ").length===2),id+": Bistro uses two columns");
         if (template==="warm") {
           check(await page.locator("#categories").evaluate(el=>getComputedStyle(el).backgroundColor==="rgba(0, 0, 0, 0)"),id+": Warm category background at page top");
         }
@@ -375,7 +377,7 @@ try {
   console.log("PASS responsive owner workspace and navigation");
 
   await owner.locator('[data-view="appearance"]').click();
-  check(await owner.locator(".template-choice").count()===5,"owner appearance lists five templates");
+  check(await owner.locator(".template-choice").count()===6,"owner appearance lists six templates");
   await owner.locator('[data-template-key="warm"]').click();
   check(writes===0,"choosing a template must not publish");
   const previewLink=owner.locator(".template-preview");
@@ -530,7 +532,7 @@ try {
   check(await owner.locator(".owner-plan-title strong").textContent()==="START","owner sees current plan");
   check((await owner.locator(".owner-plan-info").textContent()).includes("Калькулятор: выключен"),"owner sees disabled calculator");
   await owner.locator('[data-view="appearance"]').click();
-  check(await owner.locator(".template-choice:not([disabled])").count()===5,"START retains all five templates");
+  check(await owner.locator(".template-choice:not([disabled])").count()===6,"START retains all six templates");
   check(await owner.locator("#brand-settings-panel input").count()===0,"START cannot edit PREMIUM branding");
   await owner.locator('[data-view="overview"]').click();
   await owner.screenshot({path:join(out,"owner-plan-390.png"),fullPage:true,animations:"disabled"});captures++;
