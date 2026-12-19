@@ -13,6 +13,7 @@ function makeEnv({ database = null } = {}) {
       async fetch(request) {
         const pathname = new URL(request.url).pathname;
         if (pathname === "/favicon.svg") return new Response("<svg/>", { headers: { "content-type": "image/svg+xml" } });
+        if (/^\/legal-(privacy|terms|payment|refunds|consent|cookies)$/.test(pathname)) return new Response("<h1>Черновик</h1>", { headers: { "content-type": "text/html" } });
         if (pathname === "/index.html") return new Response("<h1>Cartel</h1>");
         if (pathname === "/demo/index.html") return new Response("<h1>Demo</h1>");
         if (pathname === "/menus/cartel.json") {
@@ -187,4 +188,13 @@ test("platform favicon is served as an image", async () => {
   assert.equal(response.status, 200);
   assert.match(response.headers.get("content-type"), /image\/svg\+xml/);
   assert.match(await response.text(), /<svg/);
+});
+
+
+test("legal preview routes serve draft documents", async () => {
+  for (const slug of ["privacy", "terms", "payment", "refunds", "consent", "cookies"]) {
+    const response = await worker.fetch(new Request("https://example.test/legal/"+slug), makeEnv());
+    assert.equal(response.status, 200, slug);
+    assert.match(await response.text(), /Черновик/);
+  }
 });
