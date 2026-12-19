@@ -406,6 +406,20 @@ html,body{overflow-x:clip}
  .analytics-chart{padding:9px 2px 5px}.analytics-chart .analytics-explainer{margin-top:4px}.analytics-bars{height:78px;gap:6px;padding-top:14px}.analytics-days{gap:6px;margin-top:3px}
  .analytics-popular{padding:9px}.analytics-showcase .tour-note{margin-top:6px;font-size:10px!important}
 }
+
+/* The three feature cards appear in sequence without moving the page. */
+.hero-insight-analytics{right:0;top:32%}
+.hero-insight-cart{right:0;top:49%}
+.hero-insight-design{right:0;top:66%}
+.insights-animate .hero-insight{animation:insight-enter .5s ease both}
+.insights-animate .hero-insight-cart{animation-delay:.16s}
+.insights-animate .hero-insight-design{animation-delay:.32s}
+@keyframes insight-enter{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+@media(max-width:800px){
+ .hero-insights,.hero-card:has(.tour-controls button[aria-pressed=true]:not(:first-child)) .hero-insights{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+ .hero-insight{width:100%;min-width:0}.hero-insight-analytics{grid-column:1/-1}
+}
+@media(prefers-reduced-motion:reduce){.insights-animate .hero-insight{animation:none}}
 </style>
 </head>
 <body>
@@ -421,7 +435,7 @@ html,body{overflow-x:clip}
       <div class="actions"><a class="button light" href="#connect" id="trial-cta">Начать бесплатно</a><a class="secondary-link" href="#demos">Смотреть демо <span aria-hidden="true">↗</span></a></div>
       <p class="trial-note">До 15 блюд бесплатно, без ограничения срока. Подключение — 0 ₽.</p>
     </div>
-    <div class="hero-card" id="demos">
+    <div class="hero-card insights-animate" id="demos">
       
       <div class="demo-motion-head"><span>Возможности для ресторана</span><button type="button" id="motion-toggle" aria-pressed="true" aria-label="Приостановить анимацию" title="Приостановить анимацию"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path class="motion-pause" d="M3 2h3.5v12H3zm6.5 0H13v12H9.5z" fill="currentColor"/><path class="motion-play" d="M4 2.2 13 8l-9 5.8z" fill="currentColor"/></svg><span class="motion-label">Пауза</span></button></div>
       <div class="tour-controls" role="group" aria-label="Возможности продукта"><button type="button" data-tour="menu" aria-pressed="true">Меню</button><button type="button" data-tour="edit" aria-pressed="false">Правка цен</button><button type="button" data-tour="analytics" aria-pressed="false">Аналитика</button></div>
@@ -436,6 +450,8 @@ html,body{overflow-x:clip}
       <div class="hero-preview" id="hero-preview" aria-live="polite" aria-busy="true"><div class="preview-message">Загружаем меню…</div></div>
       <div class="hero-insights" aria-label="Возможности ресторана">
         <div class="hero-insight hero-insight-analytics"><span aria-hidden="true">▥</span><div><strong>Аналитика</strong><small>Следите за открытиями меню</small></div></div>
+        <div class="hero-insight hero-insight-cart"><span aria-hidden="true">▣</span><div><strong>Корзина</strong><small>Расчёт выбранных блюд</small></div></div>
+        <div class="hero-insight hero-insight-design"><span aria-hidden="true">◫</span><div><strong>Дизайны</strong><small>6 стилей меню</small></div></div>
       </div>
       <a class="demo-open" id="hero-open" href="/platform/demo/luxury" target="_blank" rel="noopener noreferrer">Открыть полное меню <span aria-hidden="true">↗</span></a>
     </div>
@@ -618,7 +634,7 @@ heroButtons.forEach(b=>b.addEventListener("click",()=>updateHero(b.dataset.heroT
 const tourButtons=[...document.querySelectorAll("[data-tour]")];
 function showTour(mode){
  activeTour=mode;tourButtons.forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.tour===mode)));
- if(mode==="menu"){renderDemo(activeDemo);return;}
+ if(mode==="menu"){const card=document.querySelector("#demos");card.classList.remove("insights-animate");void card.offsetWidth;card.classList.add("insights-animate");renderDemo(activeDemo);return;}
  heroPreview.setAttribute("aria-busy","false");
  const panel=node("div","tour-screen");
  if(mode==="edit"){
