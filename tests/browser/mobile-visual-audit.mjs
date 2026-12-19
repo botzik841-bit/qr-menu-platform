@@ -655,7 +655,7 @@ try {
     await sales.goto(origin+"/platform/info");
     await sales.locator("#whatsapp-contact").waitFor({state:"visible"});
     check(await sales.locator(".plan").count()===4,"four commercial plans");
-    check(await sales.locator(".hero-insight").count()===2,"restaurant benefits shown beside real menu");
+    check(await sales.locator(".hero-insight").count()===1,"analytics shown without oversized stop-list callout");
     check(await sales.locator(".value-strip article").count()===4&&await sales.locator(".steps-grid article").count()===3&&await sales.locator(".feature-grid article").count()===9,"commercial benefits and product explanation");
     check(await sales.locator("[data-hero-theme]").count()===6,"six interactive commercial designs");
     check(await sales.locator("#demos").count()===1&&await sales.locator("#demo-catalog").count()===0,"one demo gallery");
@@ -756,6 +756,12 @@ try {
     await photos.evaluateAll(nodes=>Promise.all(nodes.map(img=>{img.loading="eager";return img.decode()})));
     check(await photos.evaluateAll(nodes=>nodes.every(img=>img.naturalWidth>200&&img.src.startsWith(location.origin+"/commercial-demo-photos/"))),theme+": built photos");
     await demo.screenshot({path:join(out,"photo-menu-"+theme+".png"),fullPage:true});captures++;
+    if(theme==="minimal"||theme==="bistro"){
+      await demo.locator("#theme-toggle").click();
+      check(await demo.locator("html").getAttribute("data-theme")==="dark",theme+": dark screenshot theme");
+      await demo.screenshot({path:join(out,"photo-menu-"+theme+"-dark.png"),fullPage:true});captures++;
+      await demo.locator("#theme-toggle").click();
+    }
     await demo.locator(".dish-open").first().click();
     await demo.locator("#dish-detail img").evaluate(img=>img.decode());
     await demo.screenshot({path:join(out,"photo-detail-"+theme+".png")});captures++;
