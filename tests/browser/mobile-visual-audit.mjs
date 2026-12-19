@@ -675,6 +675,10 @@ try {
     await sales.goto(origin+"/platform/info");
     await sales.locator("#whatsapp-contact").waitFor({state:"visible"});
     check(await sales.locator(".plan").count()===4,"four commercial plans");
+    check(await sales.locator("#footer-whatsapp").getAttribute("href")==="https://wa.me/12025550123","footer uses configured WhatsApp");
+    check(await sales.locator("#footer-instagram").getAttribute("href")==="https://instagram.com/fixture_contact","footer uses configured Instagram");
+    check(await sales.locator(".site-footer a[href^='#']").evaluateAll(links=>links.every(link=>document.querySelector(link.getAttribute("href")))),"footer section links lead to existing content");
+
     check(await sales.locator(".hero-insight").count()===3,"analytics, cart and design cards shown");
     check(await sales.locator(".value-strip article").count()===4&&await sales.locator(".steps-grid article").count()===3&&await sales.locator(".feature-grid article").count()===9,"commercial benefits and product explanation");
     check(await sales.locator("[data-hero-theme]").count()===6,"six interactive commercial designs");
