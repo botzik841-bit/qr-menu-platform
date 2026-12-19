@@ -39,9 +39,9 @@ test("owner switches all six templates without altering menu content or public U
     assert.equal(data.restaurant.cart_enabled,true);
     assert.deepEqual(data.sections,[{id:"food",items:[["Dish",290]]}]);
   }
-  assert.equal(writes.length,5);
-  const same=await worker.fetch(put(state.slug,"cartel"),env);
-  assert.equal(same.status,200);assert.equal(writes.length,5);
+  assert.equal(writes.length,6);
+  const same=await worker.fetch(put(state.slug,"bistro"),env);
+  assert.equal(same.status,200);assert.equal(writes.length,6);
 });
 test("authenticated preview is private, validated and does not publish",async()=>{
   const {env,state,writes}=envFor();
