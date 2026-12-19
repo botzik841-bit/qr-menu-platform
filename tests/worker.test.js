@@ -12,6 +12,7 @@ function makeEnv({ database = null } = {}) {
     ASSETS: {
       async fetch(request) {
         const pathname = new URL(request.url).pathname;
+        if (pathname === "/favicon.svg") return new Response("<svg/>", { headers: { "content-type": "image/svg+xml" } });
         if (pathname === "/index.html") return new Response("<h1>Cartel</h1>");
         if (pathname === "/demo/index.html") return new Response("<h1>Demo</h1>");
         if (pathname === "/menus/cartel.json") {
@@ -178,4 +179,12 @@ test("media route serves an uploaded object and supports HEAD verification", asy
   const get = await worker.fetch(new Request(url), env);
   assert.equal(get.status, 200);
   assert.equal(await get.text(), "image-data");
+});
+
+
+test("platform favicon is served as an image", async () => {
+  const response = await worker.fetch(new Request("https://example.test/favicon.svg"), makeEnv());
+  assert.equal(response.status, 200);
+  assert.match(response.headers.get("content-type"), /image\/svg\+xml/);
+  assert.match(await response.text(), /<svg/);
 });

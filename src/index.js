@@ -226,7 +226,7 @@ async function routeRequest(request, env) {
     }
 
     // Use the canonical asset path to avoid redirecting outside the Worker header wrapper.
-    if (path === "/restaurant-hero.webp") return serveAsset(env, path, request);
+    if (path === "/restaurant-hero.webp" || path === "/favicon.svg") return serveAsset(env, path, request);
     if (path === "/platform/info") return serveAsset(env, "/platform-info", request);
     if (path === "/platform-admin") return serveAsset(env, "/platform-admin.html", request);
     if (path === "/login") return serveAsset(env, "/login.html", request);
