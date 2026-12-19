@@ -665,7 +665,7 @@ try {
     await sales.goto(origin+"/platform/info");
     await sales.locator("#whatsapp-contact").waitFor({state:"visible"});
     check(await sales.locator(".plan").count()===4,"four commercial plans");
-    check(await sales.locator(".hero-insight").count()===1,"analytics shown without oversized stop-list callout");
+    check(await sales.locator(".hero-insight").count()===3,"analytics, cart and design cards shown");
     check(await sales.locator(".value-strip article").count()===4&&await sales.locator(".steps-grid article").count()===3&&await sales.locator(".feature-grid article").count()===9,"commercial benefits and product explanation");
     check(await sales.locator("[data-hero-theme]").count()===6,"six interactive commercial designs");
     check(await sales.locator("#demos").count()===1&&await sales.locator("#demo-catalog").count()===0,"one demo gallery");
