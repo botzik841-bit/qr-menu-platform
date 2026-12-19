@@ -146,7 +146,7 @@ jobs:
           if (page.headers.get("x-frame-options")?.toUpperCase() !== "DENY" || !page.headers.get("content-security-policy")?.includes("frame-ancestors 'none'")) throw Error("Frame protection missing: " + JSON.stringify({url:page.url,frame:page.headers.get("x-frame-options"),csp:page.headers.get("content-security-policy")}));
           const config = await (await get("/api/platform/contact")).json();
           if (!config.whatsapp || !config.instagram) throw Error("Commercial configuration missing");
-          for (const theme of ["luxury","minimal","modern","warm","cartel"]) {
+          for (const theme of ["luxury","minimal","modern","warm","cartel","bistro"]) {
             const image = await get("/commercial-preview/" + theme + ".png");
             if (!image.headers.get("content-type")?.startsWith("image/")) throw Error("Preview image missing");
             await image.body?.cancel();

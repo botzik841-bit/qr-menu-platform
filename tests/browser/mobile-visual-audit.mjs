@@ -11,6 +11,7 @@ const skins = [
   ["minimal", "light"], ["minimal", "dark"],
   ["modern", "light"], ["modern", "dark"],
   ["warm", "light"], ["warm", "dark"],
+  ["bistro", "light"], ["bistro", "dark"],
   ["cartel", "klen"], ["cartel", "grafit"], ["cartel", "svet"]
 ];
 const widths = [320, 375, 390, 430, 1280];
@@ -58,7 +59,7 @@ const demoImages=new Map(await Promise.all(commercialPhotos.map(async(_,i)=>{
   const file="dish-"+(i+1)+".jpg";
   return ["/commercial-demo-photos/"+file,await readFile(join(process.cwd(),"public","commercial-demo-photos",file))];
 })));
-const previewImages=new Map(await Promise.all(["luxury","minimal","modern","warm","cartel"].map(async theme=>["/commercial-preview/"+theme+".png",await readFile(join(process.cwd(),"public","commercial-preview",theme+".png"))])));
+const previewImages=new Map(await Promise.all(["luxury","minimal","modern","warm","cartel","bistro"].map(async theme=>["/commercial-preview/"+theme+".png",await readFile(join(process.cwd(),"public","commercial-preview",theme+".png"))])));
 const server = createServer((req,res)=>{
   const url = new URL(req.url, "http://localhost");
   const path = decodeURIComponent(url.pathname);
@@ -211,6 +212,8 @@ try {
         if (template==="luxury"&&variant==="light") check(metrics.priceColor==="rgb(101, 73, 30)",id+": Luxury light price contrast");
         if (template==="warm") check(metrics.eyebrowColor==="rgb(255, 253, 243)",id+": Warm header contrast");
         if (template==="minimal"&&variant==="light") check(metrics.eyebrowColor==="rgb(89, 99, 93)",id+": Minimal header contrast");
+        if(template==="bistro")check(await page.locator("#content>section").first().evaluate(el=>getComputedStyle(el).gridTemplateColumns.split(" ").length===2),id+": Bistro uses two columns");
+        if(template==="bistro"&&variant==="light")check(await page.locator(".head h1").evaluate(el=>getComputedStyle(el).color)==="rgb(52, 36, 29)",id+": Bistro light heading contrast");
         if (template==="warm") {
           check(await page.locator("#categories").evaluate(el=>getComputedStyle(el).backgroundColor==="rgba(0, 0, 0, 0)"),id+": Warm category background at page top");
         }
@@ -375,7 +378,7 @@ try {
   console.log("PASS responsive owner workspace and navigation");
 
   await owner.locator('[data-view="appearance"]').click();
-  check(await owner.locator(".template-choice").count()===5,"owner appearance lists five templates");
+  check(await owner.locator(".template-choice").count()===6,"owner appearance lists six templates");
   await owner.locator('[data-template-key="warm"]').click();
   check(writes===0,"choosing a template must not publish");
   const previewLink=owner.locator(".template-preview");
@@ -530,7 +533,7 @@ try {
   check(await owner.locator(".owner-plan-title strong").textContent()==="START","owner sees current plan");
   check((await owner.locator(".owner-plan-info").textContent()).includes("Калькулятор: выключен"),"owner sees disabled calculator");
   await owner.locator('[data-view="appearance"]').click();
-  check(await owner.locator(".template-choice:not([disabled])").count()===5,"START retains all five templates");
+  check(await owner.locator(".template-choice:not([disabled])").count()===6,"START retains all six templates");
   check(await owner.locator("#brand-settings-panel input").count()===0,"START cannot edit PREMIUM branding");
   await owner.locator('[data-view="overview"]').click();
   await owner.screenshot({path:join(out,"owner-plan-390.png"),fullPage:true,animations:"disabled"});captures++;
@@ -654,14 +657,14 @@ try {
     check(await sales.locator(".plan").count()===4,"four commercial plans");
     check(await sales.locator(".hero-insight").count()===2,"restaurant benefits shown beside real menu");
     check(await sales.locator(".value-strip article").count()===4&&await sales.locator(".steps-grid article").count()===3&&await sales.locator(".feature-grid article").count()===9,"commercial benefits and product explanation");
-    check(await sales.locator("[data-hero-theme]").count()===5,"five interactive commercial designs");
+    check(await sales.locator("[data-hero-theme]").count()===6,"six interactive commercial designs");
     check(await sales.locator("#demos").count()===1&&await sales.locator("#demo-catalog").count()===0,"one demo gallery");
     check(await sales.locator('[data-tour="menu"]').getAttribute("aria-pressed")==="true","real menu is visible on entry");
     await sales.locator("#hero-preview img.real-menu-image").waitFor();
     check(await sales.locator("#hero-preview iframe").count()===0,"no embedded menu");
     await sales.screenshot({path:join(out,"commercial-initial-"+width+".png"),animations:"disabled",fullPage:false});
     await sales.screenshot({path:join(out,"commercial-hero-"+width+".png"),animations:"disabled",fullPage:false});captures++;
-    for(const theme of ["minimal","modern","warm","cartel","luxury"]){
+    for(const theme of ["minimal","modern","warm","cartel","bistro","luxury"]){
       await sales.locator('[data-hero-theme="'+theme+'"]').click();
       await sales.waitForFunction(theme=>{const img=document.querySelector("#hero-preview img.real-menu-image");return img?.getAttribute("src")==="/commercial-preview/"+theme+".png"&&img.complete&&img.naturalWidth>0},theme);
       check((await sales.locator("#hero-preview img.real-menu-image").evaluate(el=>getComputedStyle(el).objectPosition)).endsWith("0%"),"menu screenshot starts at its top edge");

@@ -27,9 +27,9 @@ function put(slug,key,origin=root,withCookie=true){
 function preview(slug,key,cookie=true){
   return new Request(root+"/api/owner/"+slug+"/preview?template="+encodeURIComponent(key),{headers:cookie?{cookie:"qr_session=test-token"}:{}});
 }
-test("owner switches all five templates without altering menu content or public URL",async()=>{
+test("owner switches all six templates without altering menu content or public URL",async()=>{
   const {env,writes,state}=envFor();
-  for(const key of ["luxury","minimal","modern","warm","cartel"]){
+  for(const key of ["luxury","minimal","modern","warm","cartel","bistro"]){
     const r=await worker.fetch(put(state.slug,key),env);
     assert.equal(r.status,200);
     assert.deepEqual(await r.json(),{ok:true,template_key:key,public_url:"/"+state.slug});
@@ -39,9 +39,9 @@ test("owner switches all five templates without altering menu content or public 
     assert.equal(data.restaurant.cart_enabled,true);
     assert.deepEqual(data.sections,[{id:"food",items:[["Dish",290]]}]);
   }
-  assert.equal(writes.length,5);
-  const same=await worker.fetch(put(state.slug,"cartel"),env);
-  assert.equal(same.status,200);assert.equal(writes.length,5);
+  assert.equal(writes.length,6);
+  const same=await worker.fetch(put(state.slug,"bistro"),env);
+  assert.equal(same.status,200);assert.equal(writes.length,6);
 });
 test("authenticated preview is private, validated and does not publish",async()=>{
   const {env,state,writes}=envFor();

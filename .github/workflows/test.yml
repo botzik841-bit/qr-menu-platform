@@ -132,7 +132,7 @@ jobs:
           grep -Eq '"objectsCopied":[1-9][0-9]*' /tmp/wrangler-backup.log
 
   browser-visual-audit:
-    name: Browser audit (11 themes × 5 widths)
+    name: Browser audit (13 themes × 5 widths)
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
