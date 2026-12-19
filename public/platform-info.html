@@ -349,6 +349,27 @@ nav a:hover{color:#d4e5c4}
  .hero-insight strong{font-size:12px}.hero-insight small{font-size:10px}.hero-insight>span{font-size:19px}
 }
 @media(max-width:340px){.hero{padding-inline:12px}.hero h1{font-size:39px}.hero .actions{gap:8px}.hero .secondary-link{padding:10px}.real-phone{width:min(100%,260px);height:480px}.hero-insight{gap:6px;padding:9px}}
+
+/* Consistent preview height and readable sample analytics. */
+.demo-motion-head{display:flex;justify-content:space-between;align-items:center;gap:12px;width:min(100%,500px);margin-bottom:9px;color:#d7e8d0;font-size:12px}
+.demo-motion-head button{border:0;background:transparent;color:#d7e8d0;text-decoration:underline;text-underline-offset:3px;font-size:12px;padding:5px}
+.hero-preview{height:625px;min-height:625px;max-height:625px;padding:20px 0;flex:none;display:grid;place-items:center}
+.hero-preview> *{animation:tour-enter .42s ease both}
+.hero-card:has(.tour-controls button[aria-pressed=true]:not(:first-child)) .hero-theme-controls{display:flex;visibility:hidden}
+.hero-card:has(.tour-controls button[aria-pressed=true]:not(:first-child)) .hero-insights{display:contents;visibility:hidden}
+.analytics-showcase{width:min(100%,430px);padding:20px;background:#f5f7ed;border-radius:22px;color:#173a29}
+.analytics-heading{display:flex;align-items:center;justify-content:space-between;gap:10px}.analytics-heading h3{font-size:23px;line-height:1.2;margin:4px 0 0}
+.analytics-kicker{font-size:10px;letter-spacing:.09em;font-weight:800;color:#68806c}.analytics-period{background:#e3ecdd;color:#355941;border-radius:50px;padding:6px 10px;font-size:12px}
+.analytics-stats{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:16px 0 0}.analytics-stat{background:#e6eee1;border-radius:12px;padding:11px}.analytics-stat span,.analytics-stat strong,.analytics-stat small{display:block}.analytics-stat span{font-size:12px;color:#58705e}.analytics-stat strong{font-size:26px;line-height:1.2;margin-top:4px}.analytics-stat small{font-size:11px;line-height:1.3;color:#58705e;margin-top:4px}
+.analytics-chart{padding:14px 2px 8px}.analytics-chart-head{display:flex;justify-content:space-between;gap:8px;font-size:13px}.analytics-chart-head span{color:#718275}.analytics-chart .analytics-explainer{font-size:11px;color:#58705e;line-height:1.3;margin:5px 0 0}
+.analytics-bars{height:115px;display:flex;align-items:flex-end;gap:9px;padding-top:20px}.analytics-column{position:relative;display:flex;align-items:center;justify-content:end;flex-direction:column;flex:1;min-width:0;height:100%}.analytics-count{font-size:10px;color:#355941;font-weight:700}.analytics-bar{width:100%;background:#759b78;border-radius:5px 5px 0 0;max-height:calc(100% - 16px);animation:bar-grow .7s ease both;transform-origin:bottom}.analytics-days{display:grid;grid-template-columns:repeat(7,1fr);gap:9px;text-align:center;font-size:11px;color:#718275;margin-top:5px}
+.analytics-popular{display:flex;justify-content:space-between;gap:10px;align-items:center;background:#e6eee1;border-radius:12px;padding:11px;font-size:12px}.analytics-popular span{color:#58705e}.analytics-popular strong{text-align:right}
+.analytics-showcase .tour-note{margin:10px 0 0;line-height:1.35}
+@keyframes tour-enter{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+@keyframes bar-grow{from{transform:scaleY(.05)}to{transform:scaleY(1)}}
+@media(max-width:800px){.hero-preview{height:550px;min-height:550px;max-height:550px;padding:15px 0}.hero-card:has(.tour-controls button[aria-pressed=true]:not(:first-child)) .hero-insights{display:flex;visibility:hidden}.analytics-showcase{padding:16px;width:min(100%,400px)}.analytics-heading h3{font-size:20px}.analytics-stats{margin-top:10px;gap:8px}.analytics-stat{padding:9px}.analytics-stat strong{font-size:23px}.analytics-stat small{font-size:10px}.analytics-chart{padding:10px 2px 5px}.analytics-bars{height:88px;gap:6px}.analytics-days{gap:6px}.analytics-popular{padding:9px}.analytics-showcase .tour-note{margin-top:7px}}
+@media(max-width:340px){.hero-preview{height:510px;min-height:510px;max-height:510px}.analytics-showcase{padding:12px}.analytics-bars{height:75px;gap:4px}.analytics-count{font-size:9px}.analytics-days{gap:4px}.analytics-popular{align-items:flex-start;flex-direction:column;gap:3px}.analytics-popular strong{text-align:left}}
+@media(prefers-reduced-motion:reduce){.hero-preview>* ,.analytics-bar{animation:none}}
 </style>
 </head>
 <body>
@@ -366,6 +387,7 @@ nav a:hover{color:#d4e5c4}
     </div>
     <div class="hero-card" id="demos">
       
+      <div class="demo-motion-head"><span>Возможности для ресторана</span><button type="button" id="motion-toggle" aria-pressed="true">Пауза анимации</button></div>
       <div class="tour-controls" role="group" aria-label="Возможности продукта"><button type="button" data-tour="menu" aria-pressed="true">Меню</button><button type="button" data-tour="edit" aria-pressed="false">Правка цен</button><button type="button" data-tour="analytics" aria-pressed="false">Аналитика</button></div>
       <div class="hero-theme-controls" role="group" aria-label="Дизайн меню">
         <button type="button" data-hero-theme="luxury" aria-pressed="true">Luxury</button>
@@ -578,14 +600,30 @@ function showTour(mode){
   }else{panel.append(node("p","",state?.failed?"Не удалось загрузить пример. Откройте полное меню.":"Загружаем пример меню…"));wrap.append(panel);}
   heroPreview.replaceChildren(wrap);return;
  }else{
-  panel.append(node("h3","","Аналитика меню"),node("p","","Пример данных за 7 дней"));
-  const metric=node("div","tour-metric");metric.append(node("strong","","1 248"),node("span","","открытий меню"));panel.append(metric);
-  const bars=node("div","tour-bars");bars.setAttribute("aria-label","Пример числа открытий по дням");[32,53,40,68,56,83,100].forEach(n=>{const bar=node("span");bar.style.height=n+"%";bars.append(bar)});panel.append(bars);
-  const list=node("div","tour-list");for(const [a,b] of [["Час с наибольшим числом открытий","19:00"],["Популярная категория","Горячие блюда"],["Добавления в корзину","Брускетта"]]){const item=node("div","tour-item");item.append(node("span","",a),node("strong","",b));list.append(item)}panel.append(list,node("p","tour-note","Пример, не данные реального ресторана. Категории и добавления в корзину — расширенная аналитика PREMIUM. Открытия приблизительны."));
+  panel.classList.add("analytics-showcase");
+  const heading=node("div","analytics-heading");const title=node("div");title.append(node("span","analytics-kicker","ПРИМЕР ДАННЫХ"),node("h3","","Аналитика меню"));heading.append(title,node("span","analytics-period","7 дней"));panel.append(heading);
+  const stats=node("div","analytics-stats");
+  for(const [label,value,help] of [["Открытия меню","1 248","Сколько раз открывали меню"],["Час пик","19:00","Когда меню открывали чаще всего"]]){
+   const box=node("div","analytics-stat");box.append(node("span","",label),node("strong","",value),node("small","",help));stats.append(box);
+  }panel.append(stats);
+  const chart=node("div","analytics-chart");const chartHead=node("div","analytics-chart-head");chartHead.append(node("strong","","Открытия меню по дням"),node("span","","за 7 дней"));chart.append(chartHead,node("p","analytics-explainer","Цифра над столбцом — сколько раз открывали меню за день."));
+  const bars=node("div","analytics-bars"),days=node("div","analytics-days");
+  const points=[["Пн",95],["Вт",156],["Ср",120],["Чт",180],["Пт",145],["Сб",250],["Вс",302]];
+  bars.setAttribute("role","img");bars.setAttribute("aria-label","Пример открытий меню: "+points.map(([day,count])=>day+" — "+count).join(", "));
+  points.forEach(([day,count])=>{const column=node("div","analytics-column");const number=node("span","analytics-count",String(count));const bar=node("span","analytics-bar");bar.style.height=(count/302*100)+"%";column.append(number,bar);bars.append(column);days.append(node("span","",day));});chart.append(bars,days);panel.append(chart);
+  const popular=node("div","analytics-popular");popular.append(node("span","","Чаще открывают раздел · PREMIUM"),node("strong","","Горячие блюда"));panel.append(popular,node("p","tour-note","Пример, не данные реального ресторана. Открытия приблизительны и не равны числу гостей. Популярные категории — расширенная аналитика PREMIUM."));
  }
  heroPreview.replaceChildren(panel);
 }
-tourButtons.forEach(b=>b.addEventListener("click",()=>showTour(b.dataset.tour)));
+const motionToggle=document.querySelector("#motion-toggle"),reduceMotion=matchMedia("(prefers-reduced-motion: reduce)"),tourModes=["menu","edit","analytics"];
+let motionEnabled=!reduceMotion.matches,motionTimer;
+function updateMotion(){clearInterval(motionTimer);motionToggle.setAttribute("aria-pressed",String(motionEnabled));motionToggle.textContent=motionEnabled?"Пауза анимации":"Показать движение";if(motionEnabled)motionTimer=setInterval(()=>{if(!document.hidden)showTour(tourModes[(tourModes.indexOf(activeTour)+1)%tourModes.length]);},6000);}
+function stopMotion(){if(motionEnabled){motionEnabled=false;updateMotion();}}
+tourButtons.forEach(b=>b.addEventListener("click",()=>{stopMotion();showTour(b.dataset.tour)}));
+heroButtons.forEach(b=>b.addEventListener("click",stopMotion));
+heroPreview.addEventListener("pointerdown",stopMotion);heroPreview.addEventListener("focusin",stopMotion);
+motionToggle.addEventListener("click",()=>{motionEnabled=!motionEnabled;updateMotion();});
+updateMotion();
 function initDemos(configured){
  const override=new URLSearchParams(location.search).get("demo_run");
  run=location.hostname==="dev-qr-menu-platform.botzik841.workers.dev"&&/^\d{1,20}$/.test(configured||"")&&/^\d{1,20}$/.test(override||"")?override:null;
