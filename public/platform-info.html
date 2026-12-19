@@ -420,6 +420,38 @@ html,body{overflow-x:clip}
  .hero-insight{width:100%;min-width:0}.hero-insight-analytics{grid-column:1/-1}
 }
 @media(prefers-reduced-motion:reduce){.insights-animate .hero-insight{animation:none}}
+
+/* Motion only: existing colours, layout and controls stay unchanged outside FAQ. */
+@keyframes hero-reveal{from{opacity:0;transform:translateY(20px)}to{opacity:1;transform:translateY(0)}}
+@media(prefers-reduced-motion:no-preference){
+ .hero-copy>*{animation:hero-reveal .9s cubic-bezier(.2,.7,.2,1) both}
+ .hero-copy>*:nth-child(2){animation-delay:.08s}.hero-copy>*:nth-child(3){animation-delay:.16s}.hero-copy>*:nth-child(4){animation-delay:.24s}.hero-copy>*:nth-child(5){animation-delay:.32s}
+ .hero-card{animation:hero-reveal .9s cubic-bezier(.2,.7,.2,1) .2s both}
+ .scroll-reveal{transition:opacity .9s cubic-bezier(.2,.7,.2,1),transform .9s cubic-bezier(.2,.7,.2,1);transition-delay:var(--reveal-delay,0s)}
+}
+@media(hover:hover) and (prefers-reduced-motion:no-preference){
+ .steps-grid article,.feature-grid article,.plan{transition:translate .5s cubic-bezier(.2,.7,.2,1),box-shadow .5s cubic-bezier(.2,.7,.2,1),opacity .9s cubic-bezier(.2,.7,.2,1),transform .9s cubic-bezier(.2,.7,.2,1)}
+ .steps-grid article:hover,.feature-grid article:hover,.plan:hover{translate:0 -6px;box-shadow:0 30px 50px -30px rgba(13,26,21,.35)}
+ .button,.secondary-link{transition:translate .3s cubic-bezier(.2,.7,.2,1),box-shadow .3s ease}
+ .button:hover,.secondary-link:hover{translate:0 -2px}
+}
+/* FAQ is the only section with a changed layout. */
+.faq-section{max-width:none;display:grid;grid-template-columns:minmax(220px,.85fr) minmax(0,1fr);column-gap:clamp(30px,6vw,100px);align-items:start}
+.faq-section .faq-list{min-width:0;border-top:1px solid #dce3d7}
+.faq-section details{padding:0;border-bottom:1px solid #dce3d7}
+.faq-section summary{font-family:Georgia,"Times New Roman",serif;font-size:clamp(19px,2vw,24px);font-weight:400;line-height:1.2;padding:24px 0;align-items:center}
+.faq-section summary::-webkit-details-marker{display:none}
+.faq-section summary::after{content:"+";display:grid;place-items:center;flex:none;width:34px;height:34px;border:1px solid #dce3d7;border-radius:50%;font-family:system-ui,sans-serif;font-size:22px;transition:background-color .3s,transform .5s cubic-bezier(.2,.7,.2,1),color .3s}
+.faq-section details[open] summary::after{content:"−";background:#143e2f;color:#f8f6ef;transform:rotate(180deg)}
+.faq-section details p{margin:0;padding:0 42px 24px 0}
+@supports (interpolate-size:allow-keywords){
+ .faq-section details{interpolate-size:allow-keywords}
+ .faq-section details::details-content{display:block;height:0;overflow:clip;transition:height .5s cubic-bezier(.2,.7,.2,1),content-visibility .5s allow-discrete}
+ .faq-section details[open]::details-content{height:auto}
+}
+@media(max-width:800px){.faq-section{grid-template-columns:minmax(0,1fr);gap:18px}.faq-section summary{padding:20px 0}}
+@media(prefers-reduced-motion:reduce){.faq-section summary::after{transition:none}}
+
 </style>
 </head>
 <body>
@@ -519,11 +551,13 @@ html,body{overflow-x:clip}
   </section>
   <section id="faq" class="story-section faq-section">
     <div class="story-heading"><p class="story-kicker">Отвечаем на вопросы</p><h2>Частые вопросы</h2></div>
-    <details><summary>Нужно ли гостям скачивать приложение?</summary><p>Нет. Меню открывается в браузере телефона после сканирования QR-кода.</p></details>
-    <details><summary>Нужно ли менять QR-код при изменении цен?</summary><p>Нет, адрес меню остаётся прежним. Вы можете менять его содержимое.</p></details>
-    <details><summary>Можно ли отправить заказ через меню?</summary><p>Корзина помогает гостю посчитать стоимость выбранных блюд. Заказ она не отправляет.</p></details>
-    <details><summary>Сколько стоит подключение?</summary><p>Подключение бесплатное на всех тарифах. Бесплатный тариф позволяет добавить до 15 блюд.</p></details>
-    <details><summary>Можно ли оформить меню в стиле заведения?</summary><p>На BUSINESS и PREMIUM доступны фирменные цвета и логотип. Индивидуальный дизайн на PREMIUM — по согласованию.</p></details>
+    <div class="faq-list">
+    <details name="faq" open><summary>Нужно ли гостям скачивать приложение?</summary><p>Нет. Меню открывается в браузере телефона после сканирования QR-кода.</p></details>
+    <details name="faq"><summary>Нужно ли менять QR-код при изменении цен?</summary><p>Нет, адрес меню остаётся прежним. Вы можете менять его содержимое.</p></details>
+    <details name="faq"><summary>Можно ли отправить заказ через меню?</summary><p>Корзина помогает гостю посчитать стоимость выбранных блюд. Заказ она не отправляет.</p></details>
+    <details name="faq"><summary>Сколько стоит подключение?</summary><p>Подключение бесплатное на всех тарифах. Бесплатный тариф позволяет добавить до 15 блюд.</p></details>
+    <details name="faq"><summary>Можно ли оформить меню в стиле заведения?</summary><p>На BUSINESS и PREMIUM доступны фирменные цвета и логотип. Индивидуальный дизайн на PREMIUM — по согласованию.</p></details>
+    </div>
   </section>
   <section id="connect">
     <div class="connect-copy"><h2>Подключить<br>ресторан</h2><p>Выберите тариф, впишите название заведения и напишите нам. Мы ответим и расскажем, как подключить меню.</p></div>
@@ -677,7 +711,8 @@ heroPreview.addEventListener("pointerdown",stopMotion);heroPreview.addEventListe
 motionToggle.addEventListener("click",()=>{motionEnabled=!motionEnabled;updateMotion();});
 updateMotion();
 if("IntersectionObserver" in window&&!matchMedia("(prefers-reduced-motion: reduce)").matches){
- const targets=[...document.querySelectorAll(".value-strip, .story-section, #plans, #connect")];
+ const targets=[...document.querySelectorAll(".value-strip article, .story-heading, .steps-grid article, .setup-band, .feature-grid article, #plans .section-head, .plan, .pricing-notes, #faq .faq-list, #connect")];
+ targets.forEach((el,i)=>el.style.setProperty("--reveal-delay",((i%3)*.08)+"s"));
  const observer=new IntersectionObserver((entries)=>entries.forEach(entry=>{if(entry.isIntersecting){entry.target.classList.add("is-visible");observer.unobserve(entry.target);}}),{threshold:.05,rootMargin:"0px 0px -20px 0px"});
  targets.forEach(el=>{el.classList.add("scroll-reveal");observer.observe(el)});
 }
