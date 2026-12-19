@@ -468,6 +468,16 @@ html,body{overflow-x:clip}
 @media(max-width:800px){.site-footer .footer-inner{width:calc(100% - 40px);padding:42px 0 22px}.site-footer .footer-main{grid-template-columns:repeat(2,minmax(0,1fr));gap:30px 22px}.site-footer .footer-brand{grid-column:1/-1}.site-footer .footer-bottom{margin-top:32px;flex-wrap:wrap}}
 @media(max-width:340px){.site-footer .footer-inner{width:calc(100% - 28px)}}
 
+
+/* Introduction video */
+.intro-video{padding-top:56px}
+.intro-video__frame{position:relative;max-width:900px;margin:26px auto 0;border-radius:22px;overflow:hidden;background:#103b2d;aspect-ratio:16/9}
+.intro-video__frame video{display:block;width:100%;height:100%;object-fit:contain}
+.intro-video__play{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;border:0;background:rgba(4,25,17,.24);color:#123b2c;cursor:pointer}
+.intro-video__play span{display:inline-flex;align-items:center;gap:10px;padding:15px 24px;border-radius:999px;background:#f5f6ec;font:inherit;font-size:16px;font-weight:700;box-shadow:0 8px 26px rgba(0,0,0,.2)}
+.intro-video__play[hidden]{display:none}
+@media(max-width:800px){.intro-video{padding-top:42px}.intro-video__frame{margin-top:18px;border-radius:16px}.intro-video__play span{padding:11px 17px;font-size:14px}}
+
 </style>
 </head>
 <body>
@@ -518,6 +528,13 @@ html,body{overflow-x:clip}
       <article><span>03</span><h3>Вы обновляете меню</h3><p>Меняйте цены и блюда в редакторе. QR-код остаётся прежним.</p></article>
     </div>
     <div class="setup-band"><div><p class="story-kicker">Без лишних сложностей</p><h3>От идеи до меню — онлайн</h3></div><p><span>01</span> Расскажите о заведении</p><p><span>02</span> Выберите дизайн</p><p><span>03</span> Добавьте блюда</p><p><span>04</span> Получите QR-код</p></div>
+  </section>
+  <section class="story-section intro-video" aria-labelledby="intro-video-title">
+    <div class="story-heading"><h2 id="intro-video-title">Посмотрите, как работает QR MENU CHR</h2></div>
+    <div class="intro-video__frame">
+      <video id="intro-video" controls playsinline preload="none" poster="/intro-video-poster.jpg" aria-label="Видео о QR MENU CHR"><source src="/intro-video.mp4" type="video/mp4">Ваш браузер не поддерживает воспроизведение видео.</video>
+      <button class="intro-video__play" type="button" aria-controls="intro-video"><span>▶ &nbsp;Посмотреть видео</span></button>
+    </div>
   </section>
   <section id="features" class="story-section">
     <div class="story-heading"><p class="story-kicker">Для гостей и вашей команды</p><h2>Что умеет меню</h2><p>Метка показывает, с какого тарифа доступна возможность.</p></div>
@@ -759,6 +776,9 @@ function initDemos(configured){
  ready=true;updateHero(activeDemo);
 }
 fetch("/api/platform/contact",{cache:"no-store",signal:AbortSignal.timeout(6000)}).then(r=>r.ok?r.json():{}).catch(()=>({})).then(data=>{contact=data||{};updateRequest();initDemos(contact.demo_run);});
+</script>
+<script>
+(()=>{const video=document.getElementById("intro-video"),button=document.querySelector(".intro-video__play");if(!video||!button)return;button.addEventListener("click",()=>{button.hidden=true;video.play().catch(()=>{button.hidden=false})});video.addEventListener("play",()=>{button.hidden=true})})();
 </script>
 </body>
 </html>
