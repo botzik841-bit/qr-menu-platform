@@ -213,6 +213,7 @@ try {
         if (template==="warm") check(metrics.eyebrowColor==="rgb(255, 253, 243)",id+": Warm header contrast");
         if (template==="minimal"&&variant==="light") check(metrics.eyebrowColor==="rgb(89, 99, 93)",id+": Minimal header contrast");
         if(template==="bistro")check(await page.locator("#content>section").first().evaluate(el=>getComputedStyle(el).gridTemplateColumns.split(" ").length===2),id+": Bistro uses two columns");
+        if(template==="bistro"&&variant==="light")check(await page.locator(".head h1").evaluate(el=>getComputedStyle(el).color)==="rgb(52, 36, 29)",id+": Bistro light heading contrast");
         if (template==="warm") {
           check(await page.locator("#categories").evaluate(el=>getComputedStyle(el).backgroundColor==="rgba(0, 0, 0, 0)"),id+": Warm category background at page top");
         }
