@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ru">
+<html lang="tr">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -7,7 +7,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Forum&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <meta name="theme-color" content="#111827">
-  <title>Меню</title>
+  <title>Menü</title>
   <style>
 :root{color-scheme:light;--page:#f7f7f5;--surface:#fff;--surface-2:#f0f1ee;--ink:#202522;--muted:#5e6861;--line:#e4e7e3;--accent:#3e6651;--accent-ink:#fff;--shadow:0 8px 24px rgba(24,35,28,.07);--radius:18px;--heading:Inter,Arial,sans-serif;--body:Inter,Arial,sans-serif;--head-bg:var(--surface);--head-ink:var(--ink);--head-muted:var(--muted)}
 :root[data-template="luxury"]{--page:#111a20;--surface:#1b2830;--surface-2:#25343c;--ink:#f5f0e7;--muted:#c1c8c8;--line:#3c4b52;--accent:#c5a875;--accent-ink:#172126;--shadow:0 16px 36px rgba(0,0,0,.24);--radius:16px;--heading:Georgia,"Times New Roman",serif;--body:"Palatino Linotype",Palatino,Georgia,serif}
@@ -831,26 +831,26 @@ html:has(#dish-detail[open]){overflow:hidden}
 </head>
 <body>
 <main>
-  <header class="head"><div class="brand-copy"><div class="eyebrow">МЕНЮ РЕСТОРАНА</div><h1 id="restaurant">Меню</h1><div class="subtitle">Выберите то, что вам по вкусу</div></div><button id="theme-toggle" type="button" aria-label="Переключить тему">Тёмная тема</button></header>
-  <section class="menu-search" aria-label="Поиск по меню">
-    <div class="search-heading"><label for="menu-search-input">Найти блюдо</label><button id="favorites-only" type="button" aria-pressed="false" hidden>Избранное</button></div>
-    <div class="search-control"><span aria-hidden="true">⌕</span><input id="menu-search-input" type="search" placeholder="Паста, кофе…" autocomplete="off" enterkeyhint="search"><button id="menu-search-clear" type="button" aria-label="Очистить поиск" hidden>×</button></div>
-    <p id="menu-search-status" class="search-status" aria-live="polite">Поиск по названиям, описаниям и категориям</p>
+  <header class="head"><div class="brand-copy"><div class="eyebrow">RESTORAN MENÜSÜ</div><h1 id="restaurant">Menü</h1><div class="subtitle">Damak tadınıza uygun lezzetleri seçin</div></div><button id="theme-toggle" type="button" aria-label="Temayı değiştir">Koyu tema</button></header>
+  <section class="menu-search" aria-label="Menüde ara">
+    <div class="search-heading"><label for="menu-search-input">Yemek ara</label><button id="favorites-only" type="button" aria-pressed="false" hidden>Favoriler</button></div>
+    <div class="search-control"><span aria-hidden="true">⌕</span><input id="menu-search-input" type="search" placeholder="Makarna, kahve…" autocomplete="off" enterkeyhint="search"><button id="menu-search-clear" type="button" aria-label="Aramayı temizle" hidden>×</button></div>
+    <p id="menu-search-status" class="search-status" aria-live="polite">Ad, açıklama ve kategoriye göre ara</p>
   </section>
-  <nav id="categories" aria-label="Быстрая навигация по категориям"></nav>
-  <div id="content" aria-live="polite"><p class="error">Загружаем меню…</p></div>
-  <button id="back-to-top" type="button" aria-label="Вернуться к категориям"><svg aria-hidden="true" viewBox="0 0 24 24" width="22" height="22" focusable="false"><path d="M12 19V5M5.5 11.5 12 5l6.5 6.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
-  <button id="cart-bar" class="cart-bar" type="button" aria-haspopup="dialog" aria-controls="cart-shade" hidden><span id="cart-bar-label" class="cart-bar-label">Корзина · 0 блюд</span><span id="cart-bar-total" class="cart-bar-total">0</span></button>
+  <nav id="categories" aria-label="Kategorilere hızlı erişim"></nav>
+  <div id="content" aria-live="polite"><p class="error">Menü yükleniyor…</p></div>
+  <button id="back-to-top" type="button" aria-label="Kategorilere dön"><svg aria-hidden="true" viewBox="0 0 24 24" width="22" height="22" focusable="false"><path d="M12 19V5M5.5 11.5 12 5l6.5 6.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+  <button id="cart-bar" class="cart-bar" type="button" aria-haspopup="dialog" aria-controls="cart-shade" hidden><span id="cart-bar-label" class="cart-bar-label">Sepet · 0 ürün</span><span id="cart-bar-total" class="cart-bar-total">0</span></button>
   <div id="cart-shade" class="cart-shade" aria-hidden="true">
     <section class="cart-panel" role="dialog" aria-modal="true" aria-labelledby="cart-title">
-      <div class="cart-panel-head"><h2 id="cart-title">Ваш выбор</h2><button id="cart-close" class="cart-close" type="button" aria-label="Закрыть корзину">×</button></div>
+      <div class="cart-panel-head"><h2 id="cart-title">Seçtikleriniz</h2><button id="cart-close" class="cart-close" type="button" aria-label="Sepeti kapat">×</button></div>
       <div id="cart-lines"></div>
-      <div class="cart-total-row"><span>Итого</span><strong id="cart-grand-total">0</strong></div>
-      <button id="cart-clear" class="cart-clear" type="button">Очистить корзину</button>
+      <div class="cart-total-row"><span>Toplam</span><strong id="cart-grand-total">0</strong></div>
+      <button id="cart-clear" class="cart-clear" type="button">Sepeti temizle</button>
     </section>
   </div>
 </main>
-<script>const previewTemplate=window.__QR_MENU_PREVIEW_TEMPLATE__;const previewMode=typeof previewTemplate==="string";const commercialDemoTheme=window.__QR_MENU_DEMO_THEME__;const commercialDemoMode=typeof commercialDemoTheme==="string";const localThemeState=new Map();const menuStorage=previewMode||commercialDemoMode?{getItem:key=>localThemeState.get(key)??null,setItem:(key,value)=>localThemeState.set(key,String(value))}:localStorage;const themeKey="qr-menu-public-theme";let isCartelMenu=false,cartelTheme="klen",cartelThemeKey="";function applyTheme(theme){document.documentElement.dataset.theme=theme;const button=document.getElementById("theme-toggle");if(button){button.textContent=theme==="dark"?"Светлая тема":"Тёмная тема";button.setAttribute("aria-label",theme==="dark"?"Включить светлую тему":"Включить тёмную тему")}}function applyCartelTheme(theme){cartelTheme=theme;document.documentElement.dataset.cartelTheme=theme;applyTheme(theme==="svet"?"light":"dark");const button=document.getElementById("theme-toggle");if(button){button.textContent=({klen:"Клён",grafit:"Графит",svet:"Светлая"})[theme]+" · тема";button.setAttribute("aria-label","Сменить тему Cartel")}}const savedTheme=menuStorage.getItem(themeKey);applyTheme(savedTheme||"light");document.getElementById("theme-toggle").addEventListener("click",()=>{if(isCartelMenu){const order=["klen","grafit","svet"];const next=order[(order.indexOf(cartelTheme)+1)%order.length];menuStorage.setItem(cartelThemeKey,next);applyCartelTheme(next);return;}const next=document.documentElement.dataset.theme==="dark"?"light":"dark";menuStorage.setItem(themeKey,next);applyTheme(next)});(async()=>{
+<script>const previewTemplate=window.__QR_MENU_PREVIEW_TEMPLATE__;const previewMode=typeof previewTemplate==="string";const commercialDemoTheme=window.__QR_MENU_DEMO_THEME__;const commercialDemoMode=typeof commercialDemoTheme==="string";const localThemeState=new Map();const menuStorage=previewMode||commercialDemoMode?{getItem:key=>localThemeState.get(key)??null,setItem:(key,value)=>localThemeState.set(key,String(value))}:localStorage;const themeKey="qr-menu-public-theme";let isCartelMenu=false,cartelTheme="klen",cartelThemeKey="";function applyTheme(theme){document.documentElement.dataset.theme=theme;const button=document.getElementById("theme-toggle");if(button){button.textContent=theme==="dark"?"Açık tema":"Koyu tema";button.setAttribute("aria-label",theme==="dark"?"Açık temayı etkinleştir":"Koyu temayı etkinleştir")}}function applyCartelTheme(theme){cartelTheme=theme;document.documentElement.dataset.cartelTheme=theme;applyTheme(theme==="svet"?"light":"dark");const button=document.getElementById("theme-toggle");if(button){button.textContent=({klen:"Akçaağaç",grafit:"Grafit",svet:"Açık"})[theme]+" · tema";button.setAttribute("aria-label","Cartel temasını değiştir")}}const savedTheme=menuStorage.getItem(themeKey);applyTheme(savedTheme||"light");document.getElementById("theme-toggle").addEventListener("click",()=>{if(isCartelMenu){const order=["klen","grafit","svet"];const next=order[(order.indexOf(cartelTheme)+1)%order.length];menuStorage.setItem(cartelThemeKey,next);applyCartelTheme(next);return;}const next=document.documentElement.dataset.theme==="dark"?"light":"dark";menuStorage.setItem(themeKey,next);applyTheme(next)});(async()=>{
   const pathSlug=location.pathname.split("/").filter(Boolean)[0]||"";
   const slug=window.__QR_MENU_SLUG__||pathSlug;
   const content=document.getElementById("content");
@@ -865,7 +865,7 @@ html:has(#dish-detail[open]){overflow:hidden}
   };
 
   try{
-    if(!slug) throw new Error("Не удалось определить адрес ресторана.");
+    if(!slug) throw new Error("Restoran adresi belirlenemedi.");
     const apiUrl=commercialDemoMode?"/api/platform/demo/"+encodeURIComponent(commercialDemoTheme):"/api/public/"+encodeURIComponent(slug)+"/menu";
     let response;
     let lastError;
@@ -879,31 +879,31 @@ html:has(#dish-detail[open]){overflow:hidden}
           headers:{accept:"application/json"}
         });
         if(response.ok||response.status<500) break;
-        lastError=new Error("Сервер временно недоступен (HTTP "+response.status+").");
+        lastError=new Error("Sunucu geçici olarak kullanılamıyor (HTTP "+response.status+").");
       }catch(error){
         lastError=error;
       }
       if(attempt===0) await new Promise(resolve=>setTimeout(resolve,500));
     }
 
-    if(!response) throw new Error("Не удалось связаться с сервером меню: "+(lastError?.message||"ошибка сети"));
-    if(!response.ok) throw new Error("Сервер меню ответил HTTP "+response.status+" ("+apiUrl+").");
+    if(!response) throw new Error("Menü sunucusuna ulaşılamadı: "+(lastError?.message||"ağ hatası"));
+    if(!response.ok) throw new Error("Menü sunucusu HTTP yanıtı verdi: "+response.status+" ("+apiUrl+").");
 
     let data;
     try{
       data=await response.json();
     }catch{
-      throw new Error("Сервер вернул ответ, который не удалось прочитать как JSON.");
+      throw new Error("Sunucu yanıtı JSON olarak okunamadı.");
     }
     if(!data||!data.restaurant||!Array.isArray(data.sections)){
-      throw new Error("Сервер вернул меню в неожиданном формате.");
+      throw new Error("Menü beklenmeyen bir biçimde döndü.");
     }
 
     const allowedTemplates=new Set(["luxury","minimal","modern","warm","cartel","bistro"]);
     const selectedTemplate=allowedTemplates.has(previewTemplate)?previewTemplate:allowedTemplates.has(data.restaurant.template_key)?data.restaurant.template_key:"minimal";
     document.documentElement.dataset.template=selectedTemplate;isCartelMenu=selectedTemplate==="cartel";if(isCartelMenu){cartelThemeKey="qr-menu-cartel-theme:"+slug;const savedCartelTheme=menuStorage.getItem(cartelThemeKey);applyCartelTheme(["klen","grafit","svet"].includes(savedCartelTheme)?savedCartelTheme:"klen");}
-    document.title=data.restaurant.name+" — меню";if(previewMode){document.title="Предпросмотр · "+document.title;const note=el("p","preview-notice","Предпросмотр оформления · изменения не опубликованы");document.querySelector("main").prepend(note);}
-    if(commercialDemoMode){const note=el("p","preview-notice","Демонстрационное меню · цены и блюда для примера");document.querySelector("main").prepend(note);}
+    document.title=data.restaurant.name+" — menü";if(previewMode){document.title="Önizleme · "+document.title;const note=el("p","preview-notice","Tasarım önizlemesi · değişiklikler yayımlanmadı");document.querySelector("main").prepend(note);}
+    if(commercialDemoMode){const note=el("p","preview-notice","Demo menü · yemekler ve fiyatlar örnektir");document.querySelector("main").prepend(note);}
     const cartEnabled=data.restaurant.cart_enabled===true;
     const analyticsLevel=previewMode||commercialDemoMode?"off":data.restaurant.analytics_level;
     let interactionBudget=50,viewRecorded=false;
@@ -924,7 +924,7 @@ html:has(#dish-detail[open]){overflow:hidden}
       if(typeof branding.accent==="string"&&/^#[0-9a-f]{6}$/i.test(branding.accent)){head.style.setProperty("--brand-accent",branding.accent);head.classList.add("brand-custom-accent");}
       if(typeof branding.subtitle==="string"&&branding.subtitle.length<=80)head.querySelector(".subtitle").textContent=branding.subtitle;
       if(typeof branding.logo==="string"&&branding.logo.startsWith("data:image/png;base64,")&&branding.logo.length<=131094){
-        const logo=el("img","brand-logo");logo.alt="Логотип ресторана";logo.src=branding.logo;logo.onerror=()=>logo.remove();head.querySelector(".brand-copy").prepend(logo);
+        const logo=el("img","brand-logo");logo.alt="Restoran logosu";logo.src=branding.logo;logo.onerror=()=>logo.remove();head.querySelector(".brand-copy").prepend(logo);
       }
     }
     content.replaceChildren();
@@ -932,12 +932,12 @@ html:has(#dish-detail[open]){overflow:hidden}
 
     const visibleSections=data.sections.filter(section=>section&&Array.isArray(section.items));
     if(!visibleSections.length){
-      content.append(el("p","error","Меню пока пустое."));
+      content.append(el("p","error","Menü henüz boş."));
       trackMenu("view");
       return;
     }
 
-    const plural=(count)=>{const mod100=count%100;if(mod100>=11&&mod100<=14)return"блюд";const mod10=count%10;return mod10===1?"блюдо":mod10>=2&&mod10<=4?"блюда":"блюд";};
+    const plural=()=>"ürün";
 
     const favoriteKey="qr-menu-favorites:"+slug;
     const validIds=new Set(visibleSections.flatMap(s=>s.items.filter(item=>Array.isArray(item)&&item[6]).map(item=>String(item[6]))));
@@ -950,7 +950,7 @@ html:has(#dish-detail[open]){overflow:hidden}
     let onlySaved=false;
     const updateFavorites=()=>{
       favoritesOnly.hidden=!validIds.size;
-      favoritesOnly.textContent=(onlySaved?"♥ ":"♡ ")+"Избранное · "+savedIds.size;
+      favoritesOnly.textContent=(onlySaved?"♥ ":"♡ ")+"Favoriler · "+savedIds.size;
       favoritesOnly.setAttribute("aria-pressed",String(onlySaved));
     };
     updateFavorites();
@@ -967,7 +967,7 @@ html:has(#dish-detail[open]){overflow:hidden}
     const openDish=(card,item,category,unitPrice,trigger)=>{
       const close=el("button","detail-close","×");
       close.type="button";
-      close.setAttribute("aria-label","Закрыть карточку");
+      close.setAttribute("aria-label","Kartı kapat");
       close.onclick=()=>detail.close();
       const scroll=el("div","detail-scroll");
       const photo=card.querySelector(".dish-photo");
@@ -978,7 +978,7 @@ html:has(#dish-detail[open]){overflow:hidden}
         image.src=photo.currentSrc||photo.src;
         scroll.append(image);
       }
-      const copy=el("div","detail-copy"), heading=el("h2","",item[0]||"Блюдо");
+      const copy=el("div","detail-copy"), heading=el("h2","",item[0]||"Ürün");
       heading.id="detail-title";
       copy.append(el("div","detail-context",[category,item[4],item[2]].filter(Boolean).join(" · ")),heading);
       if(item[3])copy.append(el("p","",item[3]));
@@ -987,7 +987,7 @@ html:has(#dish-detail[open]){overflow:hidden}
         saveButton.type="button";
         const refresh=()=>{
           saveButton.setAttribute("aria-pressed",String(savedIds.has(id)));
-          saveButton.textContent=savedIds.has(id)?"♥ В избранном":"♡ В избранное";
+          saveButton.textContent=savedIds.has(id)?"♥ Favorilerde":"♡ Favorilere ekle";
         };
         refresh();
         saveButton.onclick=()=>{
@@ -1010,8 +1010,8 @@ html:has(#dish-detail[open]){overflow:hidden}
           const label=el("small"),group=el("div","detail-quantity"),less=el("button","","−"),qty=el("output"),more=el("button","","+");
           cost.prepend(label);
           less.type=more.type="button";
-          less.setAttribute("aria-label","Убрать порцию из корзины");
-          more.setAttribute("aria-label","Добавить порцию в корзину");
+          less.setAttribute("aria-label","Sepetten bir porsiyon çıkar");
+          more.setAttribute("aria-label","Sepete bir porsiyon ekle");
           group.append(less,qty,more);
           footer.append(group);
           const sync=()=>{
@@ -1019,8 +1019,8 @@ html:has(#dish-detail[open]){overflow:hidden}
             qty.textContent=String(count);
             less.disabled=count===0;
             more.disabled=count>=99;
-            label.textContent=count?"В корзине · "+count+" × "+price.textContent:"За порцию";
-            amount.textContent=count?new Intl.NumberFormat("ru-RU",{maximumFractionDigits:2}).format(unitPrice*count)+" "+(data.restaurant.currency||""):price.textContent;
+            label.textContent=count?"Sepette · "+count+" × "+price.textContent:"Porsiyon başına";
+            amount.textContent=count?new Intl.NumberFormat("tr-TR",{maximumFractionDigits:2}).format(unitPrice*count)+" "+(data.restaurant.currency||""):price.textContent;
           };
           const adjust=direction=>{
             stepper.querySelector(".cart-stepper-"+direction).click();
@@ -1042,7 +1042,7 @@ html:has(#dish-detail[open]){overflow:hidden}
       detail.showModal();
     };
     visibleSections.forEach((section,i)=>{
-      const title=section.title||"Категория";
+      const title=section.title||"Kategori";
       const itemCount=section.items.filter(item=>Array.isArray(item)).length;
       const link=el("a","",title);
       link.href="#section-"+i;
@@ -1051,8 +1051,8 @@ html:has(#dish-detail[open]){overflow:hidden}
 
       const block=el("section");
       block.id="section-"+i;
-      block.dataset.categoryTitle=title.toLocaleLowerCase("ru");
-      const heading=el("div","section-heading");heading.append(el("h2","",section.title||"Категория"));const count=itemCount;heading.append(el("span","item-count",count+" "+plural(count)));block.append(heading);
+      block.dataset.categoryTitle=title.toLocaleLowerCase("tr");
+      const heading=el("div","section-heading");heading.append(el("h2","",section.title||"Kategori"));const count=itemCount;heading.append(el("span","item-count",count+" "+plural(count)));block.append(heading);
 
       section.items.forEach(item=>{
         if(!Array.isArray(item)) return;
@@ -1061,9 +1061,9 @@ html:has(#dish-detail[open]){overflow:hidden}
           card.dataset.favoriteId=String(item[6]);
           card.dataset.saved=String(savedIds.has(String(item[6])));
         }
-        card.dataset.searchText=[title,item[0],item[2],item[3],item[4]].filter(value=>value!==null&&value!==undefined).join(" ").toLocaleLowerCase("ru");
+        card.dataset.searchText=[title,item[0],item[2],item[3],item[4]].filter(value=>value!==null&&value!==undefined).join(" ").toLocaleLowerCase("tr");
         const info=el("div","dish-info");
-        const name=el("h3"),trigger=el("button","dish-open",item[0]||"Блюдо");
+        const name=el("h3"),trigger=el("button","dish-open",item[0]||"Ürün");
         trigger.type="button";
         trigger.setAttribute("aria-haspopup","dialog");
         trigger.setAttribute("aria-controls","dish-detail");
@@ -1075,7 +1075,7 @@ html:has(#dish-detail[open]){overflow:hidden}
         if(item[5]){
           const photo=el("img","dish-photo");
           photo.src=item[5];
-          photo.alt=item[0]||"Фото блюда";
+          photo.alt=item[0]||"Yemek fotoğrafı";
           photo.loading="lazy";
           photo.onerror=()=>{photo.remove();card.classList.add("dish--no-photo");};
           card.append(photo);
@@ -1087,13 +1087,13 @@ html:has(#dish-detail[open]){overflow:hidden}
         const numericPrice=typeof item[1]==="number"?item[1]:(typeof item[1]==="string"&&/^\d+(?:[.,]\d{1,2})?$/.test(item[1].trim())?Number(item[1].trim().replace(",",".")):NaN);
         if(cartEnabled&&item[6]&&item[7]!==false&&Number.isFinite(numericPrice)&&numericPrice>=0){
           const stepper=el("div","cart-stepper");stepper.dataset.cartStepper="1";stepper.dataset.dishId=String(item[6]);stepper.dataset.dishName=String(item[0]||"");
-          const minus=el("button","cart-stepper-btn cart-stepper-minus","−");minus.type="button";minus.hidden=true;minus.setAttribute("aria-label","Уменьшить количество "+(item[0]||"блюда"));
+          const minus=el("button","cart-stepper-btn cart-stepper-minus","−");minus.type="button";minus.hidden=true;minus.setAttribute("aria-label",(item[0]||"Ürün")+" adedini azalt");
           const value=el("output","cart-stepper-value","0");value.hidden=true;
-          const plus=el("button","cart-stepper-btn cart-stepper-plus","+");plus.type="button";plus.setAttribute("aria-label","Добавить "+(item[0]||"блюдо")+" в корзину");
+          const plus=el("button","cart-stepper-btn cart-stepper-plus","+");plus.type="button";plus.setAttribute("aria-label",(item[0]||"Ürün")+" sepete ekle");
           stepper.append(minus,value,plus);titleRow.append(stepper);
         }
         if(item[1]!==null&&item[1]!==undefined&&item[1]!==""){
-          titleRow.append(el("div","price",String(item[1])+" "+(data.restaurant.currency||"")));
+          titleRow.append(el("div","price",(Number.isFinite(numericPrice)?new Intl.NumberFormat("tr-TR",{maximumFractionDigits:2}).format(numericPrice):String(item[1]))+" "+(data.restaurant.currency||"₺")));
         }
         info.append(titleRow);
         if(item[3]) info.append(el("div","desc",item[3]));
@@ -1111,7 +1111,7 @@ html:has(#dish-detail[open]){overflow:hidden}
       const cartKey="qr-menu-cart:"+slug;
       const cartBar=document.getElementById("cart-bar"),cartBarLabel=document.getElementById("cart-bar-label"),cartBarTotal=document.getElementById("cart-bar-total");
       const shade=document.getElementById("cart-shade"),lines=document.getElementById("cart-lines"),grand=document.getElementById("cart-grand-total");
-      const money=value=>new Intl.NumberFormat("ru-RU",{maximumFractionDigits:2}).format(value)+" "+(data.restaurant.currency||"");
+      const money=value=>new Intl.NumberFormat("tr-TR",{maximumFractionDigits:2}).format(value)+" "+(data.restaurant.currency||"₺");
       let cart={};
       try{const saved=JSON.parse(menuStorage.getItem(cartKey)||"{}");if(saved&&typeof saved==="object"&&!Array.isArray(saved))cart=saved;}catch{}
       const dishMap=new Map();
@@ -1122,19 +1122,19 @@ html:has(#dish-detail[open]){overflow:hidden}
       const total=()=>Object.entries(cart).reduce((sum,[id,n])=>sum+(dishMap.get(id)?.price||0)*n,0);
       const render=()=>{
         const n=count(),sum=total();cartBar.hidden=n===0;cartBar.classList.toggle("visible",n>0);
-        cartBarLabel.textContent=n+" "+plural(n)+" в корзине";cartBarTotal.textContent=money(sum);grand.textContent=money(sum);
+        cartBarLabel.textContent=n+" "+plural(n)+" sepette";cartBarTotal.textContent=money(sum);grand.textContent=money(sum);
         lines.replaceChildren();
-        if(!n){lines.append(el("p","cart-empty","Вы ещё ничего не добавили."));}
+        if(!n){lines.append(el("p","cart-empty","Henüz ürün eklemediniz."));}
         Object.entries(cart).forEach(([id,qty])=>{
           const dish=dishMap.get(id);if(!dish)return;
           const row=el("div","cart-line"),name=el("div","cart-line-name",dish.name),price=el("span","cart-line-price",money(dish.price*qty));name.append(price);
           const controls=el("div","cart-qty"),minus=el("button","","−"),value=el("output","",String(qty)),plus=el("button","","+");
-          minus.type=plus.type="button";minus.setAttribute("aria-label","Уменьшить количество");plus.setAttribute("aria-label","Увеличить количество");plus.disabled=qty>=99;
+          minus.type=plus.type="button";minus.setAttribute("aria-label","Adedi azalt");plus.setAttribute("aria-label","Adedi artır");plus.disabled=qty>=99;
           minus.addEventListener("click",()=>{if(qty<=1)delete cart[id];else cart[id]=qty-1;save();render();});
           plus.addEventListener("click",()=>{if(qty<99){cart[id]=qty+1;trackMenu("cart_add",id);}save();render();});
           controls.append(minus,value,plus);row.append(name,controls);lines.append(row);
         });
-        document.querySelectorAll("[data-cart-stepper]").forEach(stepper=>{const qty=cart[stepper.dataset.dishId]||0;const minus=stepper.querySelector(".cart-stepper-minus"),value=stepper.querySelector(".cart-stepper-value"),plus=stepper.querySelector(".cart-stepper-plus");minus.hidden=qty===0;value.hidden=qty===0;value.textContent=String(qty);plus.disabled=qty>=99;stepper.setAttribute("aria-label",qty?stepper.dataset.dishName+": "+qty+" в корзине":stepper.dataset.dishName+": добавить в корзину");});
+        document.querySelectorAll("[data-cart-stepper]").forEach(stepper=>{const qty=cart[stepper.dataset.dishId]||0;const minus=stepper.querySelector(".cart-stepper-minus"),value=stepper.querySelector(".cart-stepper-value"),plus=stepper.querySelector(".cart-stepper-plus");minus.hidden=qty===0;value.hidden=qty===0;value.textContent=String(qty);plus.disabled=qty>=99;stepper.setAttribute("aria-label",qty?stepper.dataset.dishName+": "+qty+" sepette":stepper.dataset.dishName+": sepete ekle");});
       };
       const close=()=>{shade.classList.remove("open");shade.setAttribute("aria-hidden","true");document.body.style.overflow="";const returnTarget=cartBar.hidden?document.getElementById("menu-search-input"):cartBar;returnTarget?.focus();};
       const open=()=>{shade.classList.add("open");shade.setAttribute("aria-hidden","false");document.body.style.overflow="hidden";document.getElementById("cart-close").focus();};
@@ -1149,7 +1149,7 @@ html:has(#dish-detail[open]){overflow:hidden}
     const clearSearch=document.getElementById("menu-search-clear");
     const searchStatus=document.getElementById("menu-search-status");
     const searchSections=[...content.querySelectorAll(":scope > section")];
-    const normalizeSearch=value=>String(value||"").toLocaleLowerCase("ru").normalize("NFD").replace(/[\u0300-\u036f]/g,"").trim();
+    const normalizeSearch=value=>String(value||"").toLocaleLowerCase("tr").normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/ı/g,"i").trim();
     const applyMenuSearch=()=>{
       const query=normalizeSearch(searchInput.value);
       let total=0;
@@ -1171,12 +1171,12 @@ html:has(#dish-detail[open]){overflow:hidden}
       });
       clearSearch.hidden=!searchInput.value;
       searchStatus.textContent=query||onlySaved
-        ? total+" "+plural(total)+" найдено"
-        : "Поиск по названиям, описаниям и категориям";
+        ? total+" "+plural(total)+" bulundu"
+        : "Ad, açıklama ve kategoriye göre ara";
       let empty=document.getElementById("menu-search-empty");
       if((query||onlySaved)&&total===0){
-        if(!empty){empty=el("p","error","Ничего не найдено. Попробуйте изменить запрос.");empty.id="menu-search-empty";content.append(empty);}
-        empty.textContent=onlySaved&&!savedIds.size?"Откройте блюдо и нажмите «В избранное».":"Ничего не найдено. Попробуйте изменить запрос.";
+        if(!empty){empty=el("p","error","Sonuç bulunamadı. Farklı bir kelime deneyin.");empty.id="menu-search-empty";content.append(empty);}
+        empty.textContent=onlySaved&&!savedIds.size?"Ürünü açıp «Favorilere ekle» düğmesine basın.":"Sonuç bulunamadı. Farklı bir kelime deneyin.";
       }else if(empty){empty.remove();}
     };
     searchInput.addEventListener("input",applyMenuSearch);
@@ -1193,7 +1193,7 @@ html:has(#dish-detail[open]){overflow:hidden}
     if("IntersectionObserver" in window){const links=[...nav.querySelectorAll("a")];const observer=new IntersectionObserver(entries=>{entries.forEach(entry=>{if(entry.isIntersecting){links.forEach(link=>link.classList.toggle("active",link.getAttribute("href")==="#"+entry.target.id));}})},{rootMargin:"-22% 0px -68% 0px"});visibleSections.forEach((_,i)=>{const section=document.getElementById("section-"+i);if(section)observer.observe(section)});}
   }catch(error){
     console.error("QR menu page failed to load:",error);
-    content.replaceChildren(el("p","error","Не удалось загрузить меню. "+(error?.message||"Неизвестная ошибка")));
+    content.replaceChildren(el("p","error","Menü yüklenemedi. "+(error?.message||"Bilinmeyen hata")));
     nav.replaceChildren();
   }
 })();</script>

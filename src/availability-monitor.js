@@ -1,10 +1,10 @@
 import {checkAvailability} from "./availability.js";
 
-const PREVIEW_ORIGIN="https://dev-qr-menu-platform.botzik841.workers.dev";
-const PRODUCTION_ORIGIN="https://qr-menu-platform-prod.botzik841.workers.dev";
+const PREVIEW_ORIGIN=null;
+const PRODUCTION_ORIGIN=null;
 // Only a disposable, already verified demo is used. Keep this demo while
 // monitoring depends on it. No login, POST, payment or analytics requests.
-export const PREVIEW_SLUG="preview-minimal-48933665808";
+export const PREVIEW_SLUG=null;
 export const MONITOR_CRON="7,22,37,52 * * * *";
 
 async function productionHealth(fetcher){
@@ -16,6 +16,7 @@ async function productionHealth(fetcher){
   return {ok:true,healthChecked:true,photoChecked:false,ms:Date.now()-start};
 }
 export async function runMonitor({fetcher=fetch,scheduledTime=Date.now(),logger=console}={}){
+  if(!PREVIEW_ORIGIN||!PRODUCTION_ORIGIN||!PREVIEW_SLUG)throw Error("Turkey monitoring is not configured");
   // Both targets are checked even if one is unavailable.
   const results=await Promise.allSettled([
     checkAvailability({base:PREVIEW_ORIGIN,slug:PREVIEW_SLUG,expectedTemplate:"minimal",requirePhoto:true,fetcher}),

@@ -7,13 +7,13 @@ INSERT INTO menu_snapshots (restaurant_id, version, menu_json, updated_at)
 SELECT r.id, 1,
   json_object(
     'restaurant', json_object('id', r.slug, 'name', r.name, 'currency', r.currency, 'template_key', r.template_key),
-    'sections', COALESCE((
+    'sections', json(COALESCE((
       SELECT json_group_array(json(sec)) FROM (
         SELECT json_object(
           'id', c.id,
           'title', c.title,
           'group', c.group_key,
-          'items', COALESCE((
+          'items', json(COALESCE((
             SELECT json_group_array(json(itm)) FROM (
               SELECT CASE WHEN EXISTS (
                 SELECT 1 FROM media m WHERE m.restaurant_id = d.restaurant_id AND m.dish_id = d.id
@@ -45,11 +45,11 @@ SELECT r.id, 1,
               FROM dishes d
               WHERE d.restaurant_id = r.id AND d.category_id = c.id AND d.is_available = 1
               ORDER BY d.sort_order, d.id)
-          ), '[]')) AS sec
+          ), '[]'))) AS sec
         FROM categories c
         WHERE c.restaurant_id = r.id AND c.is_visible = 1
         ORDER BY c.sort_order, c.id)
-    ), '[]')),
+    ), '[]'))),
   CURRENT_TIMESTAMP
 FROM restaurants r
 WHERE r.id = ?1

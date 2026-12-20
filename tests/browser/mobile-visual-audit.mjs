@@ -1,3 +1,4 @@
+// Legacy visual reference; run turkey-local-audit.mjs for Turkey.
 // Browser-level audit for all 11 public-menu skins; runs against the real HTML/JS.
 // Synthetic fixture data is local to this test, never inserted into customer menus.
 import assert from "node:assert/strict";

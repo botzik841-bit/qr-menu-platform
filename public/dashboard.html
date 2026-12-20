@@ -1,4 +1,4 @@
-<!doctype html><html lang="ru"><head><link rel="icon" type="image/svg+xml" href="/favicon.svg"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Управление меню</title><style>
+<!doctype html><html lang="tr"><head><link rel="icon" type="image/svg+xml" href="/favicon.svg"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Menü yönetimi</title><style>
 :root{color-scheme:light;--ink:#20242c;--muted:#737b88;--line:#e7e9ed;--surface:#fff;--page:#f5f6f8;--accent:#315bd6;--accent-dark:#2448b5;--danger:#c0393b;--soft:#eef2ff;--surface-soft:#f6f7f9;--surface-tint:#eef2ff;--shadow:0 5px 20px rgba(16,24,40,.045)}
 :root[data-theme="dark"]{color-scheme:dark;--ink:#edf0f4;--muted:#a1a8b3;--line:#343a45;--surface:#20252d;--page:#15191f;--accent:#8aa7ff;--accent-dark:#a9bdff;--danger:#ff8b8b;--soft:#293247;--surface-soft:#272d36;--surface-tint:#293247;--shadow:0 5px 20px rgba(0,0,0,.2)}
 *{box-sizing:border-box}
@@ -313,28 +313,28 @@ input,select{border-radius:8px}textarea{font-family:inherit}
 }
 
 .stop-tools{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:16px 0}.stop-tools input{flex:1 1 200px;min-width:0}.stop-list{display:grid;gap:8px}.stop-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px;border:1px solid var(--line);border-radius:10px}.stop-row>div{min-width:0;overflow-wrap:anywhere}.stop-row button{flex:none;min-height:42px}.stop-row small{display:block;color:var(--muted)}.report-insights{padding:14px;border-radius:10px;background:var(--surface-soft);margin:12px 0}.report-insights p{margin:6px 0}.stop-save{margin-top:15px}@media(max-width:370px){.stop-row{align-items:flex-start;flex-direction:column}.stop-row button{width:100%}}
-</style></head><body><header><strong class="workspace-brand">QR MENU<span>Кабинет ресторана</span></strong><div class="toolbar"><button class="secondary theme-toggle" id="theme-toggle" type="button" aria-label="Сменить тему">☾ Тёмная тема</button><button class="secondary" id="logout">Выйти</button></div></header><main><div class="workspace-heading"><div><p class="workspace-kicker">Панель управления</p><h1 id="workspace-name">Ваш ресторан</h1></div><a id="workspace-public" class="workspace-public" hidden target="_blank" rel="noopener noreferrer">Открыть меню ↗</a></div><div id="restaurants" class="panel">Загрузка…</div><div id="editor"></div><div id="status" role="status"></div></main><script src="/qr-code.js"></script><script>
+</style></head><body><header><strong class="workspace-brand">QR MENU<span>Restoran paneli</span></strong><div class="toolbar"><button class="secondary theme-toggle" id="theme-toggle" type="button" aria-label="Temayı değiştir">☾ Koyu tema</button><button class="secondary" id="logout">Çıkış yap</button></div></header><main><div class="workspace-heading"><div><p class="workspace-kicker">Yönetim paneli</p><h1 id="workspace-name">Restoranınız</h1></div><a id="workspace-public" class="workspace-public" hidden target="_blank" rel="noopener noreferrer">Menüyü aç ↗</a></div><div id="restaurants" class="panel">Yükleniyor…</div><div id="editor"></div><div id="status" role="status"></div></main><script src="/qr-code.js"></script><script>
 const restaurants=document.getElementById("restaurants"),editor=document.getElementById("editor"),status=document.getElementById("status");
-const themeKey="qr-menu-dashboard-theme";function applyTheme(theme){const resolved=theme==="system"?(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light"):theme;document.documentElement.dataset.theme=resolved;document.querySelectorAll("[data-theme-choice]").forEach(button=>button.setAttribute("aria-pressed",String(button.dataset.themeChoice===theme)));const toggle=document.getElementById("theme-toggle");if(toggle){toggle.textContent=resolved==="dark"?"☀ Светлая тема":"☾ Тёмная тема";toggle.setAttribute("aria-label",resolved==="dark"?"Включить светлую тему":"Включить тёмную тему");}}let selectedTheme=localStorage.getItem(themeKey)||"system";applyTheme(selectedTheme);document.getElementById("theme-toggle").addEventListener("click",()=>{selectedTheme=document.documentElement.dataset.theme==="dark"?"light":"dark";localStorage.setItem(themeKey,selectedTheme);applyTheme(selectedTheme)});
+const themeKey="qr-menu-dashboard-theme";function applyTheme(theme){const resolved=theme==="system"?(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light"):theme;document.documentElement.dataset.theme=resolved;document.querySelectorAll("[data-theme-choice]").forEach(button=>button.setAttribute("aria-pressed",String(button.dataset.themeChoice===theme)));const toggle=document.getElementById("theme-toggle");if(toggle){toggle.textContent=resolved==="dark"?"☀ Açık tema":"☾ Koyu tema";toggle.setAttribute("aria-label",resolved==="dark"?"Açık temayı etkinleştir":"Koyu temayı etkinleştir");}}let selectedTheme=localStorage.getItem(themeKey)||"system";applyTheme(selectedTheme);document.getElementById("theme-toggle").addEventListener("click",()=>{selectedTheme=document.documentElement.dataset.theme==="dark"?"light":"dark";localStorage.setItem(themeKey,selectedTheme);applyTheme(selectedTheme)});
 let current=null,menu=null,dirty=false,loadSequence=0,menuSaving=false,mediaBusy=false;let categoryOpen=new Set(),dishOpen=new WeakSet(),categorySettingsOpen=new Set(),stopSearch="",stopFilter="all";
-function markDirty(){dirty=true;const save=document.getElementById("save-menu-button");if(save)save.disabled=false;const stopSave=document.querySelector("#stop-list-panel .stop-save");if(stopSave)stopSave.disabled=false;status.textContent="Есть несохранённые изменения. Не забудьте сохранить меню."}
+function markDirty(){dirty=true;const save=document.getElementById("save-menu-button");if(save)save.disabled=false;const stopSave=document.querySelector("#stop-list-panel .stop-save");if(stopSave)stopSave.disabled=false;status.textContent="Kaydedilmemiş değişiklikler var. Menüyü kaydetmeyi unutmayın."}
 editor.addEventListener("input",event=>{if(event.target.type!=="file"&&!event.target.closest("#password-form")&&!event.target.closest("#bulk-photo-panel")&&!event.target.closest("#menu-analytics-panel")&&!event.target.closest("#stop-list-panel")&&!event.target.closest("#price-batch")&&!event.target.closest("#text-import-panel")&&!event.target.closest("#brand-settings-panel"))markDirty()});
 editor.addEventListener("change",event=>{if(event.target.type!=="file"&&!event.target.closest("#password-form")&&!event.target.closest("#bulk-photo-panel")&&!event.target.closest("#menu-analytics-panel")&&!event.target.closest("#stop-list-panel")&&!event.target.closest("#price-batch")&&!event.target.closest("#text-import-panel")&&!event.target.closest("#brand-settings-panel"))markDirty()});
 window.addEventListener("beforeunload",event=>{if(dirty||menuSaving||mediaBusy){event.preventDefault();event.returnValue=""}});
 const el=(tag,cls,text)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=text;return n};
-async function api(path,options={}){const r=await fetch(path,{...options,headers:{"content-type":"application/json",...(options.headers||{})}});if(r.status===401){location.href="/login";throw Error("unauthorized")}const data=await r.json();if(!r.ok)throw Error(data.message||data.error||"Ошибка");return data}
+async function api(path,options={}){const r=await fetch(path,{...options,headers:{"content-type":"application/json",...(options.headers||{})}});if(r.status===401){location.href="/login";throw Error("unauthorized")}const data=await r.json();if(!r.ok)throw Error(data.message||data.error||"Hata");return data}
 // All processing stays on the owner's device. Keep small original files intact.
 async function readPhoto(file){
- if(!file||!["image/jpeg","image/png","image/webp"].includes(file.type)||file.size<1||file.size>5*1024*1024)throw Error("Выберите JPG, PNG или WebP до 5 МБ.");
- const data=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(reader.result);reader.onerror=()=>reject(Error("Не удалось прочитать фото."));reader.readAsDataURL(file);});
- const image=await new Promise((resolve,reject)=>{const img=new Image();img.onload=()=>resolve(img);img.onerror=()=>reject(Error("Изображение повреждено или не поддерживается."));img.src=data;});
- if(!image.naturalWidth||!image.naturalHeight||image.naturalWidth>10000||image.naturalHeight>10000||image.naturalWidth*image.naturalHeight>40000000)throw Error("Слишком большое разрешение изображения.");
+ if(!file||!["image/jpeg","image/png","image/webp"].includes(file.type)||file.size<1||file.size>5*1024*1024)throw Error("En fazla 5 MB boyutunda JPG, PNG veya WebP seçin.");
+ const data=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(reader.result);reader.onerror=()=>reject(Error("Fotoğraf okunamadı."));reader.readAsDataURL(file);});
+ const image=await new Promise((resolve,reject)=>{const img=new Image();img.onload=()=>resolve(img);img.onerror=()=>reject(Error("Görsel bozuk veya desteklenmiyor."));img.src=data;});
+ if(!image.naturalWidth||!image.naturalHeight||image.naturalWidth>10000||image.naturalHeight>10000||image.naturalWidth*image.naturalHeight>40000000)throw Error("Görsel çözünürlüğü çok yüksek.");
  return image;
 }
 function photoCanvas(image,maxSide){
  const scale=Math.min(1,maxSide/Math.max(image.naturalWidth,image.naturalHeight)),canvas=document.createElement("canvas");
  canvas.width=Math.max(1,Math.round(image.naturalWidth*scale));canvas.height=Math.max(1,Math.round(image.naturalHeight*scale));
- const ctx=canvas.getContext("2d");if(!ctx)throw Error("Не удалось подготовить фото.");
+ const ctx=canvas.getContext("2d");if(!ctx)throw Error("Fotoğraf hazırlanamadı.");
  ctx.imageSmoothingQuality="high";ctx.drawImage(image,0,0,canvas.width,canvas.height);return canvas;
 }
 const canvasBlob=(canvas,type,quality)=>new Promise(resolve=>canvas.toBlob(resolve,type,quality));
@@ -347,7 +347,7 @@ async function optimizeDishPhoto(file){
   // for transparent-capable source types and JPEG only for JPEG sources.
   let blob=await canvasBlob(canvas,"image/webp",.84);
   if(!blob||blob.type!=="image/webp")blob=await canvasBlob(canvas,file.type==="image/jpeg"?"image/jpeg":"image/png",.86);
-  if(!blob||!["image/jpeg","image/png","image/webp"].includes(blob.type)||!blob.size||blob.size>5*1024*1024)throw Error("Не удалось уменьшить фото до 5 МБ.");
+  if(!blob||!["image/jpeg","image/png","image/webp"].includes(blob.type)||!blob.size||blob.size>5*1024*1024)throw Error("Fotoğraf 5 MB altına indirilemedi.");
   if(side<=1600&&blob.size>=file.size)return file;
   const ext=({ "image/jpeg":"jpg","image/png":"png","image/webp":"webp"})[blob.type];
   return new File([blob],file.name.replace(/\.[^.]+$/,"")+"."+ext,{type:blob.type});
@@ -358,32 +358,32 @@ function setMediaBusy(busy){
  const switcher=document.getElementById("restaurant-switch");if(switcher)switcher.disabled=busy;
  document.getElementById("logout").disabled=busy;
 }
-function photoSize(bytes){return Math.max(1,Math.round(bytes/1024))+" КБ";}
+function photoSize(bytes){return Math.max(1,Math.round(bytes/1024))+" KB";}
 function field(parent,label,value,placeholder){const wrap=el("label","field",label),input=el("input");input.value=value??"";input.placeholder=placeholder||"";wrap.append(input);parent.append(wrap);return input}
-function renderRestaurants(rows){restaurants.replaceChildren();restaurants.dataset.single=String(rows.length===1);if(!rows.length){restaurants.textContent="Пока нет назначенных ресторанов. Обратитесь к администратору платформы.";return}
- const label=el("label","restaurant-switch","Ресторан"),select=el("select");select.id="restaurant-switch";select.setAttribute("aria-label","Выбрать ресторан");rows.forEach(r=>{const option=el("option","",r.name+" · /"+r.slug);option.value=r.slug;select.append(option)});label.append(select);restaurants.append(label);select.onchange=async()=>{await loadMenu(select.value);if(current)select.value=current;};
+function renderRestaurants(rows){restaurants.replaceChildren();restaurants.dataset.single=String(rows.length===1);if(!rows.length){restaurants.textContent="Henüz size atanmış restoran yok. Platform yöneticisine başvurun.";return}
+ const label=el("label","restaurant-switch","Restoran"),select=el("select");select.id="restaurant-switch";select.setAttribute("aria-label","Restoran seç");rows.forEach(r=>{const option=el("option","",r.name+" · /"+r.slug);option.value=r.slug;select.append(option)});label.append(select);restaurants.append(label);select.onchange=async()=>{await loadMenu(select.value);if(current)select.value=current;};
 }
-async function loadMenu(slug){if(menuSaving||mediaBusy)return;if(dirty&&slug!==current&&!window.confirm("Есть несохранённые изменения. Переключиться и потерять их?"))return;const sequence=++loadSequence;const switcher=document.getElementById("restaurant-switch");if(switcher)switcher.disabled=true;editor.inert=true;editor.setAttribute("aria-busy","true");try{const data=await api("/api/owner/"+encodeURIComponent(slug));if(sequence!==loadSequence)return;if(current!==slug){categoryOpen=new Set();dishOpen=new WeakSet();categorySettingsOpen=new Set();stopSearch="";stopFilter="all";}current=slug;menu=data.menu;dirty=false;if(switcher)switcher.value=slug;document.getElementById("workspace-name").textContent=menu.restaurant.name;const publicLink=document.getElementById("workspace-public");publicLink.href="/"+encodeURIComponent(slug);publicLink.hidden=false;renderEditor();return true}catch(e){if(sequence===loadSequence)status.textContent=e.message;return false}finally{if(sequence===loadSequence){if(switcher)switcher.disabled=false;editor.inert=false;editor.removeAttribute("aria-busy")}}}
-function renderEditor(){editor.replaceChildren();const nav=el("nav","section-nav");nav.setAttribute("aria-label","Разделы панели");const views={overview:el("section","view-panel active"),menu:el("section","view-panel"),qr:el("section","view-panel"),appearance:el("section","view-panel"),analytics:el("section","view-panel"),stop:el("section","view-panel"),settings:el("section","view-panel")};const viewNames={overview:"Обзор",menu:"Редактор меню",qr:"QR-код",appearance:"Оформление",analytics:"Статистика",stop:"Стоп-лист",settings:"Настройки"};
+async function loadMenu(slug){if(menuSaving||mediaBusy)return;if(dirty&&slug!==current&&!window.confirm("Kaydedilmemiş değişiklikler var. Geçiş yapıp değişiklikleri silmek istiyor musunuz?"))return;const sequence=++loadSequence;const switcher=document.getElementById("restaurant-switch");if(switcher)switcher.disabled=true;editor.inert=true;editor.setAttribute("aria-busy","true");try{const data=await api("/api/owner/"+encodeURIComponent(slug));if(sequence!==loadSequence)return;if(current!==slug){categoryOpen=new Set();dishOpen=new WeakSet();categorySettingsOpen=new Set();stopSearch="";stopFilter="all";}current=slug;menu=data.menu;dirty=false;if(switcher)switcher.value=slug;document.getElementById("workspace-name").textContent=menu.restaurant.name;const publicLink=document.getElementById("workspace-public");publicLink.href="/"+encodeURIComponent(slug);publicLink.hidden=false;renderEditor();return true}catch(e){if(sequence===loadSequence)status.textContent=e.message;return false}finally{if(sequence===loadSequence){if(switcher)switcher.disabled=false;editor.inert=false;editor.removeAttribute("aria-busy")}}}
+function renderEditor(){editor.replaceChildren();const nav=el("nav","section-nav");nav.setAttribute("aria-label","Panel bölümleri");const views={overview:el("section","view-panel active"),menu:el("section","view-panel"),qr:el("section","view-panel"),appearance:el("section","view-panel"),analytics:el("section","view-panel"),stop:el("section","view-panel"),settings:el("section","view-panel")};const viewNames={overview:"Genel bakış",menu:"Menü düzenleyici",qr:"QR kodu",appearance:"Tasarım",analytics:"İstatistikler",stop:"Stok dışı listesi",settings:"Ayarlar"};
 const icons={overview:"M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z",menu:"M5 4h14v16H5z M8 8h8 M8 12h8 M8 16h5",qr:"M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h3v3h-3z M18 18h3v3h-3z",appearance:"M4 4h16v16H4z M4 9h16 M9 9v11",analytics:"M4 4v16h16 M8 16v-4 M12 16V8 M16 16V5",stop:"M12 3a9 9 0 1 0 0 18a9 9 0 0 0 0-18 M8 12h8",settings:"M4 7h16 M4 12h16 M4 17h16 M8 5v4 M16 10v4 M10 15v4"};
 function navIcon(key){const svg=document.createElementNS("http://www.w3.org/2000/svg","svg");svg.setAttribute("viewBox","0 0 24 24");svg.setAttribute("aria-hidden","true");svg.setAttribute("fill","none");svg.setAttribute("stroke","currentColor");svg.setAttribute("stroke-width","1.7");svg.setAttribute("stroke-linecap","round");svg.setAttribute("stroke-linejoin","round");const path=document.createElementNS(svg.namespaceURI,"path");path.setAttribute("d",icons[key]);svg.append(path);return svg;}
-Object.entries(viewNames).forEach(([key,label])=>{const button=el("button","secondary");button.append(navIcon(key),el("span","",label));button.type="button";button.onclick=()=>{showView(key);window.scrollTo({top:0,behavior:"instant"});};button.dataset.view=key;nav.append(button)});function showView(key){Object.entries(views).forEach(([name,node])=>node.classList.toggle("active",name===key));nav.querySelectorAll("button").forEach(button=>button.setAttribute("aria-current",String(button.dataset.view===key?"page":"false")));history.replaceState(null,"","#"+key);if(key==="analytics")loadAnalytics();if(key==="stop"){stopSave.disabled=!dirty;drawStop();}}editor.append(nav,...Object.values(views));const top=el("div","panel overview-intro");const planLabel=({free:"FREE",start:"START",business:"BUSINESS",premium:"PREMIUM"})[menu.restaurant.plan_key]||"Индивидуальные настройки";
+Object.entries(viewNames).forEach(([key,label])=>{const button=el("button","secondary");button.append(navIcon(key),el("span","",label));button.type="button";button.onclick=()=>{showView(key);window.scrollTo({top:0,behavior:"instant"});};button.dataset.view=key;nav.append(button)});function showView(key){Object.entries(views).forEach(([name,node])=>node.classList.toggle("active",name===key));nav.querySelectorAll("button").forEach(button=>button.setAttribute("aria-current",String(button.dataset.view===key?"page":"false")));history.replaceState(null,"","#"+key);if(key==="analytics")loadAnalytics();if(key==="stop"){stopSave.disabled=!dirty;drawStop();}}editor.append(nav,...Object.values(views));const top=el("div","panel overview-intro");const planLabel=({free:"FREE",start:"START",business:"BUSINESS",premium:"PREMIUM"})[menu.restaurant.plan_key]||"Özel ayarlar";
 const planInfo=el("div","owner-plan-info");
-const planTitle=el("div","owner-plan-title");planTitle.append(el("span","muted","Ваш тариф"),el("strong","",planLabel));
-const planFeatures=el("p","muted","Калькулятор: "+(menu.restaurant.cart_enabled?"включён":"выключен")+". Аналитика: "+({off:"не подключена",basic:"базовая",advanced:"расширенная"}[menu.restaurant.analytics_level]||"не подключена")+".");
-planInfo.append(planTitle,planFeatures);if(menu.restaurant.dish_limit)planInfo.append(el("p","muted","Лимит: "+menu.sections.reduce((n,s)=>n+s.items.length,0)+" из "+menu.restaurant.dish_limit+" блюд."));planInfo.append(el("p","muted","Для изменения тарифа обратитесь к администратору платформы."));top.append(planInfo);
-const stats=el("div","overview-metrics");const dishCount=menu.sections.reduce((sum,section)=>sum+section.items.length,0),visibleCount=menu.sections.filter(section=>section.visible!==false).reduce((sum,section)=>sum+section.items.filter(item=>item[7]!==false).length,0);[[String(menu.sections.length),"Категории"],[String(dishCount),"Всего блюд"],[String(visibleCount),"Доступно гостям"]].forEach(([value,label])=>{const tile=el("div","panel overview-metric");tile.append(el("span","muted",label),el("strong","",value));stats.append(tile)});views.overview.append(stats);const quick=el("div","panel");quick.append(el("h2","","Быстрые действия"));const actions=el("div","overview-actions");for(const [key,label,description] of [["menu","Редактор меню","Блюда, цены и фотографии"],["stop","Стоп-лист","Скрыть закончившиеся блюда"],["qr","QR-код","Скачать и распечатать"],["appearance","Оформление","Выбрать дизайн"],["analytics","Статистика","Посещения и действия гостей"]]){const button=el("button","secondary overview-action");button.type="button";const copy=el("span","action-copy");copy.append(el("strong","",label),el("small","",description));button.append(navIcon(key),copy,el("span","action-arrow","›"));button.onclick=()=>{showView(key);window.scrollTo({top:0,behavior:"instant"});};actions.append(button)}quick.append(actions);views.overview.append(quick,top);const qrPanel=el("div","panel qr-panel");qrPanel.append(el("h2","","QR-код меню"),el("p","muted","Скачайте QR-код или готовую табличку для стола. Адрес не меняется при редактировании меню и смене шаблона."));
+const planTitle=el("div","owner-plan-title");planTitle.append(el("span","muted","Paketiniz"),el("strong","",planLabel));
+const planFeatures=el("p","muted","Hesaplayıcı: "+(menu.restaurant.cart_enabled?"açık":"kapalı")+". Analitik: "+({off:"kapalı",basic:"temel",advanced:"gelişmiş"}[menu.restaurant.analytics_level]||"kapalı")+".");
+planInfo.append(planTitle,planFeatures);if(menu.restaurant.dish_limit)planInfo.append(el("p","muted","Limit: "+menu.sections.reduce((n,s)=>n+s.items.length,0)+" / "+menu.restaurant.dish_limit+" ürün."));planInfo.append(el("p","muted","Paketinizi değiştirmek için platform yöneticisine başvurun."));top.append(planInfo);
+const stats=el("div","overview-metrics");const dishCount=menu.sections.reduce((sum,section)=>sum+section.items.length,0),visibleCount=menu.sections.filter(section=>section.visible!==false).reduce((sum,section)=>sum+section.items.filter(item=>item[7]!==false).length,0);[[String(menu.sections.length),"Kategoriler"],[String(dishCount),"Toplam ürün"],[String(visibleCount),"Misafirlere açık"]].forEach(([value,label])=>{const tile=el("div","panel overview-metric");tile.append(el("span","muted",label),el("strong","",value));stats.append(tile)});views.overview.append(stats);const quick=el("div","panel");quick.append(el("h2","","Hızlı işlemler"));const actions=el("div","overview-actions");for(const [key,label,description] of [["menu","Menü düzenleyici","Ürünler, fiyatlar ve fotoğraflar"],["stop","Stok dışı listesi","Tükenen ürünleri gizle"],["qr","QR kodu","İndir ve yazdır"],["appearance","Tasarım","Tasarım seç"],["analytics","İstatistikler","Ziyaretler ve misafir işlemleri"]]){const button=el("button","secondary overview-action");button.type="button";const copy=el("span","action-copy");copy.append(el("strong","",label),el("small","",description));button.append(navIcon(key),copy,el("span","action-arrow","›"));button.onclick=()=>{showView(key);window.scrollTo({top:0,behavior:"instant"});};actions.append(button)}quick.append(actions);views.overview.append(quick,top);const qrPanel=el("div","panel qr-panel");qrPanel.append(el("h2","","Menü QR kodu"),el("p","muted","QR kodunu veya hazır masa kartını indirin. Menü düzenlendiğinde ve şablon değiştiğinde adres aynı kalır."));
 const publicUrl=location.origin+"/"+current;
-const qr=el("div","qr"),qrImg=el("img");qrImg.alt="QR-код меню "+current;
-const qrInfo=el("div","qr-info");qrInfo.append(el("strong","","Ссылка для гостей"));const publicLink=el("a","",publicUrl);publicLink.href=publicUrl;publicLink.target="_blank";publicLink.rel="noopener noreferrer";qrInfo.append(el("p","muted"),publicLink);
-const downloadQR=el("button","secondary","Скачать QR (PNG)");downloadQR.type="button";downloadQR.disabled=true;qrInfo.append(downloadQR);qr.append(qrImg,qrInfo);qrPanel.append(qr);
-const tableCard=el("div","qr-table-card");tableCard.setAttribute("aria-label","Макет QR-таблички");
-tableCard.append(el("span","qr-table-kicker","МЕНЮ РЕСТОРАНА"),el("h2","qr-table-name",menu.restaurant.name),el("span","qr-table-rule"));
-const cardImage=el("img","qr-table-image");cardImage.alt="QR-код для сканирования";tableCard.append(cardImage,el("strong","qr-table-call","Откройте меню"),el("p","qr-table-copy","Наведите камеру телефона на QR-код"));
+const qr=el("div","qr"),qrImg=el("img");qrImg.alt="Menü QR kodu "+current;
+const qrInfo=el("div","qr-info");qrInfo.append(el("strong","","Misafir bağlantısı"));const publicLink=el("a","",publicUrl);publicLink.href=publicUrl;publicLink.target="_blank";publicLink.rel="noopener noreferrer";qrInfo.append(el("p","muted"),publicLink);
+const downloadQR=el("button","secondary","QR indir (PNG)");downloadQR.type="button";downloadQR.disabled=true;qrInfo.append(downloadQR);qr.append(qrImg,qrInfo);qrPanel.append(qr);
+const tableCard=el("div","qr-table-card");tableCard.setAttribute("aria-label","QR masa kartı tasarımı");
+tableCard.append(el("span","qr-table-kicker","RESTORAN MENÜSÜ"),el("h2","qr-table-name",menu.restaurant.name),el("span","qr-table-rule"));
+const cardImage=el("img","qr-table-image");cardImage.alt="Tarama için QR kod";tableCard.append(cardImage,el("strong","qr-table-call","Menüyü açın"),el("p","qr-table-copy","Telefon kamerasını QR koduna doğrultun"));
 qrPanel.append(tableCard);
 const qrActions=el("div","toolbar qr-actions");
-const print=el("button","","Печать / сохранить PDF");print.type="button";print.disabled=true;
-const downloadCard=el("button","secondary","Скачать табличку (PNG)");downloadCard.type="button";downloadCard.disabled=true;qrActions.append(print,downloadCard);qrPanel.append(qrActions,el("p","muted","Макет A6 (105 × 148 мм). В окне печати выберите A6, масштаб 100% и отключите колонтитулы. Перед тиражом проверьте QR-код камерой телефона."));
+const print=el("button","","Yazdır / PDF kaydet");print.type="button";print.disabled=true;
+const downloadCard=el("button","secondary","Masa kartını indir (PNG)");downloadCard.type="button";downloadCard.disabled=true;qrActions.append(print,downloadCard);qrPanel.append(qrActions,el("p","muted","A6 tasarım (105 × 148 mm). Yazdırma ayarlarında A6 ve %100 ölçek seçin, üst ve alt bilgileri kapatın. Baskıdan önce QR kodunu telefon kamerasıyla kontrol edin."));
 const qrError=el("p","muted");qrPanel.append(qrError);
 const qrName=menu.restaurant.name,qrSlug=current;
 let qrData=null;
@@ -393,40 +393,40 @@ window.QRMenuCode.render(qrImg,publicUrl,{width:900,margin:4,color:{dark:"#00000
  qrData=data;cardImage.src=data;downloadQR.disabled=false;
  const ready=()=>{if(qrPanel.isConnected){print.disabled=false;downloadCard.disabled=false;}};
  if(cardImage.complete&&cardImage.naturalWidth)ready();else cardImage.addEventListener("load",ready,{once:true});
-}).catch(()=>{qrError.textContent="Не удалось создать QR-код. Обновите страницу."});
+}).catch(()=>{qrError.textContent="QR kod oluşturulamadı. Sayfayı yenileyin."});
 downloadQR.onclick=()=>{if(qrData)downloadImage(qrData,qrSlug+"-qr.png");};
 print.onclick=()=>{if(!qrData||!cardImage.naturalWidth)return;window.print();};
 downloadCard.onclick=()=>{
  if(!qrData||!cardImage.naturalWidth)return;
  const canvas=document.createElement("canvas");canvas.width=1240;canvas.height=1748;
- const ctx=canvas.getContext("2d");if(!ctx){qrError.textContent="Не удалось создать изображение таблички.";return;}
+ const ctx=canvas.getContext("2d");if(!ctx){qrError.textContent="Masa kartı görseli oluşturulamadı.";return;}
  ctx.fillStyle="#ffffff";ctx.fillRect(0,0,1240,1748);ctx.strokeStyle="#193d32";ctx.lineWidth=8;ctx.strokeRect(48,48,1144,1652);
- ctx.textAlign="center";ctx.fillStyle="#193d32";ctx.font="600 36px Arial";ctx.fillText("МЕНЮ РЕСТОРАНА",620,180);
+ ctx.textAlign="center";ctx.fillStyle="#193d32";ctx.font="600 36px Arial";ctx.fillText("RESTORAN MENÜSÜ",620,180);
  // Fit the actual restaurant name inside the print area; do not truncate.
  function nameLines(size){ctx.font="700 "+size+"px Arial";const lines=[];let line="";for(const word of qrName.split(/\s+/)){const candidate=line?line+" "+word:word;if(ctx.measureText(candidate).width<=1000)line=candidate;else{if(line)lines.push(line);line=word;while(ctx.measureText(line).width>1000){let end=1;while(end<line.length&&ctx.measureText(line.slice(0,end+1)).width<=1000)end++;lines.push(line.slice(0,end));line=line.slice(end);}}}if(line)lines.push(line);return lines;}
  let size=64,lines=nameLines(size);while(lines.length*size*1.15>220&&size>24){size-=4;lines=nameLines(size);}
  lines.forEach((line,i)=>ctx.fillText(line,620,280+i*size*1.15,1000));
  ctx.fillRect(460,510,320,5);
  ctx.drawImage(cardImage,220,570,800,800);
- ctx.font="700 58px Arial";ctx.fillText("Откройте меню",620,1460);
- ctx.font="36px Arial";ctx.fillText("Наведите камеру телефона",620,1540);ctx.fillText("на QR-код",620,1590);
+ ctx.font="700 58px Arial";ctx.fillText("Menüyü açın",620,1460);
+ ctx.font="36px Arial";ctx.fillText("Telefon kamerasını",620,1540);ctx.fillText("QR koduna doğrultun",620,1590);
  downloadImage(canvas.toDataURL("image/png"),qrSlug+"-table-a6.png");
 };
-if(menu.restaurant.plan_key==="free"){tableCard.hidden=true;qrActions.hidden=true;qrActions.nextElementSibling.hidden=true;qrPanel.append(el("p","muted","Готовые QR-таблички доступны с тарифа START."));}views.qr.append(qrPanel);
+if(menu.restaurant.plan_key==="free"){tableCard.hidden=true;qrActions.hidden=true;qrActions.nextElementSibling.hidden=true;qrPanel.append(el("p","muted","Hazır QR masa kartları START paketinden itibaren kullanılabilir."));}views.qr.append(qrPanel);
 const appearance=el("section","panel");appearance.id="menu-appearance-panel";
-appearance.append(el("h2","","Оформление меню"),el("p","muted","Выберите один из пяти шаблонов. Предпросмотр не публикует изменения. После сохранения ссылка, QR-код, блюда, цены и фотографии останутся прежними."));
-const templates=[["luxury","Luxury","Элегантный стиль","#eee4d4","#453722","#927344"],["minimal","Minimal","Чистый и сдержанный","#f8f8f6","#202522","#334c3e"],["modern","Modern","Современный стиль","#deebf2","#203747","#28627d"],["warm","Warm","Уютная атмосфера","#f3ecdf","#344438","#657b5c"],["cartel","Cartel","Выразительный характер","#201a16","#f5ecdf","#ee7d45"],["bistro","Bistro","Яркая сетка блюд","#f4e6d0","#34241d","#af4f20"]];
+appearance.append(el("h2","","Menü tasarımı"),el("p","muted","Bir şablon seçin. Önizleme değişiklikleri yayımlamaz. Kaydettikten sonra bağlantı, QR kodu, ürünler, fiyatlar ve fotoğraflar aynı kalır."));
+const templates=[["luxury","Luxury","Zarif stil","#eee4d4","#453722","#927344"],["minimal","Minimal","Sade ve temiz","#f8f8f6","#202522","#334c3e"],["modern","Modern","Modern stil","#deebf2","#203747","#28627d"],["warm","Warm","Sıcak atmosfer","#f3ecdf","#344438","#657b5c"],["cartel","Cartel","Güçlü karakter","#201a16","#f5ecdf","#ee7d45"],["bistro","Bistro","Canlı ürün ızgarası","#f4e6d0","#34241d","#af4f20"]];
 const restaurantSlug=current;
 let selected=menu.restaurant.template_key||"minimal",published=selected,saving=false;
 const locked=restaurantSlug==="cartel";
 const templateGrid=el("div","template-grid");
 const selectedLabel=el("p","template-current");
-const preview=el("a","template-preview","Предпросмотр ↗");preview.target="_blank";preview.rel="noopener noreferrer";
-const publish=el("button","","Сохранить оформление");publish.type="button";
+const preview=el("a","template-preview","Önizleme ↗");preview.target="_blank";preview.rel="noopener noreferrer";
+const publish=el("button","","Tasarımı kaydet");publish.type="button";
 const choices=[];
 function refreshTemplates(){
   choices.forEach(({button,key})=>{button.setAttribute("aria-pressed",String(selected===key));button.disabled=saving||locked||(menu.restaurant.plan_key==="free"&&key!=="minimal");});
-  selectedLabel.textContent="Опубликован: "+(templates.find(t=>t[0]===published)?.[1]||published);
+  selectedLabel.textContent="Yayında: "+(templates.find(t=>t[0]===published)?.[1]||published);
   preview.href="/api/owner/"+encodeURIComponent(restaurantSlug)+"/preview?template="+encodeURIComponent(selected);
   preview.hidden=locked;publish.disabled=locked||saving||selected===published;
 }
@@ -440,34 +440,34 @@ for(const [key,name,description,bg,ink,accent] of templates){
 publish.onclick=async()=>{
   if(saving||locked||selected===published)return;
   const next=selected;
-  saving=true;publish.textContent="Сохраняем…";refreshTemplates();
+  saving=true;publish.textContent="Kaydediliyor…";refreshTemplates();
   try{
     const result=await api("/api/owner/"+encodeURIComponent(restaurantSlug)+"/template",{method:"PUT",body:JSON.stringify({template_key:next})});
-    if(result.ok!==true||result.template_key!==next)throw Error("Сервер не подтвердил изменение");
+    if(result.ok!==true||result.template_key!==next)throw Error("Sunucu değişikliği onaylamadı");
     published=next;
-    if(current===restaurantSlug){menu.restaurant.template_key=next;status.textContent="Оформление сохранено. QR-код и содержимое меню не изменились.";}
-  }catch(error){if(current===restaurantSlug)status.textContent="Не удалось сохранить оформление: "+error.message;}
-  finally{saving=false;publish.textContent="Сохранить оформление";refreshTemplates();}
+    if(current===restaurantSlug){menu.restaurant.template_key=next;status.textContent="Tasarım kaydedildi. QR kodu ve menü içeriği değişmedi.";}
+  }catch(error){if(current===restaurantSlug)status.textContent="Tasarım kaydedilemedi: "+error.message;}
+  finally{saving=false;publish.textContent="Tasarımı kaydet";refreshTemplates();}
 };
 const templateActions=el("div","toolbar");templateActions.append(preview,publish);
 appearance.append(templateGrid,selectedLabel,templateActions);
-if(locked)appearance.append(el("p","muted","Для исходного меню Cartel используется отдельная устаревшая версия. Изменение шаблона пока недоступно."));
+if(locked)appearance.append(el("p","muted","Eski Cartel menüsü ayrı bir sürüm kullanır. Şablon değişikliği henüz kullanılamıyor."));
 views.appearance.append(appearance);refreshTemplates();
 const brandPanel=el("section","panel");brandPanel.id="brand-settings-panel";
-brandPanel.append(el("h2","","Фирменное оформление"),el("p","muted","Логотип, собственный подзаголовок и цветовой акцент в шапке. Основной дизайн, читаемость и QR-код сохраняются."));
+brandPanel.append(el("h2","","Marka tasarımı"),el("p","muted","Başlıkta logo, özel alt başlık ve marka rengi. Ana tasarım, okunabilirlik ve QR kodu korunur."));
 views.appearance.append(brandPanel);
 if(!(menu.restaurant.plan_key==="premium"||(menu.restaurant.offer_version===3&&menu.restaurant.plan_key==="business"))||locked){
- brandPanel.append(el("p","muted","Доступно на BUSINESS и PREMIUM по новым условиям (PREMIUM по прежним)."));
+ brandPanel.append(el("p","muted","Yeni paketlerde BUSINESS ve PREMIUM için (eski paketlerde PREMIUM için) kullanılabilir."));
 }else{
  const originalBrand=menu.restaurant.branding||{subtitle:null,accent:null,logo:null};
  let brandLogo=originalBrand.logo||null,brandLoading=false,brandSaving=false,brandGeneration=0;
- const brandSubtitle=field(brandPanel,"Подзаголовок меню",originalBrand.subtitle||"");brandSubtitle.maxLength=80;brandSubtitle.placeholder="Выберите то, что вам по вкусу";
- const accentLabel=el("label","field","Фирменный акцент"),accentInput=el("input");accentInput.type="color";accentInput.value=originalBrand.accent||"#315bd6";accentLabel.append(accentInput);
- const enableAccent=el("label","field","Использовать фирменный акцент"),accentEnabled=el("input");accentEnabled.type="checkbox";accentEnabled.checked=Boolean(originalBrand.accent);enableAccent.append(accentEnabled);brandPanel.append(enableAccent,accentLabel);
- const brandPreview=el("div","brand-preview"),brandPreviewImage=el("img");brandPreviewImage.alt="Предпросмотр логотипа";brandPreview.append(brandPreviewImage,el("strong","",menu.restaurant.name));
- const brandFile=el("input");brandFile.type="file";brandFile.accept="image/png,image/jpeg,image/webp";brandFile.setAttribute("aria-label","Выбрать логотип");
- const removeBrand=el("button","secondary","Убрать логотип");removeBrand.type="button";
- const brandSave=el("button","","Сохранить фирменное оформление");brandSave.type="button";
+ const brandSubtitle=field(brandPanel,"Menü alt başlığı",originalBrand.subtitle||"");brandSubtitle.maxLength=80;brandSubtitle.placeholder="Damak tadınıza uygun lezzetleri seçin";
+ const accentLabel=el("label","field","Marka rengi"),accentInput=el("input");accentInput.type="color";accentInput.value=originalBrand.accent||"#315bd6";accentLabel.append(accentInput);
+ const enableAccent=el("label","field","Marka rengini kullan"),accentEnabled=el("input");accentEnabled.type="checkbox";accentEnabled.checked=Boolean(originalBrand.accent);enableAccent.append(accentEnabled);brandPanel.append(enableAccent,accentLabel);
+ const brandPreview=el("div","brand-preview"),brandPreviewImage=el("img");brandPreviewImage.alt="Logo önizlemesi";brandPreview.append(brandPreviewImage,el("strong","",menu.restaurant.name));
+ const brandFile=el("input");brandFile.type="file";brandFile.accept="image/png,image/jpeg,image/webp";brandFile.setAttribute("aria-label","Logo seç");
+ const removeBrand=el("button","secondary","Logoyu kaldır");removeBrand.type="button";
+ const brandSave=el("button","","Marka tasarımını kaydet");brandSave.type="button";
  const brandStatus=el("p","muted");brandStatus.setAttribute("role","status");
  function showBrand(){
    brandPreviewImage.hidden=!brandLogo;if(brandLogo)brandPreviewImage.src=brandLogo;else brandPreviewImage.removeAttribute("src");
@@ -478,21 +478,21 @@ if(!(menu.restaurant.plan_key==="premium"||(menu.restaurant.offer_version===3&&m
    const file=brandFile.files?.[0];if(!file||brandSaving)return;
    const gen=++brandGeneration;brandLoading=true;showBrand();
    try{
-     if(!["image/png","image/jpeg","image/webp"].includes(file.type)||file.size<1||file.size>5*1024*1024)throw Error("Выберите JPG, PNG или WebP до 5 МБ.");
+     if(!["image/png","image/jpeg","image/webp"].includes(file.type)||file.size<1||file.size>5*1024*1024)throw Error("En fazla 5 MB boyutunda JPG, PNG veya WebP seçin.");
      const source=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(reader.result);reader.onerror=reject;reader.readAsDataURL(file);});
      const image=await new Promise((resolve,reject)=>{const img=new Image();img.onload=()=>resolve(img);img.onerror=reject;img.src=source;});
-     if(!image.naturalWidth||!image.naturalHeight||image.naturalWidth*image.naturalHeight>40000000)throw Error("Слишком большое изображение.");
+     if(!image.naturalWidth||!image.naturalHeight||image.naturalWidth*image.naturalHeight>40000000)throw Error("Görsel çok büyük.");
      let data=null;
      for(const limit of [256,192,128,96]){
        const scale=Math.min(1,limit/Math.max(image.naturalWidth,image.naturalHeight)),canvas=document.createElement("canvas");
        canvas.width=Math.max(1,Math.round(image.naturalWidth*scale));canvas.height=Math.max(1,Math.round(image.naturalHeight*scale));
-       const ctx=canvas.getContext("2d");if(!ctx)throw Error("Не удалось подготовить логотип.");ctx.drawImage(image,0,0,canvas.width,canvas.height);
+       const ctx=canvas.getContext("2d");if(!ctx)throw Error("Logo hazırlanamadı.");ctx.drawImage(image,0,0,canvas.width,canvas.height);
        data=canvas.toDataURL("image/png");if(data.length<=131094)break;
      }
-     if(!data||data.length>131094)throw Error("Не удалось уменьшить логотип.");
+     if(!data||data.length>131094)throw Error("Logo küçültülemedi.");
      if(gen!==brandGeneration||!brandPanel.isConnected)return;
-     brandLogo=data;brandStatus.textContent="Логотип подготовлен. Нажмите «Сохранить» для публикации.";
-   }catch(error){if(gen===brandGeneration)brandStatus.textContent=error.message||"Не удалось прочитать изображение.";}
+     brandLogo=data;brandStatus.textContent="Logo hazır. Yayımlamak için «Kaydet» düğmesine basın.";
+   }catch(error){if(gen===brandGeneration)brandStatus.textContent=error.message||"Görsel okunamadı.";}
    finally{if(gen===brandGeneration){brandLoading=false;showBrand();}}
  };
  removeBrand.onclick=()=>{brandGeneration++;brandLoading=false;brandLogo=null;brandFile.value="";showBrand();};
@@ -502,40 +502,40 @@ if(!(menu.restaurant.plan_key==="premium"||(menu.restaurant.offer_version===3&&m
    brandSaving=true;showBrand();
    try{
      const result=await api("/api/owner/"+encodeURIComponent(restaurantSlug)+"/branding",{method:"PUT",body:JSON.stringify({subtitle:brandSubtitle.value.trim()||null,accent:accentEnabled.checked?accentInput.value:null,logo:brandLogo})});
-     if(!result.ok)throw Error("Не удалось сохранить.");
-     if(current===restaurantSlug&&brandPanel.isConnected){menu.restaurant.branding=result.branding;brandStatus.textContent="Фирменное оформление сохранено. Откройте меню для проверки.";}
-   }catch(error){brandStatus.textContent="Ошибка: "+error.message;}
+     if(!result.ok)throw Error("Kaydedilemedi.");
+     if(current===restaurantSlug&&brandPanel.isConnected){menu.restaurant.branding=result.branding;brandStatus.textContent="Marka tasarımı kaydedildi. Kontrol etmek için menüyü açın.";}
+   }catch(error){brandStatus.textContent="Hata: "+error.message;}
    finally{brandSaving=false;showBrand();}
  };
  const brandActions=el("div","toolbar");brandActions.append(removeBrand,brandSave);
- brandPanel.append(brandPreview,brandFile,el("p","muted","Фото логотипа до 5 МБ автоматически уменьшается в браузере. Смена тарифа скрывает фирменные элементы."),brandActions,brandStatus);showBrand();
+ brandPanel.append(brandPreview,brandFile,el("p","muted","5 MB boyutuna kadar logo görselleri tarayıcıda otomatik küçültülür. Paket değişikliği marka öğelerini gizleyebilir."),brandActions,brandStatus);showBrand();
 }
 
-const stopPanel=el("section","panel");stopPanel.id="stop-list-panel";stopPanel.append(el("h2","","Стоп-лист"),el("p","muted","Отметьте блюда, которые временно закончились. После сохранения они исчезнут из меню гостей; вернуть их можно здесь же. Сохранение применит все текущие изменения редактора."));
-const stopTools=el("div","stop-tools"),stopInput=el("input");stopInput.type="search";stopInput.placeholder="Поиск блюда или категории";stopInput.setAttribute("aria-label","Поиск в стоп-листе");stopInput.value=stopSearch;const stopSelect=el("select");stopSelect.setAttribute("aria-label","Показать блюда");for(const [value,label] of [["all","Все блюда"],["stopped","Только в стоп-листе"],["available","Не в стоп-листе"]]){const option=el("option","",label);option.value=value;stopSelect.append(option);}stopSelect.value=stopFilter;const stopCount=el("span","muted"),stopList=el("div","stop-list"),stopSave=el("button","stop-save","Сохранить изменения");stopSave.type="button";stopSave.disabled=!dirty;stopSave.onclick=saveMenu;
+const stopPanel=el("section","panel");stopPanel.id="stop-list-panel";stopPanel.append(el("h2","","Stok dışı listesi"),el("p","muted","Geçici olarak tükenen ürünleri işaretleyin. Kaydedince misafir menüsünden gizlenirler; buradan tekrar ekleyebilirsiniz. Kaydetme, düzenleyicideki tüm değişiklikleri uygular."));
+const stopTools=el("div","stop-tools"),stopInput=el("input");stopInput.type="search";stopInput.placeholder="Ürün veya kategori ara";stopInput.setAttribute("aria-label","Stok dışında ara");stopInput.value=stopSearch;const stopSelect=el("select");stopSelect.setAttribute("aria-label","Ürünleri göster");for(const [value,label] of [["all","Tüm ürünler"],["stopped","Yalnızca stok dışında"],["available","Stokta olanlar"]]){const option=el("option","",label);option.value=value;stopSelect.append(option);}stopSelect.value=stopFilter;const stopCount=el("span","muted"),stopList=el("div","stop-list"),stopSave=el("button","stop-save","Değişiklikleri kaydet");stopSave.type="button";stopSave.disabled=!dirty;stopSave.onclick=saveMenu;
 function drawStop(){
- const entries=menu.sections.flatMap(section=>section.items.map(item=>({item,section}))),q=stopInput.value.trim().toLocaleLowerCase("ru");stopSearch=stopInput.value;stopFilter=stopSelect.value;
- const visible=entries.filter(({item,section})=>(String(item[0]||"")+" "+String(section.title||"")).toLocaleLowerCase("ru").includes(q)&&(stopFilter==="all"||(stopFilter==="stopped"?item[7]===false:item[7]!==false)));stopCount.textContent="В стоп-листе: "+entries.filter(({item})=>item[7]===false).length;
- stopList.replaceChildren();if(!visible.length)stopList.append(el("p","muted",q?"Ничего не найдено.":stopFilter==="stopped"?"В стоп-листе пока нет блюд.":stopFilter==="available"?"Нет подходящих блюд.":"В меню пока нет блюд."));
- for(const {item,section} of visible){const row=el("div","stop-row"),copy=el("div"),btn=el("button","secondary",item[7]===false?"Вернуть в меню":"В стоп-лист");copy.append(el("strong","",item[0]||"Без названия"),el("small","",section.title+(item[7]===false?" · В стоп-листе":section.visible===false?" · Категория скрыта":" · Доступно")));btn.type="button";btn.setAttribute("aria-label",(item[7]===false?"Вернуть в меню: ":"В стоп-лист: ")+(item[0]||"Без названия"));btn.onclick=()=>{item[7]=item[7]===false;markDirty();renderEditor();};row.append(copy,btn);stopList.append(row);}
+ const entries=menu.sections.flatMap(section=>section.items.map(item=>({item,section}))),q=stopInput.value.trim().toLocaleLowerCase("tr");stopSearch=stopInput.value;stopFilter=stopSelect.value;
+ const visible=entries.filter(({item,section})=>(String(item[0]||"")+" "+String(section.title||"")).toLocaleLowerCase("tr").includes(q)&&(stopFilter==="all"||(stopFilter==="stopped"?item[7]===false:item[7]!==false)));stopCount.textContent="Stok dışında: "+entries.filter(({item})=>item[7]===false).length;
+ stopList.replaceChildren();if(!visible.length)stopList.append(el("p","muted",q?"Sonuç bulunamadı.":stopFilter==="stopped"?"Stok dışı listesi boş.":stopFilter==="available"?"Uygun ürün yok.":"Menüde henüz ürün yok."));
+ for(const {item,section} of visible){const row=el("div","stop-row"),copy=el("div"),btn=el("button","secondary",item[7]===false?"Menüye geri al":"Stok dışına al");copy.append(el("strong","",item[0]||"İsimsiz"),el("small","",section.title+(item[7]===false?" · Stok dışında":section.visible===false?" · Kategori gizli":" · Mevcut")));btn.type="button";btn.setAttribute("aria-label",(item[7]===false?"Menüye geri al: ":"Stok dışına al: ")+(item[0]||"İsimsiz"));btn.onclick=()=>{item[7]=item[7]===false;markDirty();renderEditor();};row.append(copy,btn);stopList.append(row);}
 }
 stopInput.addEventListener("input",drawStop);stopSelect.addEventListener("change",drawStop);stopTools.append(stopInput,stopSelect,stopCount);stopPanel.append(stopTools,stopList,stopSave);views.stop.append(stopPanel);drawStop();
 
 const analyticsPanel=el("section","panel");analyticsPanel.id="menu-analytics-panel";
-analyticsPanel.append(el("h2","","Статистика меню"),el("p","muted","Открытия меню и действия гостей. Это не уникальные посетители, не заказы и не продажи."));
+analyticsPanel.append(el("h2","","Menü istatistikleri"),el("p","muted","Menü açılışları ve misafir işlemleri. Bunlar tekil ziyaretçi, sipariş veya satış sayısı değildir."));
 const analyticsControls=el("div","toolbar analytics-controls");
-const analyticsPeriod=el("select");analyticsPeriod.setAttribute("aria-label","Период статистики");
-for(const [value,label] of [["7","Последние 7 дней"],["30","Последние 30 дней"]]){const option=el("option","",label);option.value=value;analyticsPeriod.append(option);}
-const analyticsRefresh=el("button","secondary","Обновить");analyticsRefresh.type="button";
-const analyticsExport=el("button","secondary","Скачать CSV");analyticsExport.type="button";analyticsExport.disabled=true;let loadedReport=null;
+const analyticsPeriod=el("select");analyticsPeriod.setAttribute("aria-label","İstatistik dönemi");
+for(const [value,label] of [["7","Son 7 gün"],["30","Son 30 gün"]]){const option=el("option","",label);option.value=value;analyticsPeriod.append(option);}
+const analyticsRefresh=el("button","secondary","Yenile");analyticsRefresh.type="button";
+const analyticsExport=el("button","secondary","CSV indir");analyticsExport.type="button";analyticsExport.disabled=true;let loadedReport=null;
 analyticsControls.append(analyticsPeriod,analyticsRefresh,analyticsExport);
 const analyticsResults=el("div","analytics-results");analyticsResults.setAttribute("aria-live","polite");
 analyticsPanel.append(analyticsControls,analyticsResults);views.analytics.append(analyticsPanel);
 let analyticsRequest=0;
-const numberFormat=new Intl.NumberFormat("ru-RU");
+const numberFormat=new Intl.NumberFormat("tr-TR");
 function analyticsBars(title,rows,label){
   const group=el("section","analytics-chart");group.append(el("h3","",title));
-  if(!rows.length||!rows.some(row=>row.count>0)){group.append(el("p","muted","Пока нет данных за этот период."));return group;}
+  if(!rows.length||!rows.some(row=>row.count>0)){group.append(el("p","muted","Bu döneme ait veri henüz yok."));return group;}
   const max=Math.max(1,...rows.map(row=>Number(row.count)||0));
   const list=el("div","analytics-bars");
   for(const row of rows){
@@ -546,68 +546,68 @@ function analyticsBars(title,rows,label){
 }
 async function loadAnalytics(){
   const seq=++analyticsRequest;
-  analyticsResults.replaceChildren(el("p","muted","Загрузка статистики…"));analyticsRefresh.disabled=true;analyticsExport.disabled=true;loadedReport=null;
+  analyticsResults.replaceChildren(el("p","muted","İstatistikler yükleniyor…"));analyticsRefresh.disabled=true;analyticsExport.disabled=true;loadedReport=null;
   try{
     const report=await api("/api/owner/"+encodeURIComponent(restaurantSlug)+"/analytics?days="+analyticsPeriod.value);
     if(seq!==analyticsRequest||current!==restaurantSlug||!analyticsPanel.isConnected)return;
     analyticsResults.replaceChildren();
     analyticsControls.hidden=report.level==="off";
     if(report.level==="off"){
-      analyticsResults.append(el("p","muted","Статистика пока не подключена. Базовая аналитика доступна в BUSINESS, расширенная — в PREMIUM. Обратитесь к администратору платформы."));
+      analyticsResults.append(el("p","muted","İstatistikler henüz etkin değil. Temel analitik BUSINESS, gelişmiş analitik PREMIUM paketinde bulunur. Platform yöneticisine başvurun."));
       return;
     }
     loadedReport=report;analyticsExport.disabled=false;
     const summary=el("div","analytics-summary");
-    const metric=el("div","analytics-metric");metric.append(el("strong","",numberFormat.format(report.total)),el("span","muted","Открытий меню за "+report.days+" дней"));summary.append(metric);
+    const metric=el("div","analytics-metric");metric.append(el("strong","",numberFormat.format(report.total)),el("span","muted","Menü açılışları · son "+report.days+" gün"));summary.append(metric);
     if(report.level==="advanced"){
       const comparison=el("div","analytics-metric");
-      comparison.append(el("strong","",numberFormat.format(report.previous_total)),el("span","muted","Открытий за предыдущие "+report.days+" дней"));summary.append(comparison);
+      comparison.append(el("strong","",numberFormat.format(report.previous_total)),el("span","muted","Menü açılışları · önceki "+report.days+" gün"));summary.append(comparison);
     }
     analyticsResults.append(summary);
-    const insights=el("div","report-insights");insights.append(el("h3","","Краткий отчёт"));
+    const insights=el("div","report-insights");insights.append(el("h3","","Özet rapor"));
     const topHour=(report.hourly||[]).reduce((best,row)=>Number(row.count)>Number(best?.count||0)?row:best,null);
-    if(report.total>0&&topHour)insights.append(el("p","","Больше всего открытий — около "+String(topHour.hour).padStart(2,"0")+":00 ("+numberFormat.format(topHour.count)+")."));
-    else insights.append(el("p","muted","За выбранный период пока нет открытий."));
-    if(report.level==="advanced"){if(report.previous_total>0){const delta=Math.round((report.total-report.previous_total)*100/report.previous_total);insights.append(el("p","","К предыдущему периоду: "+(delta>0?"+":"")+delta+"%. Сравнение включает незавершённый сегодняшний день."));}else insights.append(el("p","muted","Процент изменения недоступен: в предыдущем периоде нет открытий."));const cat=(report.categories||[]).find(row=>row.count>0);if(cat)insights.append(el("p","","Чаще всего открывали категорию «"+cat.name+"» ("+numberFormat.format(cat.count)+")."));const dish=(report.cart_additions||[]).find(row=>row.count>0);if(dish)insights.append(el("p","","Чаще всего добавляли в калькулятор «"+dish.name+"» ("+numberFormat.format(dish.count)+"). Это не заказы."));}
-    analyticsResults.append(insights,el("p","muted","Часовой пояс: "+report.timezone+". Сегодняшний день ещё не завершён."));
-    analyticsResults.append(analyticsBars("Открытия по дням",report.daily,row=>row.day.slice(8)+"."+row.day.slice(5,7)));
-    analyticsResults.append(analyticsBars("Популярные часы",report.hourly,row=>String(row.hour).padStart(2,"0")+":00"));
+    if(report.total>0&&topHour)insights.append(el("p","","En çok görüntüleme yaklaşık saat "+String(topHour.hour).padStart(2,"0")+":00 ("+numberFormat.format(topHour.count)+")."));
+    else insights.append(el("p","muted","Seçili dönemde henüz görüntüleme yok."));
+    if(report.level==="advanced"){if(report.previous_total>0){const delta=Math.round((report.total-report.previous_total)*100/report.previous_total);insights.append(el("p","","Önceki döneme göre: "+(delta>0?"+":"")+delta+"%. Karşılaştırma henüz tamamlanmamış bugünü de içerir."));}else insights.append(el("p","muted","Değişim yüzdesi hesaplanamıyor: önceki dönemde görüntüleme yok."));const cat=(report.categories||[]).find(row=>row.count>0);if(cat)insights.append(el("p","","En çok açılan kategori «"+cat.name+"» ("+numberFormat.format(cat.count)+")."));const dish=(report.cart_additions||[]).find(row=>row.count>0);if(dish)insights.append(el("p","","Hesaplayıcıya en çok eklenen ürün «"+dish.name+"» ("+numberFormat.format(dish.count)+"). Bunlar sipariş değildir."));}
+    analyticsResults.append(insights,el("p","muted","Saat dilimi: "+report.timezone+". Bugün henüz tamamlanmadı."));
+    analyticsResults.append(analyticsBars("Günlük görüntülemeler",report.daily,row=>row.day.slice(8)+"."+row.day.slice(5,7)));
+    analyticsResults.append(analyticsBars("Yoğun saatler",report.hourly,row=>String(row.hour).padStart(2,"0")+":00"));
     if(report.level==="advanced"){
-      analyticsResults.append(analyticsBars("Переходы к категориям",report.categories,row=>row.name));
-      analyticsResults.append(analyticsBars("Добавления блюд в калькулятор",report.cart_additions,row=>row.name));
+      analyticsResults.append(analyticsBars("Kategori ziyaretleri",report.categories,row=>row.name));
+      analyticsResults.append(analyticsBars("Hesaplayıcıya eklenen ürünler",report.cart_additions,row=>row.name));
     }
-    analyticsResults.append(el("p","muted","Счётчики приблизительные: повторные открытия учитываются, автоматические обращения могут влиять на цифры. Персональные идентификаторы гостей не сохраняются."));
+    analyticsResults.append(el("p","muted","Sayılar yaklaşıktır: tekrar açılışlar dahil edilir, otomatik istekler sayıları etkileyebilir. Misafirlerin kişisel tanımlayıcıları saklanmaz."));
   }catch(error){
-    if(seq===analyticsRequest&&current===restaurantSlug&&analyticsPanel.isConnected)analyticsResults.replaceChildren(el("p","muted","Не удалось загрузить статистику. "+error.message));
+    if(seq===analyticsRequest&&current===restaurantSlug&&analyticsPanel.isConnected)analyticsResults.replaceChildren(el("p","muted","İstatistikler yüklenemedi. "+error.message));
   }finally{if(seq===analyticsRequest)analyticsRefresh.disabled=false;}
 }
 analyticsExport.addEventListener("click",()=>{
  if(!loadedReport||current!==restaurantSlug)return;
- const r=loadedReport,rows=[["Отчёт меню","Значение"],["Период, дней",r.days],["Часовой пояс",r.timezone],["Открытия (приблизительно)",r.total],["День","Открытия"],...(r.daily||[]).map(x=>[x.day,x.count]),["Час","Открытия"],...(r.hourly||[]).map(x=>[String(x.hour).padStart(2,"0")+":00",x.count])];
- if(r.level==="advanced"){rows.push(["Предыдущий период, открытий",r.previous_total],["Категория","Переходы"],...(r.categories||[]).map(x=>[x.name,x.count]),["Блюдо","Добавления в калькулятор"],...(r.cart_additions||[]).map(x=>[x.name,x.count]));}
+ const r=loadedReport,rows=[["Menü raporu","Değer"],["Dönem, gün",r.days],["Saat dilimi",r.timezone],["Görüntülemeler (yaklaşık)",r.total],["Gün","Görüntülemeler"],...(r.daily||[]).map(x=>[x.day,x.count]),["Saat","Görüntülemeler"],...(r.hourly||[]).map(x=>[String(x.hour).padStart(2,"0")+":00",x.count])];
+ if(r.level==="advanced"){rows.push(["Önceki dönem görüntülemeleri",r.previous_total],["Kategori","Geçişler"],...(r.categories||[]).map(x=>[x.name,x.count]),["Ürün","Hesaplayıcıya eklemeler"],...(r.cart_additions||[]).map(x=>[x.name,x.count]));}
  const cell=value=>{let s=String(value??"");if(/^[\s\u0000-\u001f]*[=+@\-]/.test(s))s="'"+s;return '"'+s.replace(/"/g,'""')+'"';};
  const blob=new Blob(["\ufeff"+rows.map(row=>row.map(cell).join(";")).join("\r\n")],{type:"text/csv;charset=utf-8"}),url=URL.createObjectURL(blob),link=el("a");link.href=url;link.download="menu-report-"+r.days+"d.csv";document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
 });
 analyticsPeriod.addEventListener("change",loadAnalytics);analyticsRefresh.addEventListener("click",loadAnalytics);
 
-const themePanel=el("section","panel");themePanel.append(el("h2","","Оформление панели"),el("p","muted","Выберите светлую, тёмную или системную тему."));const themeOptions=el("div","theme-options");[["light","Светлая"],["dark","Тёмная"],["system","Как в системе"]].forEach(([value,label])=>{const button=el("button","secondary",label);button.type="button";button.dataset.themeChoice=value;button.onclick=()=>{selectedTheme=value;localStorage.setItem(themeKey,value);applyTheme(value)};themeOptions.append(button)});themePanel.append(themeOptions);views.settings.append(themePanel);
-const passwordPanel=el("section","panel"),passwordTitle=el("h2","","Безопасность аккаунта"),passwordNote=el("p","muted","После смены пароля все остальные активные сеансы будут завершены.");
+const themePanel=el("section","panel");themePanel.append(el("h2","","Panel görünümü"),el("p","muted","Açık, koyu veya sistem temasını seçin."));const themeOptions=el("div","theme-options");[["light","Açık"],["dark","Koyu"],["system","Sistem"]].forEach(([value,label])=>{const button=el("button","secondary",label);button.type="button";button.dataset.themeChoice=value;button.onclick=()=>{selectedTheme=value;localStorage.setItem(themeKey,value);applyTheme(value)};themeOptions.append(button)});themePanel.append(themeOptions);views.settings.append(themePanel);
+const passwordPanel=el("section","panel"),passwordTitle=el("h2","","Hesap güvenliği"),passwordNote=el("p","muted","Şifre değiştirildiğinde diğer tüm etkin oturumlar kapatılır.");
 passwordPanel.append(passwordTitle,passwordNote);
 const passwordForm=el("form","");passwordForm.id="password-form";
-const currentPassword=field(passwordForm,"Текущий пароль","");currentPassword.type="password";currentPassword.autocomplete="current-password";currentPassword.required=true;currentPassword.maxLength=200;
-const newPassword=field(passwordForm,"Новый пароль (не менее 12 символов)","");newPassword.type="password";newPassword.autocomplete="new-password";newPassword.required=true;newPassword.minLength=12;newPassword.maxLength=200;
-const confirmPassword=field(passwordForm,"Повторите новый пароль","");confirmPassword.type="password";confirmPassword.autocomplete="new-password";confirmPassword.required=true;confirmPassword.minLength=12;confirmPassword.maxLength=200;
-const changePassword=el("button","","Изменить пароль");changePassword.type="submit";passwordForm.append(changePassword);
-passwordForm.addEventListener("submit",async event=>{event.preventDefault();if(newPassword.value!==confirmPassword.value){status.textContent="Новые пароли не совпадают.";return}changePassword.disabled=true;changePassword.textContent="Обновляю…";try{await api("/api/auth/password",{method:"POST",body:JSON.stringify({current_password:currentPassword.value,new_password:newPassword.value})});passwordForm.reset();status.textContent="Пароль изменён. Все остальные сеансы завершены."}catch(error){status.textContent=error.message==="current_password_incorrect"?"Неверный текущий пароль.":error.message==="password_must_be_12_to_200_characters"?"Новый пароль должен содержать от 12 до 200 символов.":"Не удалось изменить пароль: "+error.message}finally{changePassword.disabled=false;changePassword.textContent="Изменить пароль"}});
+const currentPassword=field(passwordForm,"Mevcut şifre","");currentPassword.type="password";currentPassword.autocomplete="current-password";currentPassword.required=true;currentPassword.maxLength=200;
+const newPassword=field(passwordForm,"Yeni şifre (en az 12 karakter)","");newPassword.type="password";newPassword.autocomplete="new-password";newPassword.required=true;newPassword.minLength=12;newPassword.maxLength=200;
+const confirmPassword=field(passwordForm,"Yeni şifreyi tekrar girin","");confirmPassword.type="password";confirmPassword.autocomplete="new-password";confirmPassword.required=true;confirmPassword.minLength=12;confirmPassword.maxLength=200;
+const changePassword=el("button","","Şifreyi değiştir");changePassword.type="submit";passwordForm.append(changePassword);
+passwordForm.addEventListener("submit",async event=>{event.preventDefault();if(newPassword.value!==confirmPassword.value){status.textContent="Yeni şifreler eşleşmiyor.";return}changePassword.disabled=true;changePassword.textContent="Güncelleniyor…";try{await api("/api/auth/password",{method:"POST",body:JSON.stringify({current_password:currentPassword.value,new_password:newPassword.value})});passwordForm.reset();status.textContent="Şifre değiştirildi. Diğer tüm oturumlar kapatıldı."}catch(error){status.textContent=error.message==="current_password_incorrect"?"Mevcut şifre hatalı.":error.message==="password_must_be_12_to_200_characters"?"Yeni şifre 12–200 karakter uzunluğunda olmalıdır.":"Şifre değiştirilemedi: "+error.message}finally{changePassword.disabled=false;changePassword.textContent="Şifreyi değiştir"}});
 passwordPanel.append(passwordForm);views.settings.append(passwordPanel);
 if(!categoryOpen.size&&menu.sections.length)categoryOpen.add(menu.sections[0].id);
-menu.sections.forEach((section,si)=>{const box=el("details","category-card");box.open=categoryOpen.has(section.id);box.addEventListener("toggle",()=>{if(!box.isConnected)return;if(box.open)categoryOpen.add(section.id);else categoryOpen.delete(section.id)});const head=el("summary","category-summary");const categoryTitle=el("span","category-title",section.title||"Без названия");const categoryMeta=el("span","category-meta",section.items.length+" блюд");head.append(categoryTitle,categoryMeta);box.append(head);const content=el("div","category-content"),settingsBox=el("details","category-settings"),categoryControls=el("div","category-controls"),name=field(categoryControls,"Название категории",section.title);settingsBox.open=categorySettingsOpen.has(section.id);settingsBox.addEventListener("toggle",()=>{if(!settingsBox.isConnected)return;if(settingsBox.open)categorySettingsOpen.add(section.id);else categorySettingsOpen.delete(section.id)});settingsBox.append(el("summary","","Настройки категории"));const settingsBody=el("div","category-settings-body");settingsBox.append(settingsBody);content.append(settingsBox);name.oninput=()=>{section.title=name.value;categoryTitle.textContent=name.value||"Без названия"};const remove=el("button","danger","Удалить категорию");remove.onclick=()=>{if(!confirm("Удалить категорию «"+section.title+"» и все её блюда из черновика?"))return;markDirty();menu.sections.splice(si,1);categoryOpen.delete(section.id);renderEditor()};categoryControls.append(remove);settingsBody.append(categoryControls);box.append(content);const group=el("label","field","Тип");const select=el("select");[["kitchen","Кухня"],["bar","Бар"]].forEach(([v,t])=>{const o=el("option","",t);o.value=v;select.append(o)});select.value=section.group||"kitchen";group.append(select);settingsBody.append(group);const visibleLabel=el("label","field","Категория опубликована"),visible=el("input");visible.type="checkbox";visible.checked=section.visible!==false;visible.onchange=()=>section.visible=visible.checked;visibleLabel.append(visible);settingsBody.append(visibleLabel);const categoryOrder=el("div","toolbar"),catUp=el("button","secondary","↑ Категория"),catDown=el("button","secondary","↓ Категория");catUp.disabled=si===0;catDown.disabled=si===menu.sections.length-1;catUp.onclick=()=>{markDirty();[menu.sections[si-1],menu.sections[si]]=[menu.sections[si],menu.sections[si-1]];renderEditor()};catDown.onclick=()=>{markDirty();[menu.sections[si+1],menu.sections[si]]=[menu.sections[si],menu.sections[si+1]];renderEditor()};categoryOrder.append(catUp,catDown);settingsBody.append(categoryOrder);name.oninput=()=>{section.title=name.value;categoryTitle.textContent=name.value||"Без названия"};select.onchange=()=>section.group=select.value;
-section.items.forEach((item,di)=>{const entry=el("details","dish-entry"),row=el("summary","dish-row"),thumb=el("span","dish-row-thumb");entry.open=dishOpen.has(item);entry.addEventListener("toggle",()=>{if(!entry.isConnected)return;if(entry.open)dishOpen.add(item);else dishOpen.delete(item)});if(item[5]){const image=el("img");image.src=item[5];image.alt="";image.loading="lazy";image.onerror=()=>{image.remove();thumb.textContent="Фото"};thumb.append(image)}else thumb.textContent="Фото";const rowCopy=el("span","dish-row-copy"),rowName=el("strong"),rowState=el("small",""),rowPrice=el("span","dish-row-price");function updateRow(){rowName.textContent=item[0]||"Новое блюдо";rowState.textContent=item[7]===false?"Скрыто":"Опубликовано";rowState.classList.toggle("dish-row-hidden",item[7]===false);rowPrice.textContent=item[1]===null||item[1]===""?"Без цены":item[1]+" "+menu.restaurant.currency}rowCopy.append(rowName,rowState);row.append(thumb,rowCopy,rowPrice,el("span","dish-row-edit","›"));entry.append(row);updateRow();const d=el("div","dish"),grid=el("div","grid");const n=field(grid,"Блюдо",item[0]),p=field(grid,"Цена",item[1]),w=field(grid,"Вес",item[2]),desc=field(grid,"Описание",item[3]),tag=field(grid,"Отметка",item[4]);[n,p,w,desc,tag].forEach(x=>x.oninput=()=>{item[0]=n.value;item[1]=p.value||null;item[2]=w.value||null;item[3]=desc.value||null;item[4]=tag.value||null;updateRow()});d.append(grid);if(item[5]){const preview=el("img","dish-photo");preview.src=item[5];preview.alt=item[0]||"Фото блюда";preview.onerror=()=>{preview.hidden=true;const problem=el("span","dish-photo-error","Фото сохранено, но не загружается: "+item[5]);d.append(problem)};d.append(preview);const removePhoto=el("button","danger","Удалить фото");removePhoto.onclick=async()=>{if(dirty){status.textContent="Сначала сохраните изменения меню, затем удаляйте фото.";return}if(mediaBusy||menuSaving)return;const slug=current;setMediaBusy(true);try{const mediaId=item[5].split("/").pop();await api("/api/owner/"+encodeURIComponent(slug)+"/media/"+mediaId+"?expected_version="+encodeURIComponent(menu.version),{method:"DELETE"});setMediaBusy(false);await loadMenu(slug);status.textContent="Фото удалено."}catch(error){status.textContent=error.message==="menu_revision_conflict"?"Меню изменено в другой вкладке. Обновите меню перед удалением фото.":"Не удалось удалить фото: "+error.message}finally{setMediaBusy(false)}};d.append(removePhoto)}const photoTools=el("div","photo-tools"),fileInput=el("input");fileInput.type="file";fileInput.accept="image/png,image/jpeg,image/webp";const upload=el("button","secondary","Загрузить фото");upload.onclick=async()=>{if(dirty){status.textContent="Сначала сохраните изменения меню, затем загружайте фото.";return}if(!item[6]){status.textContent="Сначала сохраните меню, чтобы создать блюдо.";return}if(!fileInput.files||!fileInput.files[0]){status.textContent="Выберите изображение.";return}if(mediaBusy||menuSaving)return;const uploadSlug=current,uploadVersion=menu.version,original=fileInput.files[0];setMediaBusy(true);try{upload.disabled=true;upload.textContent="Подготавливаю…";status.textContent="Оптимизирую фотографию…";const prepared=await optimizeDishPhoto(original);const form=new FormData();form.append("file",prepared);form.append("dish_id",item[6]);form.append("alt_text",n.value);form.append("expected_version",String(uploadVersion));upload.textContent="Загружаю…";const response=await fetch("/api/owner/"+encodeURIComponent(uploadSlug)+"/media",{method:"POST",body:form});const result=await response.json();if(!response.ok)throw Error(result.error||"upload_failed");if(!result.image_url)throw Error("Сервер не вернул ссылку на фотографию.");const check=await fetch(result.image_url,{method:"HEAD",cache:"no-store"});if(!check.ok)throw Error("Файл сохранён, но не открывается (HTTP "+check.status+"). Проверьте хранилище изображений.");if(!/^image\/(png|jpeg|webp)$/i.test(check.headers.get("content-type")||""))throw Error("Сервер вернул файл с неверным типом содержимого.");setMediaBusy(false);await loadMenu(uploadSlug);status.textContent="Фото загружено: "+photoSize(original.size)+" → "+photoSize(prepared.size)+".";}catch(error){status.textContent=error.message==="menu_revision_conflict"?"Меню изменено в другой вкладке. Обновите меню перед загрузкой фото.":"Ошибка загрузки: "+error.message}finally{setMediaBusy(false);upload.disabled=false;upload.textContent="Загрузить фото"}};photoTools.append(fileInput,upload);d.append(photoTools);const activeLabel=el("label","field","Блюдо опубликовано"),active=el("input");active.type="checkbox";active.checked=item[7]!==false;active.onchange=()=>{item[7]=active.checked;updateRow()};activeLabel.append(active);d.append(activeLabel);const dishOrder=el("div","toolbar"),dishUp=el("button","secondary","↑"),dishDown=el("button","secondary","↓");dishUp.disabled=di===0;dishDown.disabled=di===section.items.length-1;dishUp.onclick=()=>{markDirty();[section.items[di-1],section.items[di]]=[section.items[di],section.items[di-1]];renderEditor()};dishDown.onclick=()=>{markDirty();[section.items[di+1],section.items[di]]=[section.items[di],section.items[di+1]];renderEditor()};dishOrder.append(dishUp,dishDown);d.append(dishOrder);const del=el("button","danger","Удалить блюдо");del.onclick=()=>{if(!confirm("Удалить блюдо «"+(item[0]||"Без названия")+"» из черновика?"))return;markDirty();section.items.splice(di,1);renderEditor()};d.append(del);entry.append(d);content.append(entry)});
-const add=el("button","secondary","＋ Добавить блюдо");add.onclick=()=>{if(menu.restaurant.dish_limit&&menu.sections.reduce((n,s)=>n+s.items.length,0)>=menu.restaurant.dish_limit){status.textContent="Достигнут лимит блюд тарифа.";return;}markDirty();const item=["Новое блюдо",null,null,null,null,null,null,true];section.items.push(item);categoryOpen.add(section.id);dishOpen.add(item);renderEditor()};content.append(add);views.menu.append(box)});
-const editorHeading=el("h2","editor-heading","Редактор меню");views.menu.prepend(editorHeading);const editorIntro=el("p","editor-intro muted","Откройте категорию для изменения блюд. Массовые операции — в дополнительных инструментах.");editorHeading.after(editorIntro);const toolsBox=el("details","editor-tools");toolsBox.id="editor-tools";toolsBox.append(el("summary","","Цены, импорт и фотографии"));const toolsContent=el("div","editor-tools-content");toolsBox.append(toolsContent);editorIntro.after(toolsBox);
+menu.sections.forEach((section,si)=>{const box=el("details","category-card");box.open=categoryOpen.has(section.id);box.addEventListener("toggle",()=>{if(!box.isConnected)return;if(box.open)categoryOpen.add(section.id);else categoryOpen.delete(section.id)});const head=el("summary","category-summary");const categoryTitle=el("span","category-title",section.title||"İsimsiz");const categoryMeta=el("span","category-meta",section.items.length+" ürün");head.append(categoryTitle,categoryMeta);box.append(head);const content=el("div","category-content"),settingsBox=el("details","category-settings"),categoryControls=el("div","category-controls"),name=field(categoryControls,"Kategori adı",section.title);settingsBox.open=categorySettingsOpen.has(section.id);settingsBox.addEventListener("toggle",()=>{if(!settingsBox.isConnected)return;if(settingsBox.open)categorySettingsOpen.add(section.id);else categorySettingsOpen.delete(section.id)});settingsBox.append(el("summary","","Kategori ayarları"));const settingsBody=el("div","category-settings-body");settingsBox.append(settingsBody);content.append(settingsBox);name.oninput=()=>{section.title=name.value;categoryTitle.textContent=name.value||"İsimsiz"};const remove=el("button","danger","Kategoriyi sil");remove.onclick=()=>{if(!confirm("Kategoriyi sil «"+section.title+"» ve tüm ürünleri taslaktan silinsin mi?"))return;markDirty();menu.sections.splice(si,1);categoryOpen.delete(section.id);renderEditor()};categoryControls.append(remove);settingsBody.append(categoryControls);box.append(content);const group=el("label","field","Tür");const select=el("select");[["kitchen","Mutfak"],["bar","Bar"]].forEach(([v,t])=>{const o=el("option","",t);o.value=v;select.append(o)});select.value=section.group||"kitchen";group.append(select);settingsBody.append(group);const visibleLabel=el("label","field","Kategori yayında"),visible=el("input");visible.type="checkbox";visible.checked=section.visible!==false;visible.onchange=()=>section.visible=visible.checked;visibleLabel.append(visible);settingsBody.append(visibleLabel);const categoryOrder=el("div","toolbar"),catUp=el("button","secondary","↑ Kategori"),catDown=el("button","secondary","↓ Kategori");catUp.disabled=si===0;catDown.disabled=si===menu.sections.length-1;catUp.onclick=()=>{markDirty();[menu.sections[si-1],menu.sections[si]]=[menu.sections[si],menu.sections[si-1]];renderEditor()};catDown.onclick=()=>{markDirty();[menu.sections[si+1],menu.sections[si]]=[menu.sections[si],menu.sections[si+1]];renderEditor()};categoryOrder.append(catUp,catDown);settingsBody.append(categoryOrder);name.oninput=()=>{section.title=name.value;categoryTitle.textContent=name.value||"İsimsiz"};select.onchange=()=>section.group=select.value;
+section.items.forEach((item,di)=>{const entry=el("details","dish-entry"),row=el("summary","dish-row"),thumb=el("span","dish-row-thumb");entry.open=dishOpen.has(item);entry.addEventListener("toggle",()=>{if(!entry.isConnected)return;if(entry.open)dishOpen.add(item);else dishOpen.delete(item)});if(item[5]){const image=el("img");image.src=item[5];image.alt="";image.loading="lazy";image.onerror=()=>{image.remove();thumb.textContent="Fotoğraf"};thumb.append(image)}else thumb.textContent="Fotoğraf";const rowCopy=el("span","dish-row-copy"),rowName=el("strong"),rowState=el("small",""),rowPrice=el("span","dish-row-price");function updateRow(){rowName.textContent=item[0]||"Yeni ürün";rowState.textContent=item[7]===false?"Gizli":"Yayında";rowState.classList.toggle("dish-row-hidden",item[7]===false);rowPrice.textContent=item[1]===null||item[1]===""?"Fiyat yok":item[1]+" "+menu.restaurant.currency}rowCopy.append(rowName,rowState);row.append(thumb,rowCopy,rowPrice,el("span","dish-row-edit","›"));entry.append(row);updateRow();const d=el("div","dish"),grid=el("div","grid");const n=field(grid,"Ürün",item[0]),p=field(grid,"Fiyat",item[1]),w=field(grid,"Ağırlık",item[2]),desc=field(grid,"Açıklama",item[3]),tag=field(grid,"Etiket",item[4]);[n,p,w,desc,tag].forEach(x=>x.oninput=()=>{item[0]=n.value;item[1]=p.value||null;item[2]=w.value||null;item[3]=desc.value||null;item[4]=tag.value||null;updateRow()});d.append(grid);if(item[5]){const preview=el("img","dish-photo");preview.src=item[5];preview.alt=item[0]||"Ürün fotoğrafı";preview.onerror=()=>{preview.hidden=true;const problem=el("span","dish-photo-error","Fotoğraf kaydedildi ancak yüklenemiyor: "+item[5]);d.append(problem)};d.append(preview);const removePhoto=el("button","danger","Fotoğrafı sil");removePhoto.onclick=async()=>{if(dirty){status.textContent="Fotoğrafı silmeden önce menü değişikliklerini kaydedin.";return}if(mediaBusy||menuSaving)return;const slug=current;setMediaBusy(true);try{const mediaId=item[5].split("/").pop();await api("/api/owner/"+encodeURIComponent(slug)+"/media/"+mediaId+"?expected_version="+encodeURIComponent(menu.version),{method:"DELETE"});setMediaBusy(false);await loadMenu(slug);status.textContent="Fotoğraf silindi."}catch(error){status.textContent=error.message==="menu_revision_conflict"?"Menü başka sekmede değiştirildi. Fotoğrafı silmeden önce menüyü yenileyin.":"Fotoğraf silinemedi: "+error.message}finally{setMediaBusy(false)}};d.append(removePhoto)}const photoTools=el("div","photo-tools"),fileInput=el("input");fileInput.type="file";fileInput.accept="image/png,image/jpeg,image/webp";const upload=el("button","secondary","Fotoğraf yükle");upload.onclick=async()=>{if(dirty){status.textContent="Fotoğraf yüklemeden önce menü değişikliklerini kaydedin.";return}if(!item[6]){status.textContent="Ürün oluşturmak için önce menüyü kaydedin.";return}if(!fileInput.files||!fileInput.files[0]){status.textContent="Görsel seçin.";return}if(mediaBusy||menuSaving)return;const uploadSlug=current,uploadVersion=menu.version,original=fileInput.files[0];setMediaBusy(true);try{upload.disabled=true;upload.textContent="Hazırlanıyor…";status.textContent="Fotoğraf optimize ediliyor…";const prepared=await optimizeDishPhoto(original);const form=new FormData();form.append("file",prepared);form.append("dish_id",item[6]);form.append("alt_text",n.value);form.append("expected_version",String(uploadVersion));upload.textContent="Yükleniyor…";const response=await fetch("/api/owner/"+encodeURIComponent(uploadSlug)+"/media",{method:"POST",body:form});const result=await response.json();if(!response.ok)throw Error(result.error||"upload_failed");if(!result.image_url)throw Error("Sunucu fotoğraf bağlantısı döndürmedi.");const check=await fetch(result.image_url,{method:"HEAD",cache:"no-store"});if(!check.ok)throw Error("Dosya kaydedildi ancak açılamıyor (HTTP "+check.status+"). Görsel depolamasını kontrol edin.");if(!/^image\/(png|jpeg|webp)$/i.test(check.headers.get("content-type")||""))throw Error("Sunucu geçersiz içerik türünde dosya döndürdü.");setMediaBusy(false);await loadMenu(uploadSlug);status.textContent="Fotoğraf yüklendi: "+photoSize(original.size)+" → "+photoSize(prepared.size)+".";}catch(error){status.textContent=error.message==="menu_revision_conflict"?"Menü başka sekmede değiştirildi. Fotoğraf yüklemeden önce menüyü yenileyin.":"Yükleme hatası: "+error.message}finally{setMediaBusy(false);upload.disabled=false;upload.textContent="Fotoğraf yükle"}};photoTools.append(fileInput,upload);d.append(photoTools);const activeLabel=el("label","field","Ürün yayında"),active=el("input");active.type="checkbox";active.checked=item[7]!==false;active.onchange=()=>{item[7]=active.checked;updateRow()};activeLabel.append(active);d.append(activeLabel);const dishOrder=el("div","toolbar"),dishUp=el("button","secondary","↑"),dishDown=el("button","secondary","↓");dishUp.disabled=di===0;dishDown.disabled=di===section.items.length-1;dishUp.onclick=()=>{markDirty();[section.items[di-1],section.items[di]]=[section.items[di],section.items[di-1]];renderEditor()};dishDown.onclick=()=>{markDirty();[section.items[di+1],section.items[di]]=[section.items[di],section.items[di+1]];renderEditor()};dishOrder.append(dishUp,dishDown);d.append(dishOrder);const del=el("button","danger","Ürünü sil");del.onclick=()=>{if(!confirm("Ürünü sil «"+(item[0]||"İsimsiz")+"» taslaktan silinsin mi?"))return;markDirty();section.items.splice(di,1);renderEditor()};d.append(del);entry.append(d);content.append(entry)});
+const add=el("button","secondary","＋ Ürün ekle");add.onclick=()=>{if(menu.restaurant.dish_limit&&menu.sections.reduce((n,s)=>n+s.items.length,0)>=menu.restaurant.dish_limit){status.textContent="Paketin ürün sınırına ulaşıldı.";return;}markDirty();const item=["Yeni ürün",null,null,null,null,null,null,true];section.items.push(item);categoryOpen.add(section.id);dishOpen.add(item);renderEditor()};content.append(add);views.menu.append(box)});
+const editorHeading=el("h2","editor-heading","Menü düzenleyici");views.menu.prepend(editorHeading);const editorIntro=el("p","editor-intro muted","Ürünleri düzenlemek için kategori açın. Toplu işlemler ek araçlardadır.");editorHeading.after(editorIntro);const toolsBox=el("details","editor-tools");toolsBox.id="editor-tools";toolsBox.append(el("summary","","Fiyatlar, içe aktarma ve fotoğraflar"));const toolsContent=el("div","editor-tools-content");toolsBox.append(toolsContent);editorIntro.after(toolsBox);
 const priceBox=el("section","panel");
 priceBox.id="price-batch";
-priceBox.append(el("h2","","Изменить цены"),el("p","muted","Выберите категорию или всё меню, включая скрытые блюда. Новые цены округляются до целого числа. Блюда без числовой цены пропускаются."));
+priceBox.append(el("h2","","Fiyatları değiştir"),el("p","muted","Gizli ürünler dahil kategori veya tüm menüyü seçin. Yeni fiyatlar tam sayıya yuvarlanır. Sayısal fiyatı olmayan ürünler atlanır."));
 const priceGrid=el("div","grid");
 priceBox.append(priceGrid);
 const priceSelect=(title,options)=>{
@@ -615,11 +615,11 @@ const priceSelect=(title,options)=>{
  options.forEach(([key,text])=>{const opt=el("option","",text);opt.value=key;select.append(opt)});
  label.append(select);priceGrid.append(label);return select;
 };
-const priceScope=priceSelect("Категория для изменения",[["all","Всё меню"],...menu.sections.map((s,i)=>[String(i),s.title||"Категория "+(i+1)])]);
-const priceMode=priceSelect("Способ расчёта",[["percent","В процентах"],["amount","На сумму ("+menu.restaurant.currency+")"]]);
-const priceDelta=field(priceGrid,"Изменение со знаком","","Например, 10 или -5");
+const priceScope=priceSelect("Düzenlenecek kategori",[["all","Tüm menü"],...menu.sections.map((s,i)=>[String(i),s.title||"Kategori "+(i+1)])]);
+const priceMode=priceSelect("Hesaplama yöntemi",[["percent","Yüzde olarak"],["amount","Tutar olarak ("+menu.restaurant.currency+")"]]);
+const priceDelta=field(priceGrid,"İşaretli değişim","","Örneğin 10 veya -5");
 priceDelta.maxLength=10;
-const priceCheck=el("button","secondary","Рассчитать цены"),priceApply=el("button","","Применить в черновике"),priceNote=el("p","muted"),priceList=el("div");
+const priceCheck=el("button","secondary","Fiyatları hesapla"),priceApply=el("button","","Taslağa uygula"),priceNote=el("p","muted"),priceList=el("div");
 priceCheck.type=priceApply.type="button";priceApply.disabled=true;priceNote.setAttribute("role","status");
 priceList.style.cssText="max-height:18rem;overflow:auto;overflow-wrap:anywhere;margin-block:12px";
 priceBox.append(priceCheck,priceNote,priceList,priceApply);
@@ -630,7 +630,7 @@ const resetPrice=()=>{priceApply.disabled=true;priceSnapshot="";priceList.replac
 priceGrid.oninput=priceGrid.onchange=resetPrice;
 const calculatePrices=()=>{
  const raw=priceDelta.value.trim().replace(",",".");
- if(!/^[+-]?\d{1,7}(?:\.\d{1,2})?$/.test(raw)||Number(raw)===0)return {error:"Введите ненулевое изменение, например 10 или -5."};
+ if(!/^[+-]?\d{1,7}(?:\.\d{1,2})?$/.test(raw)||Number(raw)===0)return {error:"Sıfırdan farklı bir değer girin, örneğin 10 veya -5."};
  const delta=Math.round(Number(raw)*100),rows=[];
  let skipped=0,invalid=false;
  menu.sections.forEach((section,index)=>{
@@ -644,75 +644,75 @@ const calculatePrices=()=>{
      if(next!==Number(value))rows.push({item,category:section.title,next});
    });
  });
- if(invalid)return {error:"Одна из новых цен выходит за пределы от 1 до 1 000 000. Уменьшите изменение."};
+ if(invalid)return {error:"Yeni fiyatlardan biri 1 ile 1.000.000 aralığı dışında. Değişimi azaltın."};
  return {rows,skipped};
 };
 priceCheck.onclick=()=>{
  resetPrice();
  const result=calculatePrices();
  if(result.error){priceNote.textContent=result.error;return}
- priceNote.textContent="Изменится цен: "+result.rows.length+". Пропущено без числовой цены: "+result.skipped+".";
+ priceNote.textContent="Değişecek fiyatlar: "+result.rows.length+". Sayısal fiyatı olmadığı için atlanan: "+result.skipped+".";
  for(const {item,category,next} of result.rows){
-   const row=el("p","",category+" · "+item[0]+(item[7]===false?" (скрыто)":""));
+   const row=el("p","",category+" · "+item[0]+(item[7]===false?" (gizli)":""));
    row.append(el("br"),el("strong","",item[1]+" → "+next+" "+menu.restaurant.currency));priceList.append(row);
  }
  priceSnapshot=priceState();priceApply.disabled=!result.rows.length;
 };
 priceApply.onclick=()=>{
  if(menuSaving||mediaBusy||!priceBox.isConnected)return;
- if(priceSnapshot!==priceState()){resetPrice();priceNote.textContent="Меню изменилось. Рассчитайте цены заново.";return}
+ if(priceSnapshot!==priceState()){resetPrice();priceNote.textContent="Menü değişti. Fiyatları tekrar hesaplayın.";return}
  const {rows,error}=calculatePrices();
  if(error||!rows.length)return;
  for(const {item,next} of rows)item[1]=String(next);
- markDirty();renderEditor();status.textContent="Цены изменены в черновике: "+rows.length+". Проверьте и нажмите «Сохранить меню» для публикации.";
+ markDirty();renderEditor();status.textContent="Taslakta fiyatları değişen ürünler: "+rows.length+". Kontrol edin ve yayımlamak için «Menüyü kaydet» düğmesine basın.";
 };
 const importPanel=el("section","panel");importPanel.id="text-import-panel";
-importPanel.append(el("h2","","Добавить меню списком"),el("p","muted","Без Excel: вставьте текст, проверьте результат и добавьте новые блюда. Существующие блюда и фотографии не заменяются."));
-const importText=el("textarea");importText.rows=7;importText.maxLength=180000;importText.setAttribute("aria-label","Текст меню для импорта");
-const importExample="[Кухня: Закуски]\nБрускетта | 390 | 180 г | Томаты и базилик\nБуррата | 650 | 220 г\n[Бар: Напитки]\nЛимонад | 290 | 300 мл";
+importPanel.append(el("h2","","Listeyle menü ekle"),el("p","muted","Excel gerekmez: metni yapıştırın, sonucu kontrol edin ve yeni ürünleri ekleyin. Mevcut ürünler ve fotoğraflar değiştirilmez."));
+const importText=el("textarea");importText.rows=7;importText.maxLength=180000;importText.setAttribute("aria-label","İçe aktarılacak menü metni");
+const importExample="[Mutfak: Başlangıçlar]\nBruschetta | 390 | 180 g | Domates ve fesleğen\nBurrata | 650 | 220 g\n[Bar: İçecekler]\nLimonata | 290 | 300 ml";
 importText.placeholder=importExample;
-const exampleButton=el("button","secondary","Вставить пример");exampleButton.type="button";
-const inspectImport=el("button","secondary","Проверить список");inspectImport.type="button";
-const applyImport=el("button","","Добавить в редактор");applyImport.type="button";applyImport.disabled=true;
+const exampleButton=el("button","secondary","Örneği ekle");exampleButton.type="button";
+const inspectImport=el("button","secondary","Listeyi kontrol et");inspectImport.type="button";
+const applyImport=el("button","","Düzenleyiciye ekle");applyImport.type="button";applyImport.disabled=true;
 const importResult=el("div","import-result");importResult.setAttribute("aria-live","polite");
 let importDraft=null,importSource="";
-const normalName=s=>String(s||"").trim().replace(/\s+/g," ").toLocaleLowerCase("ru").replace(/ё/g,"е");
+const normalName=s=>String(s||"").trim().replace(/\s+/g," ").toLocaleLowerCase("tr");
 function parseImport(source){
  const errors=[],draft=[],byKey=new Map(),seenNames=new Map();
  let section=null,total=0;
  for(const [index,raw] of source.split(/\r?\n/).entries()){
    const line=raw.trim(),number=index+1;if(!line)continue;
-   const header=/^\[(Кухня|Бар)\s*:\s*(.+)\]$/i.exec(line);
+   const header=/^\[(Mutfak|Bar)\s*:\s*(.+)\]$/i.exec(line);
    if(header){
-     const title=header[2].trim(),group=header[1].toLowerCase()==="бар"?"bar":"kitchen",key=group+":"+normalName(title);
+     const title=header[2].trim(),group=header[1].toLowerCase()==="bar"?"bar":"kitchen",key=group+":"+normalName(title);
      section=null;
-     if(!title||title.length>80){errors.push("Строка "+number+": название категории до 80 символов.");continue;}
+     if(!title||title.length>80){errors.push("Satır "+number+": kategori adı en fazla 80 karakter olmalıdır.");continue;}
      if(byKey.has(key)){section=byKey.get(key);continue;}
      section={title,group,items:[]};draft.push(section);byKey.set(key,section);seenNames.set(section,new Set());continue;
    }
-   if(!section){errors.push("Строка "+number+": сначала укажите [Кухня: Название] или [Бар: Название].");continue;}
+   if(!section){errors.push("Satır "+number+": önce [Mutfak: Ad] veya [Bar: Ad] başlığını belirtin.");continue;}
    const fields=line.split("|").map(s=>s.trim());
-   if(fields.length<2||fields.length>5){errors.push("Строка "+number+": нужны название | цена | вес | описание | отметка.");continue;}
+   if(fields.length<2||fields.length>5){errors.push("Satır "+number+": ad | fiyat | ağırlık | açıklama | etiket gereklidir.");continue;}
    const [name,price,weight="",description="",tag=""]=fields;
-   if(!name||name.length>120||!/^[0-9]{1,7}$/.test(price)||Number(price)>1000000||weight.length>40||description.length>500||tag.length>30||/[\u0000-\u0008\u000b-\u001f\u007f]/.test(line)){errors.push("Строка "+number+": проверьте название, целую цену (0–1000000) и длину полей.");continue;}
+   if(!name||name.length>120||!/^[0-9]{1,7}$/.test(price)||Number(price)>1000000||weight.length>40||description.length>500||tag.length>30||/[\u0000-\u0008\u000b-\u001f\u007f]/.test(line)){errors.push("Satır "+number+": adı, tam sayı fiyatı (0–1000000) ve alan uzunluklarını kontrol edin.");continue;}
    const key=normalName(name);
-   if(seenNames.get(section).has(key)){errors.push("Строка "+number+": повтор блюда «"+name+"» в этой категории.");continue;}
+   if(seenNames.get(section).has(key)){errors.push("Satır "+number+": tekrarlanan ürün «"+name+"» bu kategoride.");continue;}
    seenNames.get(section).add(key);section.items.push([name,Number(price),weight||null,description||null,tag||null,null,null,true]);total++;
  }
  const currentCount=menu.sections.reduce((n,s)=>n+s.items.length,0);
  let addedCategories=0;
  for(const section of draft){
    const existing=menu.sections.filter(s=>s.group===section.group&&normalName(s.title)===normalName(section.title));
-   if(existing.length>1){errors.push("Несколько существующих категорий «"+section.title+"». Уточните названия.");continue;}
+   if(existing.length>1){errors.push("Birden fazla mevcut kategori «"+section.title+"». Adları netleştirin.");continue;}
    if(!existing.length)addedCategories++;
    else{
      const names=new Set(existing[0].items.map(item=>normalName(item[0])));
-     for(const item of section.items)if(names.has(normalName(item[0])))errors.push("Блюдо «"+item[0]+"» уже есть в категории «"+section.title+"».");
+     for(const item of section.items)if(names.has(normalName(item[0])))errors.push("«"+item[0]+"» ürünü zaten şu kategoride: «"+section.title+"».");
    }
-   if(!section.items.length)errors.push("Категория «"+section.title+"» пуста.");
+   if(!section.items.length)errors.push("«"+section.title+"» kategorisi boş.");
  }
- if(!total)errors.push("Добавьте хотя бы одно блюдо.");
- if(menu.sections.length+addedCategories>50||currentCount+total>1000)errors.push("Итоговое меню превышает 50 категорий или 1000 блюд.");
+ if(!total)errors.push("En az bir ürün ekleyin.");
+ if(menu.sections.length+addedCategories>50||currentCount+total>1000)errors.push("Menü 50 kategori veya 1000 ürün sınırını aşıyor.");
  return {draft,errors,total,addedCategories};
 }
 function resetImport(){importDraft=null;applyImport.disabled=true;importResult.replaceChildren();}
@@ -721,12 +721,12 @@ exampleButton.onclick=()=>{importText.value=importExample;resetImport();};
 inspectImport.onclick=()=>{
  resetImport();const parsed=parseImport(importText.value);
  if(parsed.errors.length){
-   importResult.append(el("p","import-error","Исправьте ошибки: "+parsed.errors.length));
+   importResult.append(el("p","import-error","Hataları düzeltin: "+parsed.errors.length));
    for(const error of parsed.errors.slice(0,20))importResult.append(el("p","import-error",error));
    return;
  }
  importDraft=parsed;importSource=importText.value;applyImport.disabled=false;
- importResult.append(el("p","","Будет добавлено: "+parsed.total+" блюд, "+parsed.addedCategories+" новых категорий."));
+ importResult.append(el("p","","Eklenecek: "+parsed.total+" ürün, "+parsed.addedCategories+" yeni kategori."));
  for(const section of parsed.draft){
    const group=el("details","import-preview");group.append(el("summary","",section.title+" · "+section.items.length));
    for(const item of section.items)group.append(el("p","muted",item[0]+" · "+item[1]+" "+menu.restaurant.currency+(item[2]?" · "+item[2]:"")));
@@ -743,19 +743,19 @@ applyImport.onclick=()=>{
    if(!target){target={id:"cat-"+crypto.randomUUID().slice(0,8),title:section.title,group:section.group,visible:true,items:[]};next.push(target);}
    target.items.push(...section.items);
  }
- if(new TextEncoder().encode(JSON.stringify({sections:next})).length>256*1024){importResult.append(el("p","import-error","Меню превышает допустимый объём данных. Сократите описания."));return;}
- if(menu.restaurant.dish_limit&&next.reduce((n,s)=>n+s.items.length,0)>menu.restaurant.dish_limit){status.textContent="Лимит блюд тарифа превышен.";return;}menu.sections=next;markDirty();renderEditor();status.textContent="Добавлено в редактор: "+fresh.total+" блюд. Проверьте и нажмите «Сохранить меню» для публикации.";
+ if(new TextEncoder().encode(JSON.stringify({sections:next})).length>256*1024){importResult.append(el("p","import-error","Menü izin verilen veri boyutunu aşıyor. Açıklamaları kısaltın."));return;}
+ if(menu.restaurant.dish_limit&&next.reduce((n,s)=>n+s.items.length,0)>menu.restaurant.dish_limit){status.textContent="Paketin ürün sınırı aşıldı.";return;}menu.sections=next;markDirty();renderEditor();status.textContent="Düzenleyiciye eklenen: "+fresh.total+" ürün. Kontrol edin ve yayımlamak için «Menüyü kaydet» düğmesine basın.";
 };
 const importActions=el("div","toolbar");importActions.append(exampleButton,inspectImport,applyImport);importPanel.append(importText,importActions,importResult);if(menu.restaurant.plan_key!=="free")toolsContent.append(importPanel);
 const bulkPanel=el("section","panel");bulkPanel.id="bulk-photo-panel";
-bulkPanel.append(el("h2","","Массовая загрузка фотографий"));
-bulkPanel.append(el("p","muted","Выберите сразу до 40 фотографий. Система попробует сопоставить имя каждого файла с названием блюда. Перед загрузкой можно проверить и изменить каждое совпадение."));
-const bulkInput=el("input");bulkInput.type="file";bulkInput.accept="image/jpeg,image/png,image/webp";bulkInput.multiple=true;bulkInput.setAttribute("aria-label","Выбрать фотографии блюд");
-const bulkHint=el("p","muted","Назовите файлы по блюдам: Цезарь.jpg, Том Ям.webp. JPG, PNG и WebP до 5 МБ. Большие фото автоматически уменьшаются перед загрузкой.");
-const bulkPreview=el("div","");const bulkUpload=el("button","","Загрузить выбранные фото");bulkUpload.type="button";bulkUpload.disabled=true;
+bulkPanel.append(el("h2","","Toplu fotoğraf yükleme"));
+bulkPanel.append(el("p","muted","Tek seferde en fazla 40 fotoğraf seçin. Sistem dosya adlarını ürün adlarıyla eşleştirmeye çalışır. Yüklemeden önce her eşleşmeyi kontrol edip değiştirebilirsiniz."));
+const bulkInput=el("input");bulkInput.type="file";bulkInput.accept="image/jpeg,image/png,image/webp";bulkInput.multiple=true;bulkInput.setAttribute("aria-label","Ürün fotoğraflarını seç");
+const bulkHint=el("p","muted","Dosyaları ürün adlarıyla adlandırın: Sezar.jpg, Mercimek.webp. En fazla 5 MB JPG, PNG veya WebP. Büyük fotoğraflar yüklemeden önce otomatik küçültülür.");
+const bulkPreview=el("div","");const bulkUpload=el("button","","Seçilen fotoğrafları yükle");bulkUpload.type="button";bulkUpload.disabled=true;
 bulkPanel.append(bulkInput,bulkHint,bulkPreview,bulkUpload);toolsContent.append(bulkPanel);
 const allDishes=menu.sections.flatMap(section=>section.items.map(item=>({item,category:section.title}))).filter(entry=>entry.item[6]);
-const normalizePhotoName=value=>String(value||"").toLocaleLowerCase("ru").replace(/\.[^.]+$/,"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/ё/g,"е").replace(/[^a-zа-я0-9]+/gi,"");
+const normalizePhotoName=value=>String(value||"").toLocaleLowerCase("tr").replace(/\.[^.]+$/,"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/ı/g,"i").replace(/[^a-z0-9]+/gi,"");
 let bulkRows=[],bulkBusy=false;
 const bulkRestaurant=current;
 async function photoThumbnail(file){
@@ -764,12 +764,12 @@ async function photoThumbnail(file){
 }
 function renderBulkPreview(){
  bulkPreview.replaceChildren();bulkUpload.disabled=bulkBusy||!bulkRows.some(row=>row.select&&row.select.value);
- if(!bulkRows.length){bulkPreview.append(el("p","muted","Пока фотографии не выбраны."));return}
- const summary=el("p","muted",bulkRows.length+" файлов · проверьте соответствие блюдам");bulkPreview.append(summary);
+ if(!bulkRows.length){bulkPreview.append(el("p","muted","Henüz fotoğraf seçilmedi."));return}
+ const summary=el("p","muted",bulkRows.length+" dosya · ürün eşleşmelerini kontrol edin");bulkPreview.append(summary);
  bulkRows.forEach((row,index)=>{
   const line=el("div","");line.style.cssText="display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr);gap:10px;align-items:center;padding:9px 0;border-top:1px solid var(--line)";
-  const fileLabel=el("div","bulk-file-label");const thumb=el("img","bulk-thumb");thumb.alt="Предпросмотр: "+row.file.name;thumb.hidden=!row.thumbnail;if(row.thumbnail)thumb.src=row.thumbnail;row.thumbnailElement=thumb;fileLabel.append(thumb,el("span","",row.file.name));
-  const select=el("select");const empty=el("option","","— Не загружать этот файл —");empty.value="";select.append(empty);
+  const fileLabel=el("div","bulk-file-label");const thumb=el("img","bulk-thumb");thumb.alt="Önizleme: "+row.file.name;thumb.hidden=!row.thumbnail;if(row.thumbnail)thumb.src=row.thumbnail;row.thumbnailElement=thumb;fileLabel.append(thumb,el("span","",row.file.name));
+  const select=el("select");const empty=el("option","","— Bu dosyayı yükleme —");empty.value="";select.append(empty);
   allDishes.forEach(entry=>{const option=el("option","",entry.item[0]+" · "+entry.category);option.value=entry.item[6];select.append(option)});
   select.value=row.dishId||"";select.disabled=bulkBusy;select.onchange=()=>{row.dishId=select.value;renderBulkPreview()};
   row.select=select;line.append(fileLabel,select);bulkPreview.append(line);
@@ -779,45 +779,45 @@ function renderBulkPreview(){
 bulkInput.addEventListener("change",()=>{
  if(bulkBusy)return;
  const files=[...(bulkInput.files||[])];
- if(files.length>40){status.textContent="За один раз можно выбрать не более 40 фотографий.";bulkInput.value="";bulkRows=[];renderBulkPreview();return}
+ if(files.length>40){status.textContent="Tek seferde en fazla 40 fotoğraf seçilebilir.";bulkInput.value="";bulkRows=[];renderBulkPreview();return}
  const supported=files.filter(file=>/image\/(jpeg|png|webp)/i.test(file.type)&&file.size>0&&file.size<=5*1024*1024);
- if(supported.length!==files.length)status.textContent="Некоторые файлы пропущены: нужны JPG, PNG или WebP размером до 5 МБ.";
+ if(supported.length!==files.length)status.textContent="Bazı dosyalar atlandı: en fazla 5 MB JPG, PNG veya WebP gerekiyor.";
  bulkRows=supported.map(file=>{const base=normalizePhotoName(file.name);const matches=allDishes.filter(entry=>normalizePhotoName(entry.item[0])===base);return {file,dishId:matches.length===1?matches[0].item[6]:"",select:null,thumbnail:null}});
  renderBulkPreview();
  const batch=bulkRows;
  (async()=>{for(const row of batch){if(batch!==bulkRows||!bulkPanel.isConnected)break;try{row.thumbnail=await photoThumbnail(row.file);if(batch===bulkRows&&row.thumbnailElement?.isConnected){row.thumbnailElement.src=row.thumbnail;row.thumbnailElement.hidden=false;}}catch{}}})();
 });
 bulkUpload.addEventListener("click",async()=>{
- if(dirty){status.textContent="Сначала сохраните изменения меню, затем загружайте фотографии.";return}
+ if(dirty){status.textContent="Fotoğraf yüklemeden önce menü değişikliklerini kaydedin.";return}
  if(bulkBusy||mediaBusy||menuSaving||current!==bulkRestaurant||!bulkRows.length)return;
  const chosen=bulkRows.filter(row=>row.select&&row.select.value).map(row=>({file:row.file,dishId:row.select.value}));
  const ids=chosen.map(row=>row.dishId);
- if(new Set(ids).size!==ids.length){status.textContent="Одно блюдо выбрано для нескольких файлов. Назначьте каждому блюду отдельную фотографию.";return}
- if(!chosen.length){status.textContent="Назначьте фотографии блюдам.";return}
- if(!window.confirm("Загрузить "+chosen.length+" фотографий в меню ресторана?"))return;
+ if(new Set(ids).size!==ids.length){status.textContent="Bir ürün için birden fazla dosya seçildi. Her ürüne ayrı fotoğraf atayın.";return}
+ if(!chosen.length){status.textContent="Fotoğrafları ürünlere atayın.";return}
+ if(!window.confirm("Yükle "+chosen.length+" fotoğraf restoran menüsüne yüklensin mi?"))return;
  bulkBusy=true;setMediaBusy(true);bulkUpload.disabled=true;bulkInput.disabled=true;bulkRows.forEach(row=>{if(row.select)row.select.disabled=true;});let success=0,originalBytes=0,uploadedBytes=0,bulkVersion=menu.version;const failed=[];
  for(let i=0;i<chosen.length;i++){
-  if(current!==bulkRestaurant||!bulkPanel.isConnected){failed.push("Загрузка остановлена после смены ресторана.");break;}
+  if(current!==bulkRestaurant||!bulkPanel.isConnected){failed.push("Restoran değiştiği için yükleme durduruldu.");break;}
   const row=chosen[i],dish=allDishes.find(entry=>entry.item[6]===row.dishId);
-  status.textContent="Загружаю фото "+(i+1)+" из "+chosen.length+": "+(dish?.item[0]||row.file.name);
+  status.textContent="Fotoğraf yükleniyor "+(i+1)+" / "+chosen.length+": "+(dish?.item[0]||row.file.name);
   try{
    const prepared=await optimizeDishPhoto(row.file);const form=new FormData();form.append("file",prepared);form.append("dish_id",row.dishId);form.append("alt_text",dish?.item[0]||"");form.append("expected_version",String(bulkVersion));
    const response=await fetch("/api/owner/"+encodeURIComponent(bulkRestaurant)+"/media",{method:"POST",body:form});
    const result=await response.json();if(!response.ok)throw Error(result.error||"upload_failed");
-   if(!result.image_url||result.version!==bulkVersion+1)throw Error("Не удалось подтвердить новую версию меню");
+   if(!result.image_url||result.version!==bulkVersion+1)throw Error("Menünün yeni sürümü doğrulanamadı");
    bulkVersion=result.version;
    const check=await fetch(result.image_url,{method:"HEAD",cache:"no-store"});
-   if(!check.ok||!/^image\/(png|jpeg|webp)$/i.test(check.headers.get("content-type")||""))throw Error("Фото загружено, но проверка файла не пройдена");
+   if(!check.ok||!/^image\/(png|jpeg|webp)$/i.test(check.headers.get("content-type")||""))throw Error("Fotoğraf yüklendi ancak dosya doğrulanamadı");
    success++;originalBytes+=row.file.size;uploadedBytes+=prepared.size;
-  }catch(error){failed.push(row.file.name+": "+(error.message==="menu_revision_conflict"?"Меню изменено другим сотрудником. Обновите меню и проверьте соответствие оставшихся фото.":error.message));break;}
+  }catch(error){failed.push(row.file.name+": "+(error.message==="menu_revision_conflict"?"Menü başka bir çalışan tarafından değiştirildi. Menüyü yenileyin ve kalan fotoğrafların eşleşmesini kontrol edin.":error.message));break;}
  }
  bulkBusy=false;setMediaBusy(false);bulkInput.disabled=false;bulkInput.value="";bulkRows=[];renderBulkPreview();
  if(current!==bulkRestaurant||!bulkPanel.isConnected)return;
  await loadMenu(bulkRestaurant);
- status.textContent="Готово: "+success+" из "+chosen.length+" фотографий загружено и проверено. Объём: "+photoSize(originalBytes)+" → "+photoSize(uploadedBytes)+"."+(failed.length?" Ошибки: "+failed.join("; "):"");
+ status.textContent="Tamamlandı: "+success+" / "+chosen.length+" fotoğraf yüklendi ve doğrulandı. Boyut: "+photoSize(originalBytes)+" → "+photoSize(uploadedBytes)+"."+(failed.length?" Hatalar: "+failed.join("; "):"");
 });
-const addCat=el("button","secondary","＋ Добавить категорию");addCat.onclick=()=>{markDirty();const section={id:"cat-"+crypto.randomUUID().slice(0,8),title:"Новая категория",group:"kitchen",visible:true,items:[]};menu.sections.push(section);categoryOpen.add(section.id);categorySettingsOpen.add(section.id);renderEditor()};const saveBar=el("div","menu-save-bar");const reloadDraft=el("button","secondary","Обновить меню");reloadDraft.type="button";reloadDraft.onclick=()=>{if(dirty&&!confirm("Загрузить актуальное меню и отказаться от несохранённых правок?"))return;loadMenu(current);};const save=el("button","","Сохранить меню");save.id="save-menu-button";save.disabled=!dirty;save.onclick=saveMenu;saveBar.append(addCat,reloadDraft,save);views.menu.append(saveBar);const requested=location.hash.slice(1);showView(Object.hasOwn(views,requested)?requested:"overview")}
-async function saveMenu(){if(menuSaving||mediaBusy)return;const save=document.getElementById("save-menu-button"),slug=current,body=JSON.stringify({sections:menu.sections,expected_version:menu.version}),switcher=document.getElementById("restaurant-switch");menuSaving=true;editor.inert=true;editor.setAttribute("aria-busy","true");if(switcher)switcher.disabled=true;if(save){save.disabled=true;save.textContent="Сохраняю…"}status.textContent="Сохраняю меню…";try{await api("/api/owner/"+encodeURIComponent(slug)+"/menu",{method:"PUT",body});if(current!==slug)return;if(JSON.stringify({sections:menu.sections,expected_version:menu.version})!==body){dirty=true;status.textContent="Предыдущие изменения сохранены. Сохраните новые правки.";return}dirty=false;menuSaving=false;if(await loadMenu(slug))status.textContent="Меню сохранено и редактор обновлён.";else status.textContent="Меню сохранено, но не удалось обновить редактор. Перезагрузите страницу."}catch(e){status.textContent=e.message==="menu_revision_conflict"?"Меню уже изменено в другой вкладке или другим сотрудником. Ваши правки остались в редакторе. Скопируйте нужные изменения и нажмите «Обновить меню», чтобы загрузить актуальную версию.":"Не удалось сохранить: "+e.message}finally{menuSaving=false;editor.inert=false;editor.removeAttribute("aria-busy");if(switcher)switcher.disabled=false;const activeSave=document.getElementById("save-menu-button");if(activeSave){activeSave.disabled=!dirty;activeSave.textContent="Сохранить меню"}}}
-document.getElementById("logout").onclick=async()=>{if(dirty&&!confirm("Выйти без сохранения изменений?"))return;await fetch("/api/auth/logout",{method:"POST"});location.href="/login"};
+const addCat=el("button","secondary","＋ Kategori ekle");addCat.onclick=()=>{markDirty();const section={id:"cat-"+crypto.randomUUID().slice(0,8),title:"Yeni kategori",group:"kitchen",visible:true,items:[]};menu.sections.push(section);categoryOpen.add(section.id);categorySettingsOpen.add(section.id);renderEditor()};const saveBar=el("div","menu-save-bar");const reloadDraft=el("button","secondary","Menüyü yenile");reloadDraft.type="button";reloadDraft.onclick=()=>{if(dirty&&!confirm("Güncel menü yüklensin ve kaydedilmemiş değişiklikler silinsin mi?"))return;loadMenu(current);};const save=el("button","","Menüyü kaydet");save.id="save-menu-button";save.disabled=!dirty;save.onclick=saveMenu;saveBar.append(addCat,reloadDraft,save);views.menu.append(saveBar);const requested=location.hash.slice(1);showView(Object.hasOwn(views,requested)?requested:"overview")}
+async function saveMenu(){if(menuSaving||mediaBusy)return;const save=document.getElementById("save-menu-button"),slug=current,body=JSON.stringify({sections:menu.sections,expected_version:menu.version}),switcher=document.getElementById("restaurant-switch");menuSaving=true;editor.inert=true;editor.setAttribute("aria-busy","true");if(switcher)switcher.disabled=true;if(save){save.disabled=true;save.textContent="Kaydediliyor…"}status.textContent="Menü kaydediliyor…";try{await api("/api/owner/"+encodeURIComponent(slug)+"/menu",{method:"PUT",body});if(current!==slug)return;if(JSON.stringify({sections:menu.sections,expected_version:menu.version})!==body){dirty=true;status.textContent="Önceki değişiklikler kaydedildi. Yeni değişiklikleri kaydedin.";return}dirty=false;menuSaving=false;if(await loadMenu(slug))status.textContent="Menü kaydedildi ve düzenleyici yenilendi.";else status.textContent="Menü kaydedildi ancak düzenleyici yenilenemedi. Sayfayı yeniden yükleyin."}catch(e){status.textContent=e.message==="menu_revision_conflict"?"Menü başka bir sekmede veya başka bir çalışan tarafından değiştirildi. Düzenlemeleriniz düzenleyicide duruyor. Gerekli değişiklikleri kopyalayın ve güncel sürümü yüklemek için «Menüyü yenile» düğmesine basın.":"Kaydedilemedi: "+e.message}finally{menuSaving=false;editor.inert=false;editor.removeAttribute("aria-busy");if(switcher)switcher.disabled=false;const activeSave=document.getElementById("save-menu-button");if(activeSave){activeSave.disabled=!dirty;activeSave.textContent="Menüyü kaydet"}}}
+document.getElementById("logout").onclick=async()=>{if(dirty&&!confirm("Değişiklikleri kaydetmeden çıkılsın mı?"))return;await fetch("/api/auth/logout",{method:"POST"});location.href="/login"};
 (async()=>{try{const data=await api("/api/owner");renderRestaurants(data.restaurants);if(data.restaurants.length)loadMenu(data.restaurants[0].slug)}catch(e){status.textContent=e.message}})();
 </script></body></html>

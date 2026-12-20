@@ -251,9 +251,9 @@ async function createRestaurant(request, env) {
   const templateKey = body.template_key === undefined ? "minimal" : body.template_key;
   if (typeof templateKey !== "string" || !TEMPLATE_RE.test(templateKey)) throw invalid("template_key", "template_key must match [a-z0-9-]{1,32}");
   if(version===3&&(!["minimal","luxury","modern","warm","cartel","bistro"].includes(templateKey)||(plan.plan_key==="free"&&templateKey!=="minimal")))throw invalid("template_key","FREE includes only Minimal; choose a permitted design");
-  const currency = body.currency === undefined ? "₽" : text(body.currency, "currency", { max: 8, required: true });
-  const timezone = body.timezone === undefined ? "Europe/Moscow" : body.timezone;
-  try { new Intl.DateTimeFormat("en", { timeZone: timezone }); } catch { throw invalid("timezone", "timezone must be a valid IANA zone, e.g. Europe/Moscow"); }
+  const currency = body.currency === undefined ? "₺" : text(body.currency, "currency", { max: 8, required: true });
+  const timezone = body.timezone === undefined ? "Europe/Istanbul" : body.timezone;
+  try { new Intl.DateTimeFormat("en", { timeZone: timezone }); } catch { throw invalid("timezone", "timezone must be a valid IANA zone, e.g. Europe/Istanbul"); }
 
   const id = crypto.randomUUID();
   try {
@@ -488,6 +488,11 @@ export async function handleAdmin(request, env, path) {
       if (parts.length === 1) {
         if(method==="GET"){
           const data=await listRestaurants(env,new URL(request.url));
+          if(env.MARKET==="TR"&&!data.error){
+          data.summary.monthly_expected_rub=null;data.summary.received_rub=null;
+          for(const row of data.restaurants){row.connection_rub=row.plan_key==="free"?0:null;row.monthly_rub=row.plan_key==="free"?0:null;}
+          data.billing_pending=true;
+          }
           return json(data,data.error?422:200);
         }
         if (method !== "POST") throw new HttpError(405, "method_not_allowed", "Use POST", { headers: { allow: "POST" } });
@@ -502,9 +507,11 @@ export async function handleAdmin(request, env, path) {
       if(parts.length===3&&parts[2]==="billing"){
         if(method==="GET"){
           const data=await restaurantBilling(env,slug);
+          if(data&&env.MARKET==="TR"){data.connection_rub=data.plan_key==="free"?0:null;data.monthly_rub=data.plan_key==="free"?0:null;data.billing_pending=true;}
           return data?json(data):json({error:"restaurant_not_found"},404);
         }
         if(method==="POST"){
+          if(env.MARKET==="TR")return json({error:"turkish_billing_pending",message:"Türkiye paket ücretleri henüz onaylanmadı."},409);
           const result=await recordPayment(env,slug,await readJsonObject(request));
           return result.data?json(result.data):json({error:result.error},result.status);
         }
@@ -548,8 +555,8 @@ export async function handleAdmin(request, env, path) {
       return json({ error: err.code, message: err.message, ...rest }, err.status, headers || {});
     }
     const databaseMessage = String(err && err.message || err || "");
-    if(/dish_limit_exceeded/.test(databaseMessage))return json({error:"dish_limit_exceeded",message:"Лимит блюд тарифа превышен. Изменения не сохранены."},409);
-    if(/plan_features_mismatch|offer_version_locked/.test(databaseMessage))return json({error:"managed_plan",message:"Операция не разрешена текущим тарифом."},409);
+    if(/dish_limit_exceeded/.test(databaseMessage))return json({error:"dish_limit_exceeded",message:"Paketin ürün sınırı aşıldı. Değişiklikler kaydedilmedi."},409);
+    if(/plan_features_mismatch|offer_version_locked/.test(databaseMessage))return json({error:"managed_plan",message:"Bu işlem mevcut pakette kullanılamaz."},409);
     if (/Network connection lost|Replica disconnected from primary|D1 DB reset because its code was updated|Internal error while starting up D1 DB storage caused object to be reset|Internal error in D1 DB storage caused object to be reset|Cannot resolve D1 DB due to transient issue on remote node|D1 DB is overloaded\. (?:Requests queued for too long|Too many requests queued)|D1 DB is overloaded\. Too many resources consumed within a 10 second window|D1 DB's isolate exceeded its memory limit and was reset|SQLITE_BUSY|SQLITE_LOCKED|database is locked|database is busy|\b7429\b/i.test(databaseMessage)) {
       console.error("admin database temporarily unavailable", err && err.message);
       return json({ error: "database_unavailable", message: "Database temporarily unavailable" }, 503, { "retry-after": "5" });

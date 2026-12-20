@@ -1,65 +1,46 @@
-# QR Menu Platform
+# QR MENU CHR — Türkiye (local development only)
 
-Мультиарендная QR-menu платформа на Cloudflare Workers, D1 и R2.
+This branch is an isolated Turkish copy based on the verified Russian platform revision
+`6165c34d2e38dc8743ff94459518a5b11fdcf1f9` and the previous Turkish translations
+`60e1a4122f15b09941f9c0d5687759eb523080d7`. Do not merge it into either Russian branch.
 
-## Текущее состояние ветки `feature/platform-v2`
+**NOT AUTHORIZED FOR HOSTING.** All deployment workflows and Russian Wrangler
+configurations have been removed from this branch. The only Wrangler configuration
+has an intentionally non-existent D1 ID, separate Turkish resource names, local-only
+bindings, no routes or Workers public URL, and no contacts. No real infrastructure
+has been created. The deploy npm scripts deliberately stop. Do not run remote
+Wrangler commands, copy existing secrets, or add live IDs before explicit approval.
 
-- `/` и `/cartel` сохраняют существующее меню CARTEL.
-- Активные рестораны открываются по адресу `/{slug}` через общую мобильную страницу `public/menu.html`.
-- Публичный API: `GET /api/public/{slug}/menu`.
-- Платформенное создание ресторана и владельца: `/platform-admin` (требуется `ADMIN_TOKEN`).
-- Вход владельца: `/login`; панель управления: `/dashboard`.
-- Пароли хранятся как PBKDF2-SHA-256 hashes; сессии — как SHA-256 hashes случайных токенов в D1.
-- Владелец видит и редактирует только рестораны, назначенные ему через `restaurant_users`.
-- При редактировании сохраняются ID блюд; фото блюд хранятся в R2 и входят в публичный снимок меню.
-- CI запускает интеграционные тесты с локальной D1 и миграциями; production `main` не меняется.
+## Local development
 
-## Cloudflare bindings
+- Node.js 22+ and the dependencies in package.json (free open source tooling).
+- `npm install` (requires access to the npm registry).
+- `npm run build` (validates six bundled demo photos and builds the local QR library).
+- `npx wrangler d1 migrations apply DB --local` creates only the local SQLite database.
+- `npm run dev` listens on loopback, not a public website.
+- `npm test` runs the Wrangler-based integration and unit tests.
+- `QR_TEST_SQLITE=1 node --test tests/admin.test.js` uses the optional local
+  SQLite test adapter instead of Wrangler; not a D1 runtime test.
+- `npm run test:browser` runs the Turkish local browser suite with a Playwright
+  Chromium install (or set CHROMIUM_PATH to an installed executable).
 
-- D1 binding `DB`: база `qr-menu-platform-dev`.
-- R2 binding `MEDIA`: bucket `qr-menu-platform-media-dev`.
-- Preview workflow создаёт этот dev bucket, если его ещё нет.
-- Миграция `0003_media_dish.sql` добавляет связь фотографии с блюдом; Preview workflow автоматически применяет ожидающие миграции к dev D1.
-- Worker secret `ADMIN_TOKEN` устанавливается из GitHub secret `PREVIEW_ADMIN_TOKEN` (минимум 32 символа). Никогда не хранить его в репозитории или frontend.
+Root opens the Turkish product landing. Guest menu, login, owner dashboard,
+admin UI and the six public demo templates share the original styles. The landing
+demo phone embeds a **same-origin read-only commercial demo** instead of Russian
+screenshots. All tenant/auth/admin routes retain frame denial. The original video
+section stays hidden until a Turkish asset exists. All six demo photos are the
+existing demonstration photos from the prior project visual fixture, bundled locally.
+No Russian restaurant seed or legacy restaurant static menu is included in the
+current Turkish tree; schema migration ordering is retained.
 
-## API для платформенного администратора
+Free has 15 dishes; START/BUSINESS/PREMIUM retain the server-side feature limits
+and templates, but paid Turkish prices have not been approved. They are marked
+pending in the UI, the TR billing API does not expose legacy Russian paid
+amounts as Turkish prices, and recording payments is refused in the TR environment.
+The original legacy billing implementation remains for regression testing, not use
+in the Turkish market. New menu currency defaults to ₺ and timezone to Europe/Istanbul.
+Turkey contact values remain unset until supplied by the owner.
 
-Все маршруты `/api/admin/*` требуют `Authorization: Bearer <ADMIN_TOKEN>`.
-
-- `POST /api/admin/restaurants` — создать ресторан (`slug`, `name`, необязательно `currency`, `timezone`).
-- `POST /api/admin/restaurants/{slug}/owner` — назначить владельца (`email`, `password`, минимум 12 символов).
-- `POST /api/admin/restaurants/{slug}/categories` — добавить категорию.
-- `POST /api/admin/restaurants/{slug}/categories/{categoryId}/dishes` — добавить блюда.
-- `PUT /api/admin/restaurants/{slug}/menu` — заменить меню ресторана целиком.
-
-## API владельца
-
-Требует активную сессию из HttpOnly cookie.
-
-- `GET /api/owner` — список назначенных ресторанов.
-- `GET /api/owner/{slug}` — получить меню и ID блюд для редактора.
-- `PUT /api/owner/{slug}/menu` — сохранить категории и блюда.
-- `POST /api/owner/{slug}/media` — загрузить фото блюда (`file`, `dish_id`, необязательно `alt_text`; JPEG/PNG/WebP, до 5 MB).
-- `DELETE /api/owner/{slug}/media/{mediaId}` — удалить фото блюда.
-- Владелец может скрывать/показывать категории и блюда, менять их порядок; скрытые элементы остаются доступными в редакторе.
-- `POST /api/auth/login` и `POST /api/auth/logout` — вход и выход.
-- `POST /api/auth/password` — смена пароля из активной сессии (требует текущий пароль и новый пароль длиной 12–200 символов); остальные активные сессии пользователя завершаются.
-
-## Публикация
-
-- `main` — production; не изменять и не деплоить без отдельного явного подтверждения.
-- `feature/platform-v2` — текущая рабочая ветка.
-- Перед Preview необходимо добавить GitHub variable и secrets, перечисленные ниже. Bucket, pending D1 migrations и Worker secret workflow настраивает автоматически.
-- Не применять альтернативную схему БД из независимого аудита: проект использует `migrations/0001_init.sql`, `0002_seed_cartel.sql` и `0003_media_dish.sql`.
-
-## CI
-
-GitHub Actions выполняет `npm install` и `npm test` на Node.js 22. Локальная установка Node.js для пользователя не требуется.
-Для автоматической Preview-публикации в GitHub Repository Settings добавьте:
-- Repository variable `CLOUDFLARE_PREVIEW_DEPLOY=true`.
-- Secrets `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`, `PREVIEW_ADMIN_TOKEN` (последний — не короче 32 символов).
-- Cloudflare API token должен иметь права Workers Scripts:Edit, D1:Edit и R2:Edit для dev-аккаунта.
-
-После этого каждый push в `feature/platform-v2` создаёт/проверяет dev R2 bucket, применяет только ожидающие миграции к `qr-menu-platform-dev`, устанавливает Preview `ADMIN_TOKEN` и выкладывает отдельный Worker `dev-qr-menu-platform`. Production Worker `qr-menu-platform` workflow не затрагивает.
-
-Если Preview workflow был пропущен до добавления variable/secrets, достаточно нового push в `feature/platform-v2`, чтобы запустить его повторно. Этот коммит используется для такого повторного запуска.
+Prior Russian operational docs and backup implementation are historical reference only.
+They do not authorize running any Russian operations from this branch.
+See docs/TURKEY_LOCALIZATION.md for verification scope and launch blockers.

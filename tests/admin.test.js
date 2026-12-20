@@ -4,7 +4,7 @@ import { execFileSync } from "node:child_process";
 import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { getPlatformProxy } from "wrangler";
+import { sqliteTestProxy } from "./sqlite-d1-test-adapter.mjs";
 import worker from "../src/index.js";
 import { hashPassword } from "../src/auth.js";
 import { addMonth, billingDay, recordPayment, restaurantBilling, listRestaurants } from "../src/billing.js";
@@ -13,12 +13,27 @@ import { addMonth, billingDay, recordPayment, restaurantBilling, listRestaurants
 const TOKEN = "test-admin-token-0123456789-abcdefghijklmnop";
 let proxy, env, dir;
 const mediaStore = new Map();
+const fixture={restaurant:{id:"cartel",name:"Test fixture",currency:"₺"},sections:Array.from({length:18},(_,i)=>({id:"fixture-"+i,title:"Kategori "+(i+1),group:i<14?"kitchen":"bar",items:[...Array.from({length:i<2?10:9},(_,j)=>["Ürün "+(i+1)+"-"+(j+1),j===1?"200 / 250":200,null,null,null]),...(i<3?[{sub:"Test"}]:[])]}))};
 
 before(async () => {
   dir = mkdtempSync(join(tmpdir(), "qr-menu-test-"));
-  execFileSync("npx", ["wrangler", "d1", "migrations", "apply", "DB", "--local", "--persist-to", dir], { stdio: "ignore" });
-  proxy = await getPlatformProxy({ configPath: "wrangler.jsonc", persist: { path: join(dir, "v3") } });
-  env = { ...proxy.env, ASSETS: { fetch: async (request) => ["/menu.html", "/menu"].includes(new URL(request.url).pathname) ? new Response("<!doctype html><html><head></head><body>menu-template</body></html>", { status: 200, headers: { "content-type": "text/html; charset=utf-8" } }) : ["/login.html", "/dashboard.html", "/platform-admin.html"].includes(new URL(request.url).pathname) ? new Response("static-page", { status: 200 }) : new Response("x", { status: 404 }) }, ADMIN_TOKEN: TOKEN, MEDIA: {
+  if(process.env.QR_TEST_SQLITE==="1")proxy=sqliteTestProxy();
+  else {
+    const {getPlatformProxy}=await import("wrangler");
+    execFileSync("npx", ["wrangler", "d1", "migrations", "apply", "DB", "--local", "--persist-to", dir], { stdio: "ignore" });
+    proxy=await getPlatformProxy({configPath:"wrangler.jsonc",persist:{path:join(dir,"v3")}});
+  }
+  // Synthetic legacy fixture tests locking behavior; never load Russian customer data.
+  const DB=proxy.env.DB;
+  await DB.prepare("INSERT INTO restaurants(id,slug,name,template_key,currency,timezone) VALUES('cartel','cartel','Test fixture','cartel','₺','Europe/Istanbul')").run();
+  const statements=[];
+  for(const section of fixture.sections){
+    statements.push(DB.prepare("INSERT INTO categories(id,restaurant_id,title,group_key,sort_order) VALUES(?1,'cartel',?2,?3,?4)").bind(section.id,section.title,section.group,fixture.sections.indexOf(section)));
+    for(const [i,item] of section.items.entries())if(Array.isArray(item))statements.push(DB.prepare("INSERT INTO dishes(id,restaurant_id,category_id,name,price,sort_order) VALUES(?1,'cartel',?2,?3,?4,?5)").bind(section.id+"-"+i,section.id,item[0],item[1],i));
+  }
+  statements.push(DB.prepare("INSERT INTO menu_snapshots(restaurant_id,version,menu_json) VALUES('cartel',1,?1)").bind(JSON.stringify(fixture)));
+  await DB.batch(statements);
+  env = { ...proxy.env, MARKET: undefined, ASSETS: { fetch: async (request) => ["/menu.html", "/menu"].includes(new URL(request.url).pathname) ? new Response("<!doctype html><html><head></head><body>menu-template</body></html>", { status: 200, headers: { "content-type": "text/html; charset=utf-8" } }) : ["/login", "/dashboard", "/platform-admin"].includes(new URL(request.url).pathname) ? new Response("static-page", { status: 200 }) : new Response("x", { status: 404 }) }, ADMIN_TOKEN: TOKEN, MEDIA: {
     put: async (key, value, options) => mediaStore.set(key, { bytes: new Uint8Array(value), mime: options.httpMetadata.contentType }),
     get: async (key) => { const item = mediaStore.get(key); return item ? { body: new Response(item.bytes).body, httpEtag: '"mock"', httpMetadata: { contentType: item.mime } } : null; },
     delete: async (key) => mediaStore.delete(key)
@@ -144,14 +159,14 @@ test("active restaurant slug serves the shared public menu page; unknown slug st
 test("new restaurant is immediately available in the public API with an empty menu", async () => {
   const { status, body } = await publicMenu("luna");
   assert.equal(status, 200);
-  assert.deepEqual(body, { restaurant: { id: "luna", name: "Luna", currency: "₽", template_key: "minimal", cart_enabled: false, analytics_level: "off" }, sections: [] });
+  assert.deepEqual(body, { restaurant: { id: "luna", name: "Luna", currency: "₺", template_key: "minimal", cart_enabled: false, analytics_level: "off" }, sections: [] });
 });
 
 test("public menu rebuilds a missing snapshot for an existing active restaurant", async () => {
   await env.DB.prepare("DELETE FROM menu_snapshots WHERE restaurant_id = (SELECT id FROM restaurants WHERE slug = 'luna')").run();
   const rebuilt = await publicMenu("luna");
   assert.equal(rebuilt.status, 200);
-  assert.deepEqual(rebuilt.body, { restaurant: { id: "luna", name: "Luna", currency: "₽", template_key: "minimal", cart_enabled: false, analytics_level: "off" }, sections: [] });
+  assert.deepEqual(rebuilt.body, { restaurant: { id: "luna", name: "Luna", currency: "₺", template_key: "minimal", cart_enabled: false, analytics_level: "off" }, sections: [] });
   const snapshot = await env.DB.prepare("SELECT count(*) AS count FROM menu_snapshots WHERE restaurant_id = (SELECT id FROM restaurants WHERE slug = 'luna')").first();
   assert.equal(snapshot.count, 1);
 });
@@ -225,7 +240,7 @@ test("bulk upload (cartel.json format) replaces only this restaurant's menu", as
   });
   const lunaBefore = JSON.stringify((await publicMenu("luna")).body);
 
-  const cartel = JSON.parse(readFileSync(new URL("../public/menus/cartel.json", import.meta.url), "utf8"));
+  const cartel = fixture;
   const sections = cartel.sections.map((s) => ({ id: s.id, title: s.title, group: s.group, items: s.items.filter(Array.isArray) }));
   const dishTotal = sections.reduce((n, s) => n + s.items.length, 0);
   const r = await call("PUT", "/api/admin/restaurants/luna/menu", { sections });
@@ -236,7 +251,7 @@ test("bulk upload (cartel.json format) replaces only this restaurant's menu", as
   assert.equal(luna.sections.length, 18);
   assert.equal(luna.sections.flatMap((s) => s.items).length, 164);
   assert.notEqual(JSON.stringify(luna), lunaBefore);
-  assert.equal(luna.sections[0].items[0][0], "Южный завтрак");
+  assert.equal(luna.sections[0].items[0][0], "Ürün 1-1");
   assert.ok(luna.sections.flatMap((s) => s.items).some((i) => i[1] === "200 / 250"), "text prices kept as text");
 
   // the other restaurant is untouched, the same category id exists in both tenants
@@ -428,7 +443,7 @@ test("owner account: provision, login, tenant-scoped menu editing and logout", a
   // the public endpoint repairs it from the tenant's current D1 records.
   await env.DB.prepare(
     "UPDATE menu_snapshots SET menu_json = ?1 WHERE restaurant_id = 'ownerplace'"
-  ).bind(JSON.stringify({ restaurant: { id: "ownerplace", name: "Owner Place", currency: "₽" }, sections: [] })).run();
+  ).bind(JSON.stringify({ restaurant: { id: "ownerplace", name: "Owner Place", currency: "₺" }, sections: [] })).run();
   const repairedPublic = await publicMenu("ownerplace");
   assert.equal(repairedPublic.body.sections[0].items[0][0], "Суп дня");
 
@@ -1300,4 +1315,10 @@ test("v3 offers: immutable legacy prices, FREE caps, feature transitions and fir
   assert.equal((await change("premium")).status,200);assert.equal((await bill()).monthly_rub,2900);assert.equal((await read()).restaurant.dish_limit,500);
   assert.equal((await call("PUT",admin+"/plan",{plan_key:"start",offer_version:1})).status,409);
   const old=await (await call("GET","/api/admin/restaurants/billing-test/billing")).json();assert.equal(old.monthly_rub,990);assert.equal(old.connection_rub,11900);
+});
+
+test("Turkey keeps payment recording disabled until local prices are approved",async()=>{
+ const response=await call("POST","/api/admin/restaurants/billing-test/billing",{}, {e:{...env,MARKET:"TR"}});
+ assert.equal(response.status,409);
+ assert.equal((await response.json()).error,"turkish_billing_pending");
 });

@@ -323,7 +323,7 @@ async function handleOwnerRequest(request, env, path) {
     const sections = validateMenu(body);
     if (!sections) return json({ error: "validation_failed" }, 422);
     const limit=rowPlan(restaurant)?.dish_limit;
-    if(limit&&sections.reduce((n,s)=>n+s.items.length,0)>limit)return json({error:"dish_limit_exceeded",message:"Лимит блюд тарифа превышен.",limit},409);
+    if(limit&&sections.reduce((n,s)=>n+s.items.length,0)>limit)return json({error:"dish_limit_exceeded",message:"Paketin ürün sınırı aşıldı.",limit},409);
     if(Object.hasOwn(body,"expected_version")&&(!Number.isSafeInteger(body.expected_version)||body.expected_version<0))return json({error:"invalid_menu_version"},422);
     const version=await menuVersion(env.DB,restaurant.id);
     if(Object.hasOwn(body,"expected_version")&&body.expected_version!==version)return json({error:"menu_revision_conflict"},409);
@@ -346,7 +346,7 @@ async function handleOwnerRequest(request, env, path) {
     const retainedCategories = new Set(sections.map((section) => section.id));
     for (const row of existingCategories.results || []) if (!retainedCategories.has(row.id)) statements.push(env.DB.prepare("DELETE FROM categories WHERE restaurant_id = ?1 AND id = ?2").bind(restaurant.id, row.id));
     statements.push(snapshotStatement(env.DB, restaurant.id),releaseGuard(env.DB,restaurant.id));
-    try{await env.DB.batch(statements);}catch(error){if(revisionConflict(error))return json({error:"menu_revision_conflict"},409);if(/dish_limit_exceeded/.test(String(error?.message||error)))return json({error:"dish_limit_exceeded",message:"Лимит блюд тарифа превышен. Изменения не сохранены."},409);throw error;}
+    try{await env.DB.batch(statements);}catch(error){if(revisionConflict(error))return json({error:"menu_revision_conflict"},409);if(/dish_limit_exceeded/.test(String(error?.message||error)))return json({error:"dish_limit_exceeded",message:"Paketin ürün sınırı aşıldı. Değişiklikler kaydedilmedi."},409);throw error;}
     // Removed media metadata is journaled by the D1 trigger; R2 bytes are retained.
     return json({ ok: true, sections: sections.length, public_url: "/" + slug });
   }

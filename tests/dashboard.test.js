@@ -15,22 +15,22 @@ test("owner dashboard inline JavaScript parses successfully", () => {
 test("owner dashboard warns before losing unsaved menu changes", () => {
   const html = readFileSync(new URL("../public/dashboard.html", import.meta.url), "utf8");
   assert.ok(html.includes("beforeunload"));
-  assert.ok(html.includes("Есть несохранённые изменения"));
-  assert.ok(html.includes("Переключиться и потерять их"));
+  assert.ok(html.includes("Kaydedilmemiş değişiklikler var"));
+  assert.ok(html.includes("Geçiş yapıp değişiklikleri silmek"));
 });
 
 test("owner dashboard has separate sections, a sticky theme toggle, and a simplified editor", () => {
   const html = readFileSync(new URL("../public/dashboard.html", import.meta.url), "utf8");
   assert.match(html, /section-nav/);
-  assert.match(html, /Редактор меню/);
-  assert.match(html, /QR-код/);
-  assert.match(html, /Настройки/);
+  assert.match(html, /Menü düzenleyici/);
+  assert.match(html, /QR kodu/);
+  assert.match(html, /Ayarlar/);
   assert.match(html, /header\{position:sticky/);
   assert.match(html, /id="theme-toggle"/);
   assert.match(html, /category-card/);
   assert.match(html, /el\("details","category-card"\)/);
   assert.match(html, /method:"HEAD"/);
-  assert.match(html, /Фото загружено:/);
+  assert.match(html, /Fotoğraf yüklendi:/);
   assert.match(html, /photoSize\(original.size\)/);
   assert.match(html, /optimizeDishPhoto\(original\)/);
 });

@@ -1,30 +1,32 @@
 {
-  "name": "dev-qr-menu-platform",
+  "name": "qr-menu-chr-tr-local",
   "main": "./src/index.js",
   "compatibility_date": "2026-12-01",
-  "previews": {},
   "d1_databases": [
     {
       "binding": "DB",
-      "database_name": "qr-menu-platform-dev",
-      "database_id": "1f4062cc-0df8-4366-9c77-1f8467eb3c61",
-      "migrations_dir": "migrations"
+      "database_name": "qr-menu-chr-tr-local",
+      "database_id": "00000000-0000-4000-8000-000000000000",
+      "migrations_dir": "migrations",
+      "remote": false
     }
   ],
   "assets": {
     "directory": "./public",
-    "binding": "ASSETS"
+    "binding": "ASSETS",
+    "run_worker_first": true
   },
   "r2_buckets": [
     {
       "binding": "MEDIA",
-      "bucket_name": "qr-menu-platform-media-dev"
+      "bucket_name": "qr-menu-chr-tr-local-media",
+      "remote": false
     }
   ],
   "ratelimits": [
     {
       "name": "ADMIN_AUTH_RATE_LIMITER",
-      "namespace_id": "98261001",
+      "namespace_id": "99262001",
       "simple": {
         "limit": 10,
         "period": 60
@@ -32,7 +34,7 @@
     },
     {
       "name": "ANALYTICS_VIEW_LIMITER",
-      "namespace_id": "98261101",
+      "namespace_id": "99262002",
       "simple": {
         "limit": 20,
         "period": 60
@@ -40,11 +42,18 @@
     },
     {
       "name": "ANALYTICS_ACTION_LIMITER",
-      "namespace_id": "98261201",
+      "namespace_id": "99262003",
       "simple": {
         "limit": 120,
         "period": 60
       }
     }
-  ]
+  ],
+  "workers_dev": false,
+  "preview_urls": false,
+  "vars": {
+    "MARKET": "TR",
+    "PUBLIC_WHATSAPP": "",
+    "PUBLIC_INSTAGRAM": ""
+  }
 }

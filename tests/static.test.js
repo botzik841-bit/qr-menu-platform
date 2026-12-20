@@ -153,7 +153,7 @@ test("owner dashboard supports safe bulk dish photo selection and matching", () 
   assert.match(dashboard, /bulkInput\.multiple=true/);
   assert.match(dashboard, /files\.length>40/);
   assert.match(dashboard, /normalizePhotoName/);
-  assert.match(dashboard, /Загрузить выбранные фото/);
+  assert.match(dashboard, /Seçilen fotoğrafları yükle/);
   assert.match(dashboard, /new Set\(ids\)\.size!==ids\.length/);
   assert.match(dashboard, /method:"HEAD"/);
   assert.match(dashboard, /bulkInput\.disabled=false/);
@@ -180,7 +180,7 @@ test("public cart calculator is opt-in, local-only, and styled for all six templ
   assert.match(menu, /:root\[data-template="modern"\] \.cart-bar/);
   assert.match(menu, /:root\[data-template="warm"\] \.cart-bar/);
   assert.match(menu, /:root\[data-template="bistro"\] \.cart-bar/);
-  assert.doesNotMatch(menu, /Отправить заказ|Оформить заказ|Оплатить заказ/);
+  assert.doesNotMatch(menu, /Sipariş gönder|Sipariş ver|Siparişi öde/);
 });
 
 test("cart controls preserve right-aligned dish prices and are manageable by platform admin", () => {
@@ -197,7 +197,7 @@ test("cart controls preserve right-aligned dish prices and are manageable by pla
   assert.match(menu, /cart-stepper-plus/);
   assert.match(menu, /minus\.addEventListener\("click"/);
   assert.match(menu, /plus\.addEventListener\("click"/);
-  assert.match(menu, /const plural=\(count\)=>\{const mod100=count%100;/);
+  assert.match(menu, /const plural=\(\)=>"ürün"/);
   assert.match(menu, /event\.key==="Tab"/);
   assert.match(menu, /event\.shiftKey/);
   assert.match(menu, /plus\.disabled=qty>=99/);
@@ -283,7 +283,7 @@ test("commercial route uses canonical asset path and retains Worker frame protec
   assert.match(await response.text(), /function buildMini\(/);
 });
 
-test("menu images retain frame protection", async () => {
+test("legacy image route retains frame protection", async () => {
   const {default: worker} = await import("../src/index.js");
   const env={ASSETS:{fetch:async()=>new Response("image",{headers:{"content-type":"image/png"}})}};
   for(const theme of ["luxury","minimal","modern","warm","cartel","bistro"]){

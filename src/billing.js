@@ -4,7 +4,7 @@ const v3=Object.freeze({free:Object.freeze({connection:0,monthly:0}),start:Objec
 export const priceFor=(key,version=1)=>{const catalog=version===3?v3:version===1?prices:null;return catalog&&typeof key==="string"&&Object.hasOwn(catalog,key)?catalog[key]:null;};
 const billingKey=row=>row.offer_version===3&&row.plan_key===null?"free":row.plan_key;
 export function billingDay(now=new Date()){
-  const parts=Object.fromEntries(new Intl.DateTimeFormat("en-CA",{timeZone:"Europe/Moscow",year:"numeric",month:"2-digit",day:"2-digit"}).formatToParts(now).map(x=>[x.type,x.value]));
+  const parts=Object.fromEntries(new Intl.DateTimeFormat("en-CA",{timeZone:"Europe/Istanbul",year:"numeric",month:"2-digit",day:"2-digit"}).formatToParts(now).map(x=>[x.type,x.value]));
   return parts.year+"-"+parts.month+"-"+parts.day;
 }
 export function addMonth(day){

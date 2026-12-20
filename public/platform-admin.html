@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ru"><head><link rel="icon" type="image/svg+xml" href="/favicon.svg"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Управление платформой</title><style>
+<html lang="tr"><head><link rel="icon" type="image/svg+xml" href="/favicon.svg"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Platform yönetimi</title><style>
 :root{color-scheme:light;--page:#f5f6f8;--surface:#fff;--ink:#20242c;--muted:#737b88;--line:#e7e9ed;--accent:#315bd6;--accent-hover:#2448b5;--soft:#f1f3f6;--danger:#b45353;--shadow:0 12px 36px rgba(16,24,40,.06)}
 :root[data-theme="dark"]{color-scheme:dark;--page:#15191f;--surface:#20252d;--ink:#edf0f4;--muted:#a1a8b3;--line:#343a45;--accent:#a9bdff;--accent-hover:#c0ceff;--soft:#2a303a;--danger:#ff9b9b;--shadow:0 12px 36px rgba(0,0,0,.22)}
 *{box-sizing:border-box}
@@ -38,74 +38,74 @@ button:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid var(-
 @media(max-width:560px){main{padding:24px 14px 46px}.topline{margin-bottom:24px}.panel{padding:18px 15px;border-radius:15px}.form-grid{grid-template-columns:1fr;gap:0}.intro{margin-bottom:20px}.actions button{min-height:46px}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important}}
 .directory-panel{margin:22px 0 26px;padding-bottom:22px;border-bottom:1px solid var(--line)}.billing-summary{display:grid;grid-template-columns:repeat(auto-fit,minmax(135px,1fr));gap:8px;margin:12px 0}.billing-tile{padding:12px;border:1px solid var(--line);border-radius:11px;background:var(--soft);min-width:0}.billing-tile strong{display:block;font-size:21px;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}.billing-tile span{font-size:11px;color:var(--muted)}.directory-controls{display:grid;grid-template-columns:1.4fr 1fr auto;align-items:end;gap:9px}.directory-controls .field{margin:0}.directory-controls button{min-height:44px}.restaurant-list{display:grid;gap:8px;margin:12px 0}.restaurant-record{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr) minmax(0,1fr) auto;align-items:center;gap:10px;border:1px solid var(--line);padding:12px;border-radius:10px}.restaurant-record strong,.restaurant-record span{display:block;overflow-wrap:anywhere}.restaurant-record span{font-size:12px;color:var(--muted)}.restaurant-record .overdue{color:var(--danger);font-weight:650}.restaurant-record button{min-width:100px}.billing-detail{border:1px solid var(--line);border-radius:12px;background:var(--soft);padding:14px;margin:14px 0}.billing-detail[hidden],#directory-next[hidden]{display:none}.billing-detail h3{margin:0 0 8px}.billing-detail p{font-size:13px;overflow-wrap:anywhere}.payment-row{padding:8px 0;border-top:1px solid var(--line);font-size:12px;overflow-wrap:anywhere}.billing-actions{display:grid;gap:8px}.billing-actions button{width:auto}.billing-detail .payment-notice{color:var(--muted)}@media(max-width:650px){.directory-controls{grid-template-columns:1fr 1fr}.directory-controls button{grid-column:1/-1}.restaurant-record{grid-template-columns:1fr 1fr}.restaurant-record button{grid-column:1/-1}.billing-summary{grid-template-columns:repeat(2,minmax(0,1fr))}}
-</style></head><body><main><div class="topline"><div class="brand">QR MENU <span>· ADMIN</span></div><button id="theme-toggle" type="button">Тёмная тема</button></div><p class="eyebrow">Управление платформой</p><h1>Управление ресторанами</h1><p class="intro">Рестораны, тарифы, поступления и сроки обслуживания в одном месте.</p><section class="panel"><h2 class="panel-heading">Данные ресторана и владельца</h2><p class="panel-copy">Поля со звёздочкой обязательны для заполнения.</p><form id="form">
-<label class="field">Токен администратора<input id="token" type="password" autocomplete="off" required minlength="32"></label>
-<section id="directory-panel" class="directory-panel" aria-label="Реестр ресторанов">
-<h2 class="panel-heading">Рестораны и обслуживание</h2>
-<p class="panel-copy">Введите токен администратора и загрузите реестр. Просрочка не отключает меню автоматически.</p>
+</style></head><body><main><div class="topline"><div class="brand">QR MENU <span>· ADMIN</span></div><button id="theme-toggle" type="button">Koyu tema</button></div><p class="eyebrow">Platform yönetimi</p><h1>Restoran yönetimi</h1><p class="intro">Restoranlar, paketler, ödemeler ve hizmet süreleri tek yerde.</p><section class="panel"><h2 class="panel-heading">Restoran ve işletme sahibi bilgileri</h2><p class="panel-copy">Yıldızlı alanlar zorunludur.</p><form id="form">
+<label class="field">Yönetici anahtarı<input id="token" type="password" autocomplete="off" required minlength="32"></label>
+<section id="directory-panel" class="directory-panel" aria-label="Restoran listesi">
+<h2 class="panel-heading">Restoranlar ve hizmetler</h2>
+<p class="panel-copy">Yönetici anahtarını girin ve listeyi yükleyin. Geciken ödeme menüyü otomatik kapatmaz.</p>
 <div id="billing-summary" class="billing-summary" aria-live="polite"></div>
 <div class="directory-controls">
-<label class="field">Поиск<input id="restaurant-search" placeholder="Название или адрес" maxlength="80"></label>
-<label class="field">Обслуживание<select id="billing-filter"><option value="all">Все</option><option value="paid">Оплачено</option><option value="overdue">Просрочено</option><option value="untracked">Без учёта</option><option value="free">Бесплатный</option></select></label>
-<button class="action secondary" id="load-directory" type="button">Загрузить / обновить</button>
+<label class="field">Ara<input id="restaurant-search" placeholder="Ad veya adres" maxlength="80"></label>
+<label class="field">Hizmet<select id="billing-filter"><option value="all">Tümü</option><option value="paid">Ödendi</option><option value="overdue">Gecikmiş</option><option value="untracked">Kayıt yok</option><option value="free">Ücretsiz</option></select></label>
+<button class="action secondary" id="load-directory" type="button">Yükle / yenile</button>
 </div>
 <p id="directory-status" class="panel-copy" role="status"></p><div id="restaurant-list" class="restaurant-list"></div>
-<button class="action secondary" id="directory-next" type="button" hidden>Следующие 50</button>
-<section id="billing-detail" class="billing-detail" hidden aria-label="Оплаты ресторана"></section>
+<button class="action secondary" id="directory-next" type="button" hidden>Sonraki 50</button>
+<section id="billing-detail" class="billing-detail" hidden aria-label="Restoran ödemeleri"></section>
 </section>
-<h2 class="panel-heading">Подключение и настройки</h2>
-<div class="form-grid"><label class="field">Название ресторана<input id="name" required maxlength="80" placeholder="Например, Luna"></label>
-<label class="field">Адрес меню (slug)<input id="slug" required maxlength="48" pattern="[a-z0-9][a-z0-9-]{0,46}[a-z0-9]" placeholder="luna"></label>
-<label class="field">Почта владельца<input id="email" type="email" required autocomplete="off"></label>
-<label class="field">Временный пароль владельца<input id="password" type="password" required minlength="12" maxlength="200" autocomplete="new-password"></label>
-<div class="field"><label for="currency">Валюта</label><input id="currency" value="₽" maxlength="8"></div>
-<label class="field">Часовой пояс<input id="timezone" value="Europe/Moscow" required></label>
-<label class="field">Дизайн публичного меню<select id="template"><option value="minimal" selected>Минимализм — светлый и чистый</option><option value="luxury">Премиум — тёмный и элегантный</option><option value="modern">Современный — выразительный и контрастный</option><option value="warm">Тёплый — уютный и натуральный</option><option value="cartel">Cartel — клён, графит и светлая тема</option></select></label>
-<label class="field">Тариф ресторана<select id="planKey"><option value="free" selected>FREE — 0 ₽</option><option value="start">START — 990 ₽/мес.</option><option value="business">BUSINESS — 1 900 ₽/мес.</option><option value="premium">PREMIUM — 2 900 ₽/мес.</option></select></label>
-<p id="planDetails" class="panel-copy" role="status">Тариф будет назначен при создании ресторана. Для существующего ресторана сначала проверьте текущий тариф.</p>
-</div><div class="actions"><button class="action" id="submit">Создать ресторан и владельца</button><button class="action secondary" id="recover" type="button">Назначить владельца существующему ресторану</button><button class="action tertiary" id="resetPassword" type="button">Сбросить пароль владельца</button><button class="action secondary" id="loadPlan" type="button">Проверить тариф ресторана</button><button class="action secondary" id="savePlan" type="button" disabled>Изменить тариф ресторана</button></div><div id="status" role="status"></div>
-<div class="result" id="result"><strong>Ресторан создан</strong><p><a id="menuLink" target="_blank" rel="noopener"></a></p><p><a href="/login">Вход владельца</a></p><img id="qr" alt="QR-код меню" width="180" height="180"></div>
-</form></section><p class="warning">Токен администратора предоставляет полный доступ к управлению платформой. Используйте эту страницу только по HTTPS на доверенном устройстве. Токен не сохраняется в браузере и очищается после успешного действия.</p></main>
-<script src="/qr-code.js"></script><script>const themeKey="qr-menu-admin-theme";function applyTheme(theme){document.documentElement.dataset.theme=theme;const button=document.getElementById("theme-toggle");button.textContent=theme==="dark"?"Светлая тема":"Тёмная тема"}const savedTheme=localStorage.getItem(themeKey);applyTheme(savedTheme||(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light"));document.getElementById("theme-toggle").addEventListener("click",()=>{const next=document.documentElement.dataset.theme==="dark"?"light":"dark";localStorage.setItem(themeKey,next);applyTheme(next)});
+<h2 class="panel-heading">Kurulum ve ayarlar</h2>
+<div class="form-grid"><label class="field">Restoran adı<input id="name" required maxlength="80" placeholder="Örneğin Luna"></label>
+<label class="field">Menü adresi (slug)<input id="slug" required maxlength="48" pattern="[a-z0-9][a-z0-9-]{0,46}[a-z0-9]" placeholder="luna"></label>
+<label class="field">İşletme sahibinin e-postası<input id="email" type="email" required autocomplete="off"></label>
+<label class="field">İşletme sahibinin geçici şifresi<input id="password" type="password" required minlength="12" maxlength="200" autocomplete="new-password"></label>
+<div class="field"><label for="currency">Para birimi</label><input id="currency" value="₺" maxlength="8"></div>
+<label class="field">Saat dilimi<input id="timezone" value="Europe/Istanbul" required></label>
+<label class="field">Misafir menüsü tasarımı<select id="template"><option value="minimal" selected>Minimal — aydınlık ve sade</option><option value="luxury">Luxury — koyu ve zarif</option><option value="modern">Modern — güçlü ve kontrastlı</option><option value="warm">Warm — sıcak ve doğal</option><option value="cartel">Cartel — akçaağaç, grafit ve açık tema</option></select></label>
+<label class="field">Restoran paketi<select id="planKey"><option value="free" selected>FREE — 0 ₺</option><option value="start">START — Belirlenecek</option><option value="business">BUSINESS — Belirlenecek</option><option value="premium">PREMIUM — Belirlenecek</option></select></label>
+<p id="planDetails" class="panel-copy" role="status">Paket restoran oluşturulurken atanır. Mevcut restoran için önce geçerli paketi kontrol edin.</p>
+</div><div class="actions"><button class="action" id="submit">Restoran ve işletme sahibi oluştur</button><button class="action secondary" id="recover" type="button">Mevcut restorana işletme sahibi ata</button><button class="action tertiary" id="resetPassword" type="button">İşletme sahibinin şifresini sıfırla</button><button class="action secondary" id="loadPlan" type="button">Restoran paketini kontrol et</button><button class="action secondary" id="savePlan" type="button" disabled>Restoran paketini değiştir</button></div><div id="status" role="status"></div>
+<div class="result" id="result"><strong>Restoran oluşturuldu</strong><p><a id="menuLink" target="_blank" rel="noopener"></a></p><p><a href="/login">İşletme sahibi girişi</a></p><img id="qr" alt="Menü QR kodu" width="180" height="180"></div>
+</form></section><p class="warning">Yönetici anahtarı platformun tüm yönetim işlemlerine erişim sağlar. Bu sayfayı yalnızca güvenilir cihazda HTTPS üzerinden kullanın. Anahtar tarayıcıya kaydedilmez ve başarılı işlemden sonra temizlenir.</p></main>
+<script src="/qr-code.js"></script><script>const themeKey="qr-menu-admin-theme";function applyTheme(theme){document.documentElement.dataset.theme=theme;const button=document.getElementById("theme-toggle");button.textContent=theme==="dark"?"Açık tema":"Koyu tema"}const savedTheme=localStorage.getItem(themeKey);applyTheme(savedTheme||(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light"));document.getElementById("theme-toggle").addEventListener("click",()=>{const next=document.documentElement.dataset.theme==="dark"?"light":"dark";localStorage.setItem(themeKey,next);applyTheme(next)});
 const form=document.getElementById("form"),status=document.getElementById("status"),submit=document.getElementById("submit");
-document.getElementById("recover").addEventListener("click",async()=>{const token=document.getElementById("token").value,slug=document.getElementById("slug").value.trim(),email=document.getElementById("email").value.trim(),password=document.getElementById("password").value;const button=document.getElementById("recover");if(!token||token.length<32||!slug||!email||password.length<12){status.textContent="Заполните ADMIN_TOKEN, slug, почту и пароль (не менее 12 символов).";return;}button.disabled=true;status.textContent="Назначаем владельца существующему ресторану…";try{const r=await fetch("/api/admin/restaurants/"+encodeURIComponent(slug)+"/owner",{method:"POST",headers:{"authorization":"Bearer "+token,"content-type":"application/json"},body:JSON.stringify({email,password})});const data=await r.json();if(!r.ok)throw Error(data.message||data.error||"Ошибка API");status.textContent=data.account_existing?"Готово: существующий пользователь назначен владельцем. Он должен войти со своим прежним паролем.":"Готово: владелец назначен существующему ресторану. Передайте временный пароль по безопасному каналу.";document.getElementById("password").value="";document.getElementById("token").value="";}catch(error){status.textContent="Ошибка: "+error.message+(error.message==="owner_already_assigned"?" — у этого ресторана уже есть назначенный владелец.":"");}finally{button.disabled=false;}});
-document.getElementById("resetPassword").addEventListener("click",async()=>{const token=document.getElementById("token").value,slug=document.getElementById("slug").value.trim(),email=document.getElementById("email").value.trim(),password=document.getElementById("password").value;const button=document.getElementById("resetPassword");if(!token||token.length<32||!slug||!email||password.length<12){status.textContent="Заполните ADMIN_TOKEN, slug, почту и новый пароль (не менее 12 символов).";return;}if(!confirm("Сбросить пароль этого владельца и завершить все его активные сеансы?"))return;button.disabled=true;status.textContent="Обновляем пароль…";try{const r=await fetch("/api/admin/restaurants/"+encodeURIComponent(slug)+"/owner/password",{method:"POST",headers:{"authorization":"Bearer "+token,"content-type":"application/json"},body:JSON.stringify({email,password})});const data=await r.json();if(!r.ok)throw Error(data.message||data.error||"Ошибка API");status.textContent="Пароль обновлён. Все прежние сеансы завершены. Теперь можно войти с новым паролем.";document.getElementById("password").value="";document.getElementById("token").value="";}catch(error){status.textContent="Ошибка: "+error.message;}finally{button.disabled=false;}});
+document.getElementById("recover").addEventListener("click",async()=>{const token=document.getElementById("token").value,slug=document.getElementById("slug").value.trim(),email=document.getElementById("email").value.trim(),password=document.getElementById("password").value;const button=document.getElementById("recover");if(!token||token.length<32||!slug||!email||password.length<12){status.textContent="ADMIN_TOKEN, slug, e-posta ve en az 12 karakterli şifreyi girin.";return;}button.disabled=true;status.textContent="Mevcut restorana işletme sahibi atanıyor…";try{const r=await fetch("/api/admin/restaurants/"+encodeURIComponent(slug)+"/owner",{method:"POST",headers:{"authorization":"Bearer "+token,"content-type":"application/json"},body:JSON.stringify({email,password})});const data=await r.json();if(!r.ok)throw Error(data.message||data.error||"API hatası");status.textContent=data.account_existing?"Mevcut kullanıcı işletme sahibi olarak atandı. Önceki şifresiyle giriş yapmalıdır.":"İşletme sahibi atandı. Geçici şifreyi güvenli bir kanaldan iletin.";document.getElementById("password").value="";document.getElementById("token").value="";}catch(error){status.textContent="Hata: "+error.message+(error.message==="owner_already_assigned"?" — bu restorana zaten işletme sahibi atanmış.":"");}finally{button.disabled=false;}});
+document.getElementById("resetPassword").addEventListener("click",async()=>{const token=document.getElementById("token").value,slug=document.getElementById("slug").value.trim(),email=document.getElementById("email").value.trim(),password=document.getElementById("password").value;const button=document.getElementById("resetPassword");if(!token||token.length<32||!slug||!email||password.length<12){status.textContent="ADMIN_TOKEN, slug, e-posta ve en az 12 karakterli yeni şifreyi girin.";return;}if(!confirm("İşletme sahibinin şifresi sıfırlansın ve tüm etkin oturumları kapatılsın mı?"))return;button.disabled=true;status.textContent="Şifre güncelleniyor…";try{const r=await fetch("/api/admin/restaurants/"+encodeURIComponent(slug)+"/owner/password",{method:"POST",headers:{"authorization":"Bearer "+token,"content-type":"application/json"},body:JSON.stringify({email,password})});const data=await r.json();if(!r.ok)throw Error(data.message||data.error||"API hatası");status.textContent="Şifre güncellendi. Önceki tüm oturumlar kapatıldı. Yeni şifreyle giriş yapılabilir.";document.getElementById("password").value="";document.getElementById("token").value="";}catch(error){status.textContent="Hata: "+error.message;}finally{button.disabled=false;}});
 const planSelect=document.getElementById("planKey"),planDetails=document.getElementById("planDetails"),loadPlan=document.getElementById("loadPlan"),savePlan=document.getElementById("savePlan"),slugInput=document.getElementById("slug");
 let checkedSlug=null,checkedLocked=false,planBusy=false,checkedOffer=3;
 const planNames={free:"FREE",start:"START",business:"BUSINESS",premium:"PREMIUM"};
-function setPlanOptions(version){checkedOffer=version;for(const option of planSelect.options){option.disabled=version===1&&option.value==="free";const price=(version===3?{free:"0 ₽",start:"990 ₽/мес.",business:"1 900 ₽/мес.",premium:"2 900 ₽/мес."}:{start:"490 ₽/мес.",business:"690 ₽/мес.",premium:"990 ₽/мес."})[option.value];option.textContent=planNames[option.value]+(price?" — "+price:"");}if(planSelect.selectedOptions[0]?.disabled)planSelect.value="start";}
-function planSummary(data){return (planNames[data.plan_key]||"Индивидуальные настройки")+" · Калькулятор: "+(data.cart_enabled?"включён":"выключен")+" · Аналитика: "+({off:"выключена",basic:"базовая",advanced:"расширенная"}[data.analytics_level]||"—");}
+function setPlanOptions(version){checkedOffer=version;for(const option of planSelect.options){option.disabled=version===1&&option.value==="free";const price=(version===3?{free:"0 ₺",start:"Belirlenecek",business:"Belirlenecek",premium:"Belirlenecek"}:{start:"Belirlenecek",business:"Belirlenecek",premium:"Belirlenecek"})[option.value];option.textContent=planNames[option.value]+(price?" — "+price:"");}if(planSelect.selectedOptions[0]?.disabled)planSelect.value="start";}
+function planSummary(data){return (planNames[data.plan_key]||"Özel ayarlar")+" · Hesaplayıcı: "+(data.cart_enabled?"açık":"kapalı")+" · Analitik: "+({off:"kapalı",basic:"temel",advanced:"gelişmiş"}[data.analytics_level]||"—");}
 function syncPlanButtons(){loadPlan.disabled=planBusy;savePlan.disabled=planBusy||checkedLocked||checkedSlug!==slugInput.value.trim();}
-slugInput.addEventListener("input",()=>{checkedSlug=null;checkedLocked=false;setPlanOptions(3);planDetails.textContent="Проверьте тариф для указанного адреса.";syncPlanButtons();});
+slugInput.addEventListener("input",()=>{checkedSlug=null;checkedLocked=false;setPlanOptions(3);planDetails.textContent="Belirtilen adresin paketini kontrol edin.";syncPlanButtons();});
 async function planRequest(method){
  const token=document.getElementById("token").value,slug=slugInput.value.trim(),selected=planSelect.value;
- if(token.length<32||!slug){status.textContent="Укажите ADMIN_TOKEN и адрес ресторана.";return;}
- if(method==="PUT"&&(checkedSlug!==slug||checkedLocked||!confirm("Назначить "+planNames[selected]+" ресторану "+slug+"? Меню, фотографии и QR-код сохранятся.")))return;
+ if(token.length<32||!slug){status.textContent="ADMIN_TOKEN ve restoran adresini girin.";return;}
+ if(method==="PUT"&&(checkedSlug!==slug||checkedLocked||!confirm("Ata: "+planNames[selected]+" restoran: "+slug+"? Menü, fotoğraflar ve QR kodu korunacak.")))return;
  planBusy=true;syncPlanButtons();
  try{
   const response=await fetch("/api/admin/restaurants/"+encodeURIComponent(slug)+"/plan",{method,headers:{"authorization":"Bearer "+token,"content-type":"application/json"},...(method==="PUT"?{body:JSON.stringify({plan_key:selected,offer_version:checkedOffer})}:{})});
-  const data=await response.json();if(!response.ok)throw Error(data.message||data.error||"Ошибка API");
+  const data=await response.json();if(!response.ok)throw Error(data.message||data.error||"API hatası");
   if(slugInput.value.trim()!==slug)return;
   checkedSlug=slug;checkedLocked=data.legacy_locked===true;
   setPlanOptions(data.offer_version===3?3:1);if(data.plan_key)planSelect.value=data.plan_key;
-  planDetails.textContent=planSummary(data)+(checkedLocked?" · Старое меню защищено от изменения тарифа.":"");
-  status.textContent=method==="PUT"?"Тариф сохранён. Содержимое меню и адрес не изменились.":"Текущий тариф проверен.";
+  planDetails.textContent=planSummary(data)+(checkedLocked?" · Eski menüde paket değişikliği engellenmiştir.":"");
+  status.textContent=method==="PUT"?"Paket kaydedildi. Menü içeriği ve adresi değişmedi.":"Mevcut paket kontrol edildi.";
   if(method==="PUT")document.getElementById("token").value="";
- }catch(error){checkedSlug=null;status.textContent="Не удалось получить или изменить тариф: "+error.message;}
+ }catch(error){checkedSlug=null;status.textContent="Paket alınamadı veya değiştirilemedi: "+error.message;}
  finally{planBusy=false;syncPlanButtons();}
 }
 loadPlan.addEventListener("click",()=>planRequest("GET"));savePlan.addEventListener("click",()=>planRequest("PUT"));syncPlanButtons();
 const directoryList=document.getElementById("restaurant-list"),directoryStatus=document.getElementById("directory-status"),billingDetail=document.getElementById("billing-detail"),summaryNode=document.getElementById("billing-summary"),loadDirectory=document.getElementById("load-directory"),nextDirectory=document.getElementById("directory-next"),searchDirectory=document.getElementById("restaurant-search"),billingFilter=document.getElementById("billing-filter");
 let directoryCursor=null,directoryBusy=false,billingBusy=false,detailSequence=0,selectedBilling=null,pendingPayment=null;
-const rub=value=>new Intl.NumberFormat("ru-RU").format(value)+" ₽";
-const statusLabel=value=>({paid:"Оплачено",overdue:"Просрочено",untracked:"Без учёта",free:"Бесплатный"}[value]||"—");
+const rub=value=>value===0?"0 ₺":"—";
+const statusLabel=value=>({paid:"Ödendi",overdue:"Gecikmiş",untracked:"Kayıt yok",free:"Ücretsiz"}[value]||"—");
 const node=(tag,cls,label)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(label!==undefined)n.textContent=label;return n;};
-function tokenValue(){const token=document.getElementById("token").value;if(token.length<32)throw Error("Введите токен администратора.");return token;}
+function tokenValue(){const token=document.getElementById("token").value;if(token.length<32)throw Error("Yönetici anahtarını girin.");return token;}
 async function adminCall(path,method="GET",body,token=tokenValue()){
   const response=await fetch("/api/admin/"+path,{method,headers:{authorization:"Bearer "+token,"content-type":"application/json"},...(body?{body:JSON.stringify(body)}:{})});
-  const data=await response.json();if(!response.ok)throw Error(data.message||data.error||"Ошибка API");return data;
+  const data=await response.json();if(!response.ok)throw Error(data.message||data.error||"API hatası");return data;
 }
-function invalidateDirectory(){directoryCursor=null;nextDirectory.hidden=true;directoryStatus.textContent="Нажмите «Загрузить / обновить» для нового поиска.";}
+function invalidateDirectory(){directoryCursor=null;nextDirectory.hidden=true;directoryStatus.textContent="Yeni arama için «Yükle / yenile» düğmesine basın.";}
 searchDirectory.addEventListener("input",invalidateDirectory);billingFilter.addEventListener("change",invalidateDirectory);
 async function fetchDirectory(append=false){
  if(directoryBusy||billingBusy)return;
@@ -116,61 +116,62 @@ async function fetchDirectory(append=false){
   const data=await adminCall("restaurants?"+query);
   if(!append)directoryList.replaceChildren();
   summaryNode.replaceChildren();
-  for(const [value,label] of [[data.summary.restaurants,"Всего ресторанов"],[data.summary.active,"Активных"],[data.summary.overdue,"Просрочено"],[rub(data.summary.received_rub),"Получено в этом месяце"],[rub(data.summary.monthly_expected_rub),"Расчёт в месяц · подключённые"]]){
+  for(const [value,label] of [[data.summary.restaurants,"Toplam restoran"],[data.summary.active,"Aktif"],[data.summary.overdue,"Gecikmiş"],[rub(data.summary.received_rub),"Bu ay alınan ödeme"],[rub(data.summary.monthly_expected_rub),"Aylık tutar · bağlı restoranlar"]]){
     const tile=node("div","billing-tile");tile.append(node("strong","",String(value)),node("span","",label));summaryNode.append(tile);
   }
   for(const restaurant of data.restaurants){
     const record=node("div","restaurant-record");
-    const name=node("div");name.append(node("strong","",restaurant.name),node("span","","/"+restaurant.slug+(restaurant.is_active?"":" · отключено")));
-    const plan=node("div");plan.append(node("strong","",planNames[restaurant.plan_key]||"Не назначен"),node("span","",restaurant.monthly_rub===null?"—":rub(restaurant.monthly_rub)+"/мес."));
-    const state=node("div");state.append(node("strong",restaurant.billing_status==="overdue"?"overdue":"",statusLabel(restaurant.billing_status)),node("span","",restaurant.service_until?"Следующая дата: "+restaurant.service_until:"Срок не установлен"));
-    const choose=node("button","action secondary","Управлять");choose.type="button";choose.onclick=()=>{if(billingBusy)return;slugInput.value=restaurant.slug;slugInput.dispatchEvent(new Event("input"));loadBilling(restaurant.slug);};
+    const name=node("div");name.append(node("strong","",restaurant.name),node("span","","/"+restaurant.slug+(restaurant.is_active?"":" · devre dışı")));
+    const plan=node("div");plan.append(node("strong","",planNames[restaurant.plan_key]||"Atanmamış"),node("span","",restaurant.monthly_rub===null?"—":rub(restaurant.monthly_rub)+"/ay"));
+    const state=node("div");state.append(node("strong",restaurant.billing_status==="overdue"?"overdue":"",statusLabel(restaurant.billing_status)),node("span","",restaurant.service_until?"Sonraki tarih: "+restaurant.service_until:"Süre belirlenmemiş"));
+    const choose=node("button","action secondary","Yönet");choose.type="button";choose.onclick=()=>{if(billingBusy)return;slugInput.value=restaurant.slug;slugInput.dispatchEvent(new Event("input"));loadBilling(restaurant.slug);};
     record.append(name,plan,state,choose);directoryList.append(record);
   }
-  directoryCursor=data.next_cursor;nextDirectory.hidden=!directoryCursor;directoryStatus.textContent=directoryList.children.length?"Показано: "+directoryList.children.length+" · Данные на "+data.today:"Рестораны не найдены.";
- }catch(error){directoryStatus.textContent="Не удалось загрузить реестр: "+error.message;}
+  directoryCursor=data.next_cursor;nextDirectory.hidden=!directoryCursor;directoryStatus.textContent=directoryList.children.length?"Gösterilen: "+directoryList.children.length+" · Veri tarihi "+data.today:"Restoran bulunamadı.";
+ }catch(error){directoryStatus.textContent="Liste yüklenemedi: "+error.message;}
  finally{directoryBusy=false;loadDirectory.disabled=false;nextDirectory.disabled=false;}
 }
 loadDirectory.onclick=()=>fetchDirectory();nextDirectory.onclick=()=>fetchDirectory(true);
 function showBilling(data){
  selectedBilling=data;billingDetail.hidden=false;billingDetail.replaceChildren();
- billingDetail.append(node("h3","",data.name+" · /"+data.slug),node("p","", (planNames[data.plan_key]||"Тариф не назначен")+" · "+statusLabel(data.billing_status)+(data.service_until?" · Следующая дата: "+data.service_until:"")));
- const note=node("p","payment-notice",data.offer_version===3?"Подключение бесплатно. Учитываются только фактически полученные платежи за месяц. Просрочка не блокирует меню.":"Учитываются только фактически полученные платежи в рублях. Первый месяц включён в подключение; продление на календарный месяц. Просрочка не блокирует меню.");
+ billingDetail.append(node("h3","",data.name+" · /"+data.slug),node("p","", (planNames[data.plan_key]||"Paket atanmamış")+" · "+statusLabel(data.billing_status)+(data.service_until?" · Sonraki tarih: "+data.service_until:"")));
+ const note=node("p","payment-notice",data.offer_version===3?"Türkiye paket ücretleri onaylanana kadar ödeme kaydı kapalıdır.":"Türkiye paket ücretleri onaylanana kadar ödeme kaydı kapalıdır.");
  billingDetail.append(note);
  const kind=data.offer_version===3||data.service_until?"renewal":"connection",amount=kind==="connection"?data.connection_rub:data.monthly_rub;
- const action=node("button","action",kind==="connection"?"Подтвердить подключение · "+rub(amount||0):"Подтвердить продление · "+rub(amount||0));action.type="button";
- action.disabled=!data.is_active||data.legacy_locked||!data.plan_key||!amount;action.onclick=()=>savePayment(data,kind,amount,action);
- const refresh=node("button","action secondary","Обновить историю");refresh.type="button";refresh.onclick=()=>loadBilling(data.slug);
+ const action=node("button","action",kind==="connection"?"Kurulumu onayla · "+rub(amount||0):"Yenilemeyi onayla · "+rub(amount||0));action.type="button";
+ action.disabled=true; // Türkiye prices are pending approval; no payment recording yet.
+ action.onclick=()=>savePayment(data,kind,amount,action);
+ const refresh=node("button","action secondary","Geçmişi yenile");refresh.type="button";refresh.onclick=()=>loadBilling(data.slug);
  const actions=node("div","billing-actions");actions.append(action,refresh);billingDetail.append(actions);
- if(action.disabled)billingDetail.append(node("p","payment-notice",data.plan_key==="free"?"FREE не требует оплаты.":"Для учёта оплат нужен активный ресторан с назначенным тарифом. Исходное меню Cartel защищено."));
- billingDetail.append(node("h4","","История оплат (последние 100)"));
- if(!data.payments.length)billingDetail.append(node("p","payment-notice","Оплат пока нет."));
- for(const payment of data.payments)billingDetail.append(node("div","payment-row",payment.paid_on+" · "+(payment.kind==="connection"?"Подключение":"Продление")+" · "+planNames[payment.plan_key]+" · "+rub(payment.amount_rub)+" · "+payment.service_from+" — "+payment.service_until));
+ if(action.disabled)billingDetail.append(node("p","payment-notice",data.plan_key==="free"?"FREE ödeme gerektirmez.":"Türkiye fiyatları henüz onaylanmadı."));
+ billingDetail.append(node("h4","","Ödeme geçmişi (son 100)"));
+ if(!data.payments.length)billingDetail.append(node("p","payment-notice","Henüz ödeme yok."));
+ for(const payment of data.payments)billingDetail.append(node("div","payment-row",payment.paid_on+" · "+(payment.kind==="connection"?"Kurulum":"Yenileme")+" · "+planNames[payment.plan_key]+" · "+rub(payment.amount_rub)+" · "+payment.service_from+" — "+payment.service_until));
 }
 async function loadBilling(slug){
  if(billingBusy)return;
- const seq=++detailSequence;pendingPayment=null;selectedBilling=null;billingDetail.hidden=false;billingDetail.replaceChildren(node("p","","Загрузка истории..."));
+ const seq=++detailSequence;pendingPayment=null;selectedBilling=null;billingDetail.hidden=false;billingDetail.replaceChildren(node("p","","Geçmiş yükleniyor..."));
  try{const data=await adminCall("restaurants/"+encodeURIComponent(slug)+"/billing");if(seq===detailSequence)showBilling(data);}
- catch(error){if(seq===detailSequence)billingDetail.replaceChildren(node("p","","Не удалось загрузить историю: "+error.message));}
+ catch(error){if(seq===detailSequence)billingDetail.replaceChildren(node("p","","Geçmiş yüklenemedi: "+error.message));}
 }
 async function savePayment(data,kind,amount,button){
  if(billingBusy||selectedBilling!==data)return;
  let token;try{token=tokenValue();}catch(error){directoryStatus.textContent=error.message;return;}
- if(!confirm("Подтвердить фактически полученные "+rub(amount)+" за "+(kind==="connection"?"подключение":"продление")+" ресторана "+data.name+"?"))return;
+ if(!confirm("Alınan ödemeyi onayla: "+rub(amount)+" için "+(kind==="connection"?"kurulum":"yenileme")+" restoran: "+data.name+"?"))return;
  if(!pendingPayment)pendingPayment={id:crypto.randomUUID(),kind,expected_plan:data.plan_key,expected_amount_rub:amount,expected_until:data.service_until};
  billingBusy=true;button.disabled=true;
  try{
   const result=await adminCall("restaurants/"+encodeURIComponent(data.slug)+"/billing","POST",pendingPayment,token);
-  pendingPayment=null;showBilling(result);directoryStatus.textContent="Оплата записана. Обновите реестр для пересчёта итогов.";document.getElementById("token").value="";
- }catch(error){directoryStatus.textContent="Запись не подтверждена: "+error.message+". Повтор использует тот же идентификатор; при изменении тарифа обновите историю.";}
+  pendingPayment=null;showBilling(result);directoryStatus.textContent="Ödeme kaydedildi. Toplamları güncellemek için listeyi yenileyin.";document.getElementById("token").value="";
+ }catch(error){directoryStatus.textContent="Kayıt onaylanmadı: "+error.message+". Yeniden deneme aynı kimliği kullanır; paket değiştiyse geçmişi yenileyin.";}
  finally{billingBusy=false;button.disabled=false;}
 }
-form.addEventListener("submit",async event=>{event.preventDefault();submit.disabled=true;status.textContent="Создаём ресторан и владельца одним действием…";document.getElementById("result").style.display="none";
+form.addEventListener("submit",async event=>{event.preventDefault();submit.disabled=true;status.textContent="Restoran ve işletme sahibi oluşturuluyor…";document.getElementById("result").style.display="none";
 const token=document.getElementById("token").value,slug=document.getElementById("slug").value.trim(),name=document.getElementById("name").value.trim(),email=document.getElementById("email").value.trim(),password=document.getElementById("password").value,currency=document.getElementById("currency").value.trim(),timezone=document.getElementById("timezone").value.trim(),template_key=document.getElementById("template").value;
-try{const r=await fetch("/api/admin/onboard",{method:"POST",headers:{"authorization":"Bearer "+token,"content-type":"application/json"},body:JSON.stringify({slug,name,email,password,currency,timezone,template_key:planSelect.value==="free"?"minimal":template_key,plan_key:planSelect.value,offer_version:3})});const data=await r.json();if(!r.ok)throw Error(data.message||data.error||"Ошибка API");
+try{const r=await fetch("/api/admin/onboard",{method:"POST",headers:{"authorization":"Bearer "+token,"content-type":"application/json"},body:JSON.stringify({slug,name,email,password,currency,timezone,template_key:planSelect.value==="free"?"minimal":template_key,plan_key:planSelect.value,offer_version:3})});const data=await r.json();if(!r.ok)throw Error(data.message||data.error||"API hatası");
 planDetails.textContent=planSummary(data.restaurant);checkedSlug=null;syncPlanButtons();
-const url=location.origin+data.public_menu_url,link=document.getElementById("menuLink");link.href=url;link.textContent=url;window.QRMenuCode.render(document.getElementById("qr"),url,{width:180,margin:2}).catch(()=>{document.getElementById("qr").alt="Не удалось создать QR-код";});document.getElementById("result").style.display="block";
-status.textContent=data.owner.account_existing?"Ресторан создан и владелец назначен. У пользователя уже есть аккаунт — входить нужно с прежним паролем.":"Готово! Ресторан и владелец созданы. Передайте владельцу почту и временный пароль по безопасному каналу.";
+const url=location.origin+data.public_menu_url,link=document.getElementById("menuLink");link.href=url;link.textContent=url;window.QRMenuCode.render(document.getElementById("qr"),url,{width:180,margin:2}).catch(()=>{document.getElementById("qr").alt="QR kodu oluşturulamadı";});document.getElementById("result").style.display="block";
+status.textContent=data.owner.account_existing?"Restoran oluşturuldu ve işletme sahibi atandı. Kullanıcının hesabı var — önceki şifresiyle giriş yapmalıdır.":"Restoran ve işletme sahibi oluşturuldu. E-posta ve geçici şifreyi güvenli bir kanaldan iletin.";
 document.getElementById("password").value="";document.getElementById("token").value="";
-}catch(error){status.textContent="Ошибка: "+error.message+"\\nМожно исправить данные и повторить попытку."}finally{submit.disabled=false}});
+}catch(error){status.textContent="Hata: "+error.message+"\\nBilgileri düzeltip tekrar deneyebilirsiniz."}finally{submit.disabled=false}});
 </script></body></html>

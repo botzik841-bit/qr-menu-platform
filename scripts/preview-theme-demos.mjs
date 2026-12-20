@@ -1,4 +1,4 @@
-const base = "https://dev-qr-menu-platform.botzik841.workers.dev";
+const base = "http://127.0.0.1:8787"; // Turkey local only
 const runId = process.env.GITHUB_RUN_ID;
 const adminToken = process.env.PREVIEW_ADMIN_TOKEN;
 if (!runId || !Number.isSafeInteger(Number(runId)) || typeof adminToken !== "string" || adminToken.length < 32) {

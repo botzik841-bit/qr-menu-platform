@@ -6,7 +6,7 @@ import QRCode from "qrcode";
 const root = new URL("../", import.meta.url);
 
 test("local QR generator builds a valid PNG data URL", async () => {
-  const url = "https://dev-qr-menu-platform.botzik.workers.dev/test-rest";
+  const url = "https://example.test/test-rest";
   const dataUrl = await QRCode.toDataURL(url, { errorCorrectionLevel: "M", margin: 2, width: 240 });
   assert.ok(dataUrl.startsWith("data:image/png;base64,"));
   const png = Buffer.from(dataUrl.split(",")[1], "base64");

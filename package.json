@@ -3,12 +3,12 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "wrangler dev",
-    "deploy:preview": "wrangler deploy --config wrangler.preview.jsonc",
-    "deploy": "wrangler deploy",
+    "dev": "wrangler dev --local --ip 127.0.0.1",
+    "deploy:preview": "node -e \"console.error('Turkey hosting is not authorized');process.exit(1)\"",
+    "deploy": "node -e \"console.error('Turkey hosting is not authorized');process.exit(1)\"",
     "test": "node --test",
-    "build": "node --input-type=module -e 'import {commercialPhotos} from \"./src/commercial-demo.js\"; import {mkdir,writeFile} from \"node:fs/promises\"; await mkdir(\"public/commercial-demo-photos\",{recursive:true}); await Promise.all(commercialPhotos.map(async (url,i)=>{const r=await fetch(url,{signal:AbortSignal.timeout(30000)}); if(!r.ok||!r.headers.get(\"content-type\")?.startsWith(\"image/\"))throw Error(\"Demo photo \"+(i+1)+\": \"+r.status); await writeFile(\"public/commercial-demo-photos/dish-\"+(i+1)+\".jpg\",Buffer.from(await r.arrayBuffer()));}));' && esbuild src/qr-client.js --bundle --minify --format=iife --outfile=public/qr-code.js",
-    "test:browser": "node tests/browser/mobile-visual-audit.mjs"
+    "build": "node scripts/build-commercial-demo-photos.mjs && esbuild src/qr-client.js --bundle --minify --format=iife --outfile=public/qr-code.js",
+    "test:browser": "node tests/browser/turkey-local-audit.mjs"
   },
   "devDependencies": {
     "wrangler": "^4.50.0",

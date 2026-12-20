@@ -1,4 +1,4 @@
-import { commercialDemo, commercialPhotos } from "./commercial-demo.js";
+import { commercialDemo } from "./commercial-demo.js";
 import { brandingFor } from "./branding.js";
 import { handleAdmin } from "./admin.js";
 import { handleAuth } from "./auth.js";
@@ -104,10 +104,13 @@ async function routeRequest(request, env) {
     if (demoPhotoRoute) {
       const asset = await env.ASSETS.fetch(request);
       if (asset.ok && asset.headers.get("content-type")?.startsWith("image/")) return asset;
-      return Response.redirect(commercialPhotos[Number(demoPhotoRoute[1])-1], 302);
+      return notFound();
     }
     const publicDemoRoute = /^\/api\/platform\/demo\/(luxury|minimal|modern|warm|cartel|bistro)$/.exec(path);
     if (publicDemoRoute) return json(commercialDemo(publicDemoRoute[1]));
+    // Only the read-only commercial fixture can be embedded by our own landing page.
+    const embedRoute = /^\/platform\/embed\/(luxury|minimal|modern|warm|cartel|bistro)$/.exec(path);
+    if (embedRoute) return serveRestaurantMenu(env, request, "commercial-demo-" + embedRoute[1], embedRoute[1]);
     const demoPageRoute = /^\/platform\/demo\/(luxury|minimal|modern|warm|cartel|bistro)$/.exec(path);
     if (demoPageRoute) return serveRestaurantMenu(env, request, "commercial-demo-" + demoPageRoute[1], demoPageRoute[1]);
 
@@ -202,38 +205,20 @@ async function routeRequest(request, env) {
         }
       }
 
-      // Temporary static fallback until the D1 database is provisioned.
-      if (slug !== "cartel") return notFound();
-      const response = await serveAsset(env, "/menus/cartel.json", request);
-      if (!response.ok) return notFound();
-
-      return new Response(response.body, {
-        status: 200,
-        headers: {
-          "content-type": "application/json; charset=utf-8",
-          "cache-control": "no-store",
-          "x-content-type-options": "nosniff"
-        }
-      });
+      return notFound();
     }
 
-    if (path === "/menus/cartel.json") {
-      return serveAsset(env, path, request);
-    }
-
-    if (path === "/" || path === "/cartel") {
-      return serveAsset(env, "/index.html", request);
-    }
+    if (path === "/") return serveAsset(env, "/platform-info", request);
 
     // Use the canonical asset path to avoid redirecting outside the Worker header wrapper.
-    if (path === "/restaurant-hero.webp" || path === "/favicon.svg" || path === "/intro-video.mp4" || path === "/intro-video-poster.jpg") return serveAsset(env, path, request);
+    if (path === "/restaurant-hero.webp" || path === "/favicon.svg" || path === "/qr-code.js") return serveAsset(env, path, request);
     if (path === "/platform/info") return serveAsset(env, "/platform-info", request);
-    if (path === "/platform-admin") return serveAsset(env, "/platform-admin.html", request);
-    if (path === "/login") return serveAsset(env, "/login.html", request);
-    if (path === "/dashboard") return serveAsset(env, "/dashboard.html", request);
+    if (path === "/platform-admin") return serveAsset(env, "/platform-admin", request);
+    if (path === "/login") return serveAsset(env, "/login", request);
+    if (path === "/dashboard") return serveAsset(env, "/dashboard", request);
 
     if (path === "/demo") {
-      return serveAsset(env, "/demo/index.html", request);
+      return serveAsset(env, "/demo/", request);
     }
 
     // Every active non-Cartel restaurant gets the shared public menu template.
@@ -260,10 +245,11 @@ export default {
     const response = await routeRequest(request, env);
     const headers = new Headers(response.headers);
     headers.set("x-content-type-options", "nosniff");
-    headers.set("x-frame-options", "DENY");
+    const isDemoEmbed = /^(?:GET|HEAD)$/.test(request.method) && /^\/platform\/embed\/(luxury|minimal|modern|warm|cartel|bistro)\/?$/.test(new URL(request.url).pathname);
+    headers.set("x-frame-options", isDemoEmbed ? "SAMEORIGIN" : "DENY");
     headers.set("referrer-policy", "strict-origin-when-cross-origin");
     headers.set("permissions-policy", "camera=(), microphone=(), geolocation=()");
-    headers.set("content-security-policy", "default-src 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'none'; form-action 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://images.unsplash.com; connect-src 'self'; font-src 'self' data:");
+    headers.set("content-security-policy", "default-src 'self'; base-uri 'self'; object-src 'none'; frame-ancestors "+(isDemoEmbed?"'self'":"'none'")+"; form-action 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://images.unsplash.com; connect-src 'self'; font-src 'self' data:");
     return new Response(response.body, {
       status: response.status,
       statusText: response.statusText,

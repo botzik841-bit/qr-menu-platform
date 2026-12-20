@@ -14,7 +14,7 @@ function makeEnv({ database = null } = {}) {
         const pathname = new URL(request.url).pathname;
         if (pathname === "/favicon.svg") return new Response("<svg/>", { headers: { "content-type": "image/svg+xml" } });
         if (pathname === "/index.html") return new Response("<h1>Cartel</h1>");
-        if (pathname === "/demo/index.html") return new Response("<h1>Demo</h1>");
+        if (pathname === "/demo/") return new Response("<h1>Demo</h1>");
         if (pathname === "/menus/cartel.json") {
           return new Response(menuJson, {
             headers: { "content-type": "application/json; charset=utf-8" }
@@ -78,23 +78,21 @@ test("baseline security headers are present on API, static, and error responses"
   }
 });
 
-test("Cartel route serves the existing menu template", async () => {
+test("Turkey does not expose the legacy Cartel static menu", async () => {
   const response = await worker.fetch(
     new Request("https://example.test/cartel"),
     makeEnv()
   );
-  assert.equal(response.status, 200);
-  assert.match(await response.text(), /Cartel/);
+  assert.equal(response.status, 404);
 });
 
-test("public menu API serves the static migration fallback", async () => {
+test("Turkey does not expose the legacy Cartel static API fallback", async () => {
   const response = await worker.fetch(
     new Request("https://example.test/api/public/cartel/menu"),
     makeEnv()
   );
-  assert.equal(response.status, 200);
-  assert.equal(response.headers.get("cache-control"), "no-store");
-  assert.equal((await response.json()).restaurant.name, "Cartel");
+  assert.equal(response.status,404);
+  assert.equal((await response.json()).error,"not_found");
 });
 
 test("public menu API reads any active slug from D1", async () => {
