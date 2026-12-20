@@ -27,8 +27,8 @@ Wrangler commands, copy existing secrets, or add live IDs before explicit approv
 Root opens the Turkish product landing. Guest menu, login, owner dashboard,
 admin UI and the six public demo templates share the original styles. The landing
 demo phone embeds a **same-origin read-only commercial demo** instead of Russian
-screenshots. All tenant/auth/admin routes retain frame denial. The original video
-section stays hidden until a Turkish asset exists. All six demo photos are the
+screenshots. All tenant/auth/admin routes retain frame denial. The introductory video uses the owner-supplied Turkish MP4 and its own poster,
+with the unchanged Russian-base player layout. All six demo photos are the
 existing demonstration photos from the prior project visual fixture, bundled locally.
 No Russian restaurant seed or legacy restaurant static menu is included in the
 current Turkish tree; schema migration ordering is retained.

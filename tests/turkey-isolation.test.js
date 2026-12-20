@@ -91,3 +91,31 @@ test("embedded demo preserves the mobile layout viewport across frame sizes",()=
  assert.match(html,/transform-origin:top left/);
  assert.match(html,/stopDemoResize\(\)/);
 });
+
+test("Turkish intro video and poster are local assets served by Worker with range headers preserved",async()=>{
+ const html=read("public/platform-info.html");
+ assert.match(html,/<section class="story-section intro-video"/);
+ assert.match(html,/<video id="intro-video" controls playsinline preload="none" poster="\/intro-video-poster.jpg"/);
+ assert.match(html,/<source src="\/intro-video.mp4" type="video\/mp4"/);
+ assert.match(html,/Videoyu izle/);
+ assert.doesNotMatch(html,/data-pending="tr-intro-video"/);
+ const video=readFileSync(new URL("public/intro-video.mp4",root));
+ const poster=readFileSync(new URL("public/intro-video-poster.jpg",root));
+ assert.equal(video.subarray(4,8).toString(),"ftyp");
+ assert.equal(poster[0],255);assert.equal(poster[1],216);
+ const env={ASSETS:{fetch:async req=>{
+  const path=new URL(req.url).pathname;
+  if(path==="/intro-video-poster.jpg")return new Response(req.method==="HEAD"?null:poster,{headers:{"content-type":"image/jpeg"}});
+  assert.equal(path,"/intro-video.mp4");
+  if(req.headers.get("range")==="bytes=0-31")return new Response(video.subarray(0,32),{status:206,headers:{"content-type":"video/mp4","content-range":"bytes 0-31/"+video.length,"accept-ranges":"bytes"}});
+  return new Response(req.method==="HEAD"?null:video,{headers:{"content-type":"video/mp4","content-length":String(video.length)}});
+ }}};
+ const response=await worker.fetch(new Request("https://example.test/intro-video.mp4",{headers:{range:"bytes=0-31"}}),env);
+ assert.equal(response.status,206);assert.equal(response.headers.get("content-range"),"bytes 0-31/"+video.length);
+ assert.equal((await response.arrayBuffer()).byteLength,32);
+ const head=await worker.fetch(new Request("https://example.test/intro-video.mp4",{method:"HEAD"}),env);
+ assert.equal(head.status,200);assert.equal(head.headers.get("content-type"),"video/mp4");
+ assert.equal((await head.arrayBuffer()).byteLength,0);
+ const image=await worker.fetch(new Request("https://example.test/intro-video-poster.jpg"),env);assert.equal(image.status,200);
+ assert.equal(image.headers.get("content-type"),"image/jpeg");
+});

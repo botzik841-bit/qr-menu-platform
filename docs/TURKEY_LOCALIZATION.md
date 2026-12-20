@@ -27,7 +27,7 @@ Previous Turkish branch at 60e1a4122f15b09941f9c0d5687759eb523080d7 is retained.
   the actual browser audit could not launch. The new local-only audit is checked
   in for later execution, and visual layout/fonts have not been verified by rendering.
   The five CSS blocks were compared directly against the Russian base.
-- Turkey prices, WhatsApp/Instagram, Turkish intro video, privacy/terms and
+- Turkey prices, WhatsApp/Instagram, privacy/terms and
   actual separate free-tier resources require owner approval or configuration
   before launch. Do not deploy, including previews, yet.
 

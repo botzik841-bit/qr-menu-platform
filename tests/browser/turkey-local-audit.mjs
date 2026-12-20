@@ -1,5 +1,6 @@
 // Local-only Turkish UI regression audit. No network, no Cloudflare account.
 import assert from "node:assert/strict";
+import {randomBytes} from "node:crypto";
 import {createServer} from "node:http";
 import {readFile,mkdir} from "node:fs/promises";
 import {join,extname} from "node:path";
@@ -8,17 +9,19 @@ import worker from "../../src/index.js";
 import {commercialDemo} from "../../src/commercial-demo.js";
 import {sqliteTestProxy} from "../sqlite-d1-test-adapter.mjs";
 const themes=["luxury","minimal","modern","warm","cartel","bistro"], widths=[320,375,390,430,1280];
+// Generate ephemeral, local-only fixture credentials per run.
+const fixturePassword=randomBytes(24).toString("hex");
 const {env:local,dispose}=sqliteTestProxy();
 const root=join(process.cwd(),"public");
-const mime={".html":"text/html;charset=utf-8",".jpg":"image/jpeg",".png":"image/png",".webp":"image/webp",".svg":"image/svg+xml",".js":"text/javascript"};
-const env={...local,MARKET:"TR",ADMIN_TOKEN:"test-admin-token-0123456789-abcdefghijklmnop",ADMIN_AUTH_RATE_LIMITER:{limit:async()=>({success:true})},ASSETS:{async fetch(req){
+const mime={".html":"text/html;charset=utf-8",".jpg":"image/jpeg",".png":"image/png",".webp":"image/webp",".svg":"image/svg+xml",".js":"text/javascript",".mp4":"video/mp4"};
+const env={...local,MARKET:"TR",ADMIN_TOKEN:randomBytes(32).toString("hex"),ADMIN_AUTH_RATE_LIMITER:{limit:async()=>({success:true})},ASSETS:{async fetch(req){
  let path=new URL(req.url).pathname;
  if(["/menu","/platform-info","/login","/dashboard","/platform-admin"].includes(path))path+=".html";
  if(path==="/demo/")path="/demo/index.html";
  if(!/^\/[a-zA-Z0-9_./-]+$/.test(path)||path.includes(".."))return new Response("",{status:404});
  try{const data=await readFile(join(root,path));return new Response(req.method==="HEAD"?null:data,{headers:{"content-type":mime[extname(path)]||"application/octet-stream"}})}catch{return new Response("",{status:404});}
 }}};
-const created=await worker.fetch(new Request("http://localhost/api/admin/onboard",{method:"POST",headers:{"authorization":"Bearer "+env.ADMIN_TOKEN,"content-type":"application/json"},body:JSON.stringify({slug:"turkey-test",name:"Test Restoranı",email:"owner@example.test",password:"local-password-123",offer_version:3,plan_key:"business"})}),env);
+const created=await worker.fetch(new Request("http://localhost/api/admin/onboard",{method:"POST",headers:{"authorization":"Bearer "+env.ADMIN_TOKEN,"content-type":"application/json"},body:JSON.stringify({slug:"turkey-test",name:"Test Restoranı",email:"owner@example.test",password:fixturePassword,offer_version:3,plan_key:"business"})}),env);
 assert.equal(created.status,201);
 const menu=await worker.fetch(new Request("http://localhost/api/admin/restaurants/turkey-test/menu",{method:"PUT",headers:{"authorization":"Bearer "+env.ADMIN_TOKEN,"content-type":"application/json"},body:JSON.stringify({sections:[{id:"food",title:"Yemekler",group:"kitchen",items:[["Izgara tavuk",200],["İçli köfte",150]]}]})}),env);
 assert.equal(menu.status,200);
@@ -88,6 +91,12 @@ try{
    await page.goto(origin+"/");await page.locator(".real-menu-image").waitFor();
    assert.equal(await page.locator("html").getAttribute("lang"),"tr");
    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true,"landing width "+width);
+   assert.equal(await page.locator(".intro-video").isVisible(),true);
+   const video=page.locator("#intro-video");
+   assert.equal(await video.getAttribute("poster"),"/intro-video-poster.jpg");
+   assert.equal(await video.locator("source").getAttribute("src"),"/intro-video.mp4");
+   const videoBox=await video.boundingBox();assert.ok(videoBox&&videoBox.width<=width&&Math.abs(videoBox.width/videoBox.height-16/9)<0.05);
+   if(width===390){await page.locator(".intro-video__play").click();await page.waitForFunction(()=>document.querySelector("#intro-video").currentTime>0,{},{timeout:15000});await video.evaluate(v=>v.pause());}
    await page.waitForFunction(()=>document.querySelector("#contact-note")?.textContent.includes("henüz hazır değil"));
    await page.frameLocator(".real-menu-image").locator(".dish").first().waitFor();
    for(const theme of themes){
@@ -106,7 +115,7 @@ try{
    if(width===390)await page.screenshot({path:"artifacts/turkey-visual/landing-390.png",fullPage:true});
  }
  await page.setViewportSize({width:390,height:844});await page.goto(origin+"/login");
- await page.locator("#email").fill("owner@example.test");await page.locator("#password").fill("local-password-123");await page.locator("button[type=submit],#form button").click();
+ await page.locator("#email").fill("owner@example.test");await page.locator("#password").fill(fixturePassword);await page.locator("button[type=submit],#form button").click();
  await page.waitForURL("**/dashboard");await page.locator(".section-nav").waitFor();
  assert.equal(await page.locator("html").getAttribute("lang"),"tr");
  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true,"dashboard overflow");
