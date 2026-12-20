@@ -690,15 +690,42 @@ function buildMini(menu,theme){
 const heroButtons=[...document.querySelectorAll("[data-hero-theme]")],heroPreview=document.querySelector("#hero-preview"),heroOpen=document.querySelector("#hero-open");
 const demoResults=new Map();let activeDemo="luxury",activeTour="menu",run=null,ready=false;
 function demoHref(theme){return run?"/preview-"+theme+"-"+run:"/platform/demo/"+theme;}
+// Render the real menu at a normal mobile viewport and scale only its display.
+const DEMO_VIEWPORT_WIDTH=390;
+let demoResizeObserver=null;
+function phonePreviewGeometry(width,height){
+ if(width<=0||height<=0)return null;
+ const scale=width/DEMO_VIEWPORT_WIDTH;
+ return {width:DEMO_VIEWPORT_WIDTH,height:height/scale,scale};
+}
+function fitDemoPhone(){
+ const screen=heroPreview.querySelector(".real-phone-screen"),frame=screen?.querySelector(".real-menu-image");
+ if(!frame)return;
+ const geometry=phonePreviewGeometry(screen.clientWidth,screen.clientHeight);
+ if(!geometry)return;
+ frame.style.width=geometry.width+"px";
+ frame.style.height=geometry.height+"px";
+ frame.style.transform="scale("+geometry.scale+")";
+}
+function stopDemoResize(){demoResizeObserver?.disconnect();demoResizeObserver=null;}
+window.addEventListener("resize",fitDemoPhone);
 function renderDemo(theme){
  if(activeTour!=="menu")return;
  heroOpen.href=demoHref(theme);
  const path="/platform/embed/"+encodeURIComponent(theme);
  const current=heroPreview.querySelector(".real-menu-image");
  if(current&&current.getAttribute("src")===path)return;
- const device=node("div","real-phone"),picture=node("iframe","real-menu-image");
+ stopDemoResize();
+ const device=node("div","real-phone"),screen=node("div","real-phone-screen"),picture=node("iframe","real-menu-image");
+ screen.style.cssText="position:relative;width:100%;height:100%;overflow:hidden";
  picture.title="Menü tasarımı "+theme;picture.setAttribute("sandbox","allow-scripts allow-same-origin");picture.src=path;
- device.append(picture);heroPreview.replaceChildren(device);heroPreview.setAttribute("aria-busy","false");
+ picture.style.cssText="position:absolute;inset:0 auto auto 0;width:390px;max-width:none;transform-origin:top left";
+ screen.append(picture);device.append(screen);heroPreview.replaceChildren(device);
+ screen.style.borderRadius=getComputedStyle(picture).borderRadius;
+ picture.style.borderRadius="0";
+ fitDemoPhone();
+ if("ResizeObserver" in window){demoResizeObserver=new ResizeObserver(fitDemoPhone);demoResizeObserver.observe(screen);}
+ heroPreview.setAttribute("aria-busy","false");
 }
 function updateHero(theme){
  activeDemo=theme;heroOpen.href=demoHref(theme);heroButtons.forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.heroTheme===theme)));renderDemo(theme);
@@ -715,6 +742,7 @@ const tourButtons=[...document.querySelectorAll("[data-tour]")];
 function showTour(mode){
  activeTour=mode;tourButtons.forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.tour===mode)));
  if(mode==="menu"){const card=document.querySelector("#demos");card.classList.remove("insights-animate");void card.offsetWidth;card.classList.add("insights-animate");renderDemo(activeDemo);return;}
+ stopDemoResize();
  heroPreview.setAttribute("aria-busy","false");
  const panel=node("div","tour-screen");
  if(mode==="edit"){

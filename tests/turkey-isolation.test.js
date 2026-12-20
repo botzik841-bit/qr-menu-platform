@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {readFileSync,existsSync,readdirSync} from "node:fs";
 import {createHash} from "node:crypto";
-import {Script} from "node:vm";
+import {Script,runInNewContext} from "node:vm";
 import worker from "../src/index.js";
 import {commercialDemo} from "../src/commercial-demo.js";
 const root=new URL("../",import.meta.url);
@@ -74,4 +74,20 @@ test("local-only worker-first routing serves QR bundle and canonical pages witho
  assert.deepEqual(requested,["/qr-code.js","/login","/dashboard","/platform-admin","/demo/"]);
  const missing=await worker.fetch(new Request("https://example.test/commercial-demo-photos/dish-1.jpg"),env);
  assert.equal(missing.status,404);assert.equal(missing.headers.get("location"),null);
+});
+
+// The phone uses a 390px layout even when its on-page frame is much narrower.
+test("embedded demo preserves the mobile layout viewport across frame sizes",()=>{
+ const html=read("public/platform-info.html");
+ const snippet=html.slice(html.indexOf("const DEMO_VIEWPORT_WIDTH="),html.indexOf("function fitDemoPhone()"));
+ const fit=runInNewContext(snippet+";phonePreviewGeometry");
+ for(const [width,height] of [[180,400],[220,460],[260,500],[296,560],[390,700]]){
+  const g=fit(width,height);assert.equal(g.width,390);
+  assert.ok(Math.abs(g.width*g.scale-width)<0.001);
+  assert.ok(Math.abs(g.height*g.scale-height)<0.001);
+ }
+ assert.equal(fit(0,400),null);
+ assert.match(html,/new ResizeObserver\(fitDemoPhone\)/);
+ assert.match(html,/transform-origin:top left/);
+ assert.match(html,/stopDemoResize\(\)/);
 });

@@ -90,6 +90,15 @@ try{
    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true,"landing width "+width);
    await page.waitForFunction(()=>document.querySelector("#contact-note")?.textContent.includes("henüz hazır değil"));
    await page.frameLocator(".real-menu-image").locator(".dish").first().waitFor();
+   for(const theme of themes){
+    await page.locator('[data-hero-theme="'+theme+'"]').click();
+    const embedded=page.frameLocator(".real-menu-image");
+    await embedded.locator(".dish").first().waitFor();
+    assert.equal(await embedded.locator("html").evaluate(()=>innerWidth),390,"embedded viewport: "+theme+" at "+width);
+    assert.equal(await embedded.locator("html").evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true,"embedded menu overflow: "+theme+" at "+width);
+    const geometry=await page.locator(".real-menu-image").evaluate(frame=>({w:frame.getBoundingClientRect().width,available:frame.parentElement.clientWidth}));
+    assert.ok(Math.abs(geometry.w-geometry.available)<2,"scaled frame fits");
+   }
    await page.locator("[data-tour=edit]").click();await page.locator("#tour-price").waitFor();
    await page.locator("#tour-price").fill("123");await page.locator(".demo-action").click();
    assert.match(await page.locator(".mini-price").first().innerText(),/123\s*₺/);
