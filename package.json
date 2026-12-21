@@ -6,9 +6,11 @@
     "dev": "wrangler dev --local --ip 127.0.0.1",
     "deploy:preview": "node -e \"console.error('Turkey hosting is not authorized');process.exit(1)\"",
     "deploy": "node -e \"console.error('Turkey hosting is not authorized');process.exit(1)\"",
-    "test": "node --test",
+    "test": "node --test tests/*.test.js backup-worker/*.test.js backup-worker/src/*.test.js",
     "build": "node scripts/build-commercial-demo-photos.mjs && esbuild src/qr-client.js --bundle --minify --format=iife --outfile=public/qr-code.js",
-    "test:browser": "node tests/browser/turkey-local-audit.mjs"
+    "test:browser": "node tests/browser/turkey-local-audit.mjs",
+    "test:customer": "node tests/browser/turkey-customer-audit.mjs",
+    "test:monitor-runtime": "node scripts/test-availability-runtime.mjs"
   },
   "devDependencies": {
     "wrangler": "^4.50.0",

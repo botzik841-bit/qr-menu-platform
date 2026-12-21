@@ -14,14 +14,14 @@ test("Turkey config has no live infrastructure or deployment workflows",()=>{
  assert.equal(c.workers_dev,false);assert.equal(c.preview_urls,false);
  assert.equal(c.d1_databases[0].database_id,"00000000-0000-4000-8000-000000000000");
  assert.equal(c.d1_databases[0].remote,false);assert.equal(c.r2_buckets[0].remote,false);
- assert.equal(c.vars.PUBLIC_WHATSAPP,"");assert.equal(c.vars.PUBLIC_INSTAGRAM,"");
+ assert.equal(c.vars.PUBLIC_WHATSAPP,"");assert.equal(c.vars.PUBLIC_INSTAGRAM,"qr.menu.turkiye");
  assert.ok(!existsSync(new URL(".github/workflows",root))||readdirSync(new URL(".github/workflows",root)).length===0);
  assert.ok(!existsSync(new URL("wrangler.production.jsonc",root)));
  assert.ok(!existsSync(new URL("wrangler.preview.jsonc",root)));
  assert.doesNotMatch(read("migrations/0002_seed_cartel.sql"),/INSERT\s+INTO/i);
  assert.ok(!existsSync(new URL("public/menus/cartel.json",root)));
 });
-test("five local screens have Turkish labels and preserve all approved base CSS",()=>{
+test("five local screens have Turkish labels and preserve approved CSS with verified Turkish mobile fixes",()=>{
  const styles=CSS_HASHES;
  for(const [f,hash] of Object.entries(styles)){
   const html=read("public/"+f+".html");
@@ -55,7 +55,7 @@ test("read-only embed uses Turkish demo data; only the exact demo route allows s
 });
 
 const CSS_HASHES={
-  "dashboard": "b16bf538066e9146f42aafbf84c07e5c333a4343cc53dfbde20849bbc3e55a3b",
+  "dashboard": "d4963e03b31ef3428980bb9ce90d8a99bdc54f5046f7ba304d61f6572de46843",
   "menu": "452c744d1e44c56c9bdb3898c99136a74788b86f241991be351925d0322700e3",
   "login": "0e2165fc9a46220cc6ad4e54379baf75854106178f2623eecb73d0d153d81426",
   "platform-admin": "b46141764cda2cbba66b4cd3d8a523c42ef9450997bdc15ec73eedecb34ef914",
@@ -118,4 +118,10 @@ test("Turkish intro video and poster are local assets served by Worker with rang
  assert.equal((await head.arrayBuffer()).byteLength,0);
  const image=await worker.fetch(new Request("https://example.test/intro-video-poster.jpg"),env);assert.equal(image.status,200);
  assert.equal(image.headers.get("content-type"),"image/jpeg");
+});
+
+test("Turkish contact exposes only the approved Instagram handle",async()=>{
+ const c=JSON.parse(read("wrangler.jsonc"));
+ const r=await worker.fetch(new Request("https://example.test/api/platform/contact"),c.vars);
+ assert.deepEqual(await r.json(),{whatsapp:null,instagram:"qr.menu.turkiye",demo_run:null});
 });

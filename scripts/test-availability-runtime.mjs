@@ -25,7 +25,8 @@ try {
  const worker=await mf.getWorker();
  const result=await worker.scheduled({cron:"7,22,37,52 * * * *"});
  console.log("Scheduled runtime result:",JSON.stringify(result));
- assert.equal(result.outcome,"ok");
+ // No Turkish deployment target is authorized: the actual scheduled handler must fail closed.
+ assert.equal(result.outcome,"exception");
  const http=await mf.dispatchFetch("http://localhost/");
  assert.equal(http.status,404);
 } finally {await mf.dispose();}

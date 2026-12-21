@@ -93,8 +93,8 @@ export async function readMenuAnalytics(env,restaurant,days,now=new Date()) {
   }
   const result={level,timezone,days,total,daily:dates,hourly:hours};
   if(level==="advanced"){
-    const categories=await env.DB.prepare("SELECT a.subject_id AS id,COALESCE(c.title,'Удалённая категория') AS name,SUM(a.count) AS count FROM menu_analytics a LEFT JOIN categories c ON c.restaurant_id = a.restaurant_id AND c.id = a.subject_id WHERE a.restaurant_id = ?1 AND a.day >= ?2 AND a.day <= ?3 AND a.kind = 'category' GROUP BY a.subject_id,c.title ORDER BY count DESC,a.subject_id LIMIT 10").bind(restaurant.id,start,today).all();
-    const dishes=await env.DB.prepare("SELECT a.subject_id AS id,COALESCE(d.name,'Удалённое блюдо') AS name,SUM(a.count) AS count FROM menu_analytics a LEFT JOIN dishes d ON d.restaurant_id = a.restaurant_id AND d.id = a.subject_id WHERE a.restaurant_id = ?1 AND a.day >= ?2 AND a.day <= ?3 AND a.kind = 'cart_add' GROUP BY a.subject_id,d.name ORDER BY count DESC,a.subject_id LIMIT 10").bind(restaurant.id,start,today).all();
+    const categories=await env.DB.prepare("SELECT a.subject_id AS id,COALESCE(c.title,'Silinen kategori') AS name,SUM(a.count) AS count FROM menu_analytics a LEFT JOIN categories c ON c.restaurant_id = a.restaurant_id AND c.id = a.subject_id WHERE a.restaurant_id = ?1 AND a.day >= ?2 AND a.day <= ?3 AND a.kind = 'category' GROUP BY a.subject_id,c.title ORDER BY count DESC,a.subject_id LIMIT 10").bind(restaurant.id,start,today).all();
+    const dishes=await env.DB.prepare("SELECT a.subject_id AS id,COALESCE(d.name,'Silinen ürün') AS name,SUM(a.count) AS count FROM menu_analytics a LEFT JOIN dishes d ON d.restaurant_id = a.restaurant_id AND d.id = a.subject_id WHERE a.restaurant_id = ?1 AND a.day >= ?2 AND a.day <= ?3 AND a.kind = 'cart_add' GROUP BY a.subject_id,d.name ORDER BY count DESC,a.subject_id LIMIT 10").bind(restaurant.id,start,today).all();
     result.previous_total=previousTotal;result.categories=categories.results||[];result.cart_additions=dishes.results||[];
   }
   return result;
