@@ -10,7 +10,8 @@
     "build": "node scripts/build-commercial-demo-photos.mjs && esbuild src/qr-client.js --bundle --minify --format=iife --outfile=public/qr-code.js",
     "test:browser": "node tests/browser/turkey-local-audit.mjs",
     "test:customer": "node tests/browser/turkey-customer-audit.mjs",
-    "test:monitor-runtime": "node scripts/test-availability-runtime.mjs"
+    "test:monitor-runtime": "node scripts/test-availability-runtime.mjs",
+    "test:recovery": "node scripts/turkey-recovery-drill.mjs"
   },
   "devDependencies": {
     "wrangler": "^4.50.0",

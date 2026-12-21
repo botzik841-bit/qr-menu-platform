@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { readFileSync, existsSync } from "node:fs";
 import { Script } from "node:vm";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
@@ -203,11 +203,18 @@ test("cart controls preserve right-aligned dish prices and are manageable by pla
   assert.match(menu, /plus\.disabled=qty>=99/);
 });
 
-test("preview theme demos assign BUSINESS and verify the cart calculator", () => {
-  const script = readFileSync(join(root, "scripts", "preview-theme-demos.mjs"), "utf8");
-  assert.match(script, /plan_key: "business"/);
-  assert.match(script, /cart_enabled !== true/);
-  assert.match(script, /Number\.isInteger\(dish\[7\]\)/);
+test("Russian operational runbooks and legacy preview provisioners are absent from the Turkish branch", () => {
+  for (const file of [
+    "backup-worker/INITIAL-BACKUP-TRIGGER.md", "docs/DEMO_RUNBOOK.md",
+    "docs/OPERATIONS_RECOVERY.md", "docs/availability-and-storage.md",
+    "docs/backup-frequency-policy.md", "docs/commercial-launch-checklist.md",
+    "docs/d1-backup-r2.md", "docs/d1-backup-worker.md",
+    "docs/first-client-pilot-runbook.md", "docs/first-customer-pilot.md",
+    "docs/privacy-policy-draft.ru.md", "scripts/preview-e2e.mjs",
+    "scripts/preview-theme-demos.mjs"
+  ]) {
+    assert.equal(existsSync(join(root, file)), false, file);
+  }
 });
 
 

@@ -21,6 +21,7 @@ Wrangler commands, copy existing secrets, or add live IDs before explicit approv
 - `npm test` runs the Wrangler-based integration and unit tests.
 - `QR_TEST_SQLITE=1 node --test tests/admin.test.js` uses the optional local
   SQLite test adapter instead of Wrangler; not a D1 runtime test.
+- `npm run test:recovery` runs an isolated local D1/R2 restoration drill using disposable data. See docs/TURKEY_LOCAL_OPERATIONS.md.
 - `npm run test:browser` runs the Turkish local browser suite with a Playwright
   Chromium install (or set CHROMIUM_PATH to an installed executable).
 
@@ -41,8 +42,10 @@ The original legacy billing implementation remains for regression testing, not u
 in the Turkish market. New menu currency defaults to ₺ and timezone to Europe/Istanbul.
 The approved Turkish Instagram handle is configured; WhatsApp remains unset.
 
-Prior Russian operational docs and backup implementation are historical reference only.
-They do not authorize running any Russian operations from this branch.
+Russian deployment, backup and recovery runbooks and obsolete preview provisioners
+are not included in this Turkish branch. They remain in Russian Git history.
+Retained generic backup implementations and technical notes are reference/test code only,
+not permission to configure or run a remote backup. See docs/TURKEY_LOCAL_OPERATIONS.md.
 See docs/TURKEY_LOCALIZATION.md for verification scope and launch blockers.
 
 ## Turkey commercial preparation (not publishable)
@@ -50,3 +53,4 @@ See docs/TURKEY_LOCALIZATION.md for verification scope and launch blockers.
 - The QR section offers a separate A4 price-list page based on the public menu snapshot, free in every tier; it is not a substitute for the restaurant’s own compliance checks.
 - See docs/TURKEY_COMMERCIAL_PREP.md for pricing recommendations and no-spend launch gates.
 - See docs/TURKEY_LEGAL_DRAFTS.md for unpublished Turkish draft documents; do not put them in public assets until reviewed and completed.
+- See docs/TURKEY_RESTAURANT_GUIDE.md for the unpublished Turkish owner quick-start guide.
