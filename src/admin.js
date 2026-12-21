@@ -195,7 +195,8 @@ async function onboardRestaurant(request, env) {
   const body = await readJsonObject(request);
   const slug = slugOf(body.slug);
   const name = text(body.name, "name", { max: 80, required: true });
-  const version=body.offer_version===undefined?1:body.offer_version;
+  const version=body.offer_version===undefined?(env.MARKET==="TR"?3:1):body.offer_version;
+  if(env.MARKET==="TR"&&version!==3)throw invalid("offer_version","Türkiye için yalnızca güncel paketler kullanılabilir.");
   const plan=getPlan(body.plan_key===undefined?(version===3?"free":"start"):body.plan_key,version);
   if(!plan)throw invalid("plan_key","Invalid plan or offer version");
   const templateKey = body.template_key === undefined ? "minimal" : body.template_key;
@@ -245,7 +246,8 @@ async function createRestaurant(request, env) {
   const body = await readJsonObject(request);
   const slug = slugOf(body.slug);
   const name = text(body.name, "name", { max: 80, required: true });
-  const version=body.offer_version===undefined?1:body.offer_version;
+  const version=body.offer_version===undefined?(env.MARKET==="TR"?3:1):body.offer_version;
+  if(env.MARKET==="TR"&&version!==3)throw invalid("offer_version","Türkiye için yalnızca güncel paketler kullanılabilir.");
   const plan=getPlan(body.plan_key===undefined?(version===3?"free":"start"):body.plan_key,version);
   if(!plan)throw invalid("plan_key","Invalid plan or offer version");
   const templateKey = body.template_key === undefined ? "minimal" : body.template_key;
@@ -488,11 +490,6 @@ export async function handleAdmin(request, env, path) {
       if (parts.length === 1) {
         if(method==="GET"){
           const data=await listRestaurants(env,new URL(request.url));
-          if(env.MARKET==="TR"&&!data.error){
-          data.summary.monthly_expected_rub=null;data.summary.received_rub=null;
-          for(const row of data.restaurants){row.connection_rub=row.plan_key==="free"?0:null;row.monthly_rub=row.plan_key==="free"?0:null;}
-          data.billing_pending=true;
-          }
           return json(data,data.error?422:200);
         }
         if (method !== "POST") throw new HttpError(405, "method_not_allowed", "Use POST", { headers: { allow: "POST" } });
@@ -507,7 +504,6 @@ export async function handleAdmin(request, env, path) {
       if(parts.length===3&&parts[2]==="billing"){
         if(method==="GET"){
           const data=await restaurantBilling(env,slug);
-          if(data&&env.MARKET==="TR"){data.connection_rub=data.plan_key==="free"?0:null;data.monthly_rub=data.plan_key==="free"?0:null;data.billing_pending=true;}
           return data?json(data):json({error:"restaurant_not_found"},404);
         }
         if(method==="POST"){

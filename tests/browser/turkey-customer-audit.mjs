@@ -39,6 +39,7 @@ try{
  const page=await context.newPage();page.on("pageerror",e=>errors.push(e.message));
  await mkdir("artifacts/turkey-customer",{recursive:true});
  await page.goto(origin+"/platform-admin");
+ assert.equal(await page.locator('#template option[value="bistro"]').count(),1);
  await page.locator("#token").fill(env.ADMIN_TOKEN);
  await page.locator("#name").fill("Sakarya Çınar");
  await page.locator("#slug").fill("sakarya-test");
@@ -56,7 +57,7 @@ try{
  await page.getByRole("button",{name:"＋ Kategori ekle"}).click();
  await page.getByLabel("Kategori adı").fill("Sıcak yemekler");
  await page.getByRole("button",{name:"＋ Ürün ekle"}).click();
- await page.getByLabel("Ürün",{exact:true}).fill("İçli köfte");await page.getByLabel("Fiyat",{exact:true}).fill("125,50");
+ await page.getByLabel("Ürün",{exact:true}).fill("İçli köfte");await page.getByLabel("Fiyat",{exact:true}).fill("1.250,50 ₺");
  await page.getByLabel("Açıklama",{exact:true}).fill("Test açıklaması");
  await page.locator("#save-menu-button").click();
  await page.waitForFunction(()=>document.querySelector("#status")?.textContent.includes("Menü kaydedildi"));
@@ -72,8 +73,15 @@ try{
  const guest=await context.newPage();guest.on("pageerror",e=>errors.push(e.message));
  await guest.goto(origin+"/sakarya-test");await guest.locator(".dish").first().waitFor();
  assert.match(await guest.locator(".dish").first().innerText(),/İçli köfte/);assert.equal(await guest.locator("html").getAttribute("data-template"),"luxury");await guest.locator(".dish-photo").first().evaluate(img=>img.decode());
- assert.match(await guest.locator(".price").first().innerText(),/125[,.]5(?:0)?.*₺/);
- await guest.locator(".cart-stepper-plus").first().click();assert.match(await guest.locator("#cart-bar-total").innerText(),/125[,.]5.*₺/);
+ assert.match(await guest.locator(".price").first().innerText(),/^1\.250,5(?:0)? ₺$/);
+ await guest.locator(".cart-stepper-plus").first().click();assert.match(await guest.locator("#cart-bar-total").innerText(),/^1\.250,5(?:0)? ₺$/);
+ await guest.locator(".cart-stepper-plus").first().click();assert.match(await guest.locator("#cart-bar-total").innerText(),/^2\.501 ₺$/);
+ await page.locator('[data-view="menu"]').click();
+ await page.locator("#editor-tools summary").click();
+ await page.getByLabel("Hesaplama yöntemi").selectOption("amount");
+ await page.getByLabel("İşaretli değişim").fill("10");
+ await page.getByRole("button",{name:"Fiyatları hesapla"}).click();
+ await page.getByText("1.250,50 ₺ → 1261 ₺",{exact:true}).waitFor();
  await page.locator('[data-view="qr"]').click();await page.getByRole("button",{name:"QR indir (PNG)"}).waitFor();
  await page.waitForFunction(()=>!Array.from(document.querySelectorAll("button")).find(x=>x.textContent==="QR indir (PNG)").disabled);
  const [download]=await Promise.all([page.waitForEvent("download"),page.getByRole("button",{name:"QR indir (PNG)"}).click()]);
@@ -86,7 +94,7 @@ try{
  await priceList.locator("body[data-ready=true]").waitFor();
  assert.equal(await priceList.locator("#restaurant").innerText(),"Sakarya Çınar");
  assert.match(await priceList.locator(".row").first().innerText(),/İçli köfte/);
- assert.match(await priceList.locator(".price").first().innerText(),/125,50 ₺/);
+ assert.match(await priceList.locator(".price").first().innerText(),/^1\.250,50 ₺$/);
  assert.equal(await priceList.locator("#print").isEnabled(),true);
  await priceList.emulateMedia({media:"print"});
  assert.equal(await priceList.locator(".toolbar").isVisible(),false);

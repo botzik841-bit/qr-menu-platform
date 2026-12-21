@@ -1322,3 +1322,42 @@ test("Turkey keeps payment recording disabled until local prices are approved",a
  assert.equal(response.status,409);
  assert.equal((await response.json()).error,"turkish_billing_pending");
 });
+
+test("TR provisioning defaults to offer v3, blocks old offers and enforces FREE caps",async()=>{
+ const e={...env,MARKET:"TR"},opts={e};
+ const created=await call("POST","/api/admin/restaurants",{slug:"tr-default-create",name:"Test Kafe"},opts);
+ assert.equal(created.status,201);const r=(await created.json()).restaurant;
+ assert.equal(r.plan_key,"free");assert.equal(r.offer_version,3);assert.equal(r.dish_limit,15);assert.equal(r.currency,"₺");
+ const owner={slug:"tr-default-owner",name:"Test Kafe",email:"tr-default-owner@example.invalid",password:"tr-test-password-1234"};
+ const onboard=await call("POST","/api/admin/onboard",owner,opts);assert.equal(onboard.status,201);assert.equal((await onboard.json()).restaurant.plan_key,"free");
+ for(const route of ["/api/admin/restaurants","/api/admin/onboard"]){
+  const rejected=await call("POST",route,{...owner,slug:"tr-legacy-blocked",offer_version:1,plan_key:"start"},opts);
+  assert.equal(rejected.status,422);assert.equal((await rejected.json()).field,"offer_version");
+  assert.equal(await e.DB.prepare("SELECT id FROM restaurants WHERE slug='tr-legacy-blocked'").first(),null);
+ }
+ const admin="/api/admin/restaurants/tr-default-create";
+ assert.equal((await call("PUT",admin+"/cart",{enabled:true},opts)).status,409);
+ assert.equal((await call("PUT",admin+"/analytics",{level:"basic"},opts)).status,409);
+ const over=await call("PUT",admin+"/menu",{sections:[{id:"test",title:"Yemekler",items:Array.from({length:16},(_,i)=>["Ürün "+i,100])}]},opts);
+ assert.equal(over.status,409);assert.equal((await over.json()).error,"dish_limit_exceeded");
+ assert.equal((await (await call("GET","/api/public/tr-default-create/menu",undefined,opts)).json()).sections.length,0);
+ const start=await call("POST","/api/admin/restaurants",{slug:"tr-bistro-create",name:"Bistro",plan_key:"start",template_key:"bistro"},opts);
+ assert.equal(start.status,201);const sr=(await start.json()).restaurant;assert.equal(sr.cart_enabled,true);assert.equal(sr.dish_limit,100);
+});
+
+test("TR directory and billing ignore legacy ledger data, use Istanbul date, and never record a payment",async()=>{
+ const e={...env,MARKET:"TR"},opts={e};
+ // The earlier legacy fixture has payments; TR must not leak any old receipt.
+ const legacy=await restaurantBilling(env,"billing-test");
+ assert.ok(legacy&&legacy.payments.length>0);
+ const tr=await restaurantBilling(e,"billing-test",new Date("2026-12-20T22:30:00Z"));
+ assert.equal(tr.today,"2026-12-21");assert.deepEqual(tr.payments,[]);assert.equal(tr.service_until,null);assert.equal(tr.monthly_rub,null);
+ assert.equal(tr.billing_status,"untracked");
+ const list=await listRestaurants(e,new URL("https://example.test/?status=paid"));
+ assert.deepEqual(list.restaurants,[]);assert.equal(list.summary.received_rub,null);assert.equal(list.summary.monthly_expected_rub,null);
+ const free=await listRestaurants(e,new URL("https://example.test/?status=free&q=tr-default-create"));
+ assert.equal(free.restaurants.length,1);assert.equal(free.restaurants[0].monthly_rub,0);
+ const details=await call("GET","/api/admin/restaurants/billing-test/billing",undefined,opts);
+ assert.equal(details.status,200);assert.deepEqual((await details.json()).payments,[]);
+ assert.deepEqual(await recordPayment(e,"billing-test",{}),{error:"turkish_billing_pending",status:409});
+});
