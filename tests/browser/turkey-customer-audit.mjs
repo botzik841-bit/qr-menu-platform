@@ -17,7 +17,7 @@ const mime={".html":"text/html;charset=utf-8",".jpg":"image/jpeg",".png":"image/
 const objects=new Map();
 const env={...local,MEDIA:{async put(k,v){objects.set(k,new Uint8Array(v))},async get(k){return objects.has(k)?{body:objects.get(k)}:null},async delete(k){objects.delete(k)}},ANALYTICS_VIEW_LIMITER:{limit:async()=>({success:true})},ANALYTICS_ACTION_LIMITER:{limit:async()=>({success:true})},MARKET:"TR",ADMIN_TOKEN:randomBytes(32).toString("hex"),ADMIN_AUTH_RATE_LIMITER:{limit:async()=>({success:true})},ASSETS:{async fetch(req){
  let path=new URL(req.url).pathname;
- if(["/menu","/platform-info","/login","/dashboard","/platform-admin"].includes(path))path+=".html";
+ if(["/menu","/platform-info","/login","/dashboard","/platform-admin","/price-list"].includes(path))path+=".html";
  if(path==="/demo/")path="/demo/index.html";
  if(!/^\/[a-zA-Z0-9_./-]+$/.test(path)||path.includes(".."))return new Response("",{status:404});
  try{const data=await readFile(join(root,path));return new Response(req.method==="HEAD"?null:data,{headers:{"content-type":mime[extname(path)]||"application/octet-stream"}})}catch{return new Response("",{status:404});}
@@ -81,9 +81,34 @@ try{
  const [card]=await Promise.all([page.waitForEvent("download"),page.getByRole("button",{name:"Masa kartını indir (PNG)"}).click()]);
  await card.saveAs("artifacts/turkey-customer/table-card.png");
  await page.screenshot({path:"artifacts/turkey-customer/qr-panel.png",fullPage:true});
+ const [priceList]=await Promise.all([context.waitForEvent("page"),page.getByRole("link",{name:"Fiyat listesini aç / yazdır ↗"}).click()]);
+ priceList.on("pageerror",e=>errors.push(e.message));
+ await priceList.locator("body[data-ready=true]").waitFor();
+ assert.equal(await priceList.locator("#restaurant").innerText(),"Sakarya Çınar");
+ assert.match(await priceList.locator(".row").first().innerText(),/İçli köfte/);
+ assert.match(await priceList.locator(".price").first().innerText(),/125,50 ₺/);
+ assert.equal(await priceList.locator("#print").isEnabled(),true);
+ await priceList.emulateMedia({media:"print"});
+ assert.equal(await priceList.locator(".toolbar").isVisible(),false);
+ await priceList.pdf({path:"artifacts/turkey-customer/price-list.pdf",preferCSSPageSize:true});
+ await priceList.emulateMedia({media:"screen"});
+ for(const width of [320,375,390,430,1280]){
+  await priceList.setViewportSize({width,height:844});
+  assert.ok(await priceList.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),"price list overflow "+width);
+ }
+ await priceList.screenshot({path:"artifacts/turkey-customer/price-list.png",fullPage:true});
+
  await page.locator('[data-view="stop"]').click();await page.getByRole("button",{name:"Stok dışına al: İçli köfte"}).click();
  await page.locator(".stop-save").click();await page.waitForFunction(()=>document.querySelector("#status")?.textContent.includes("Menü kaydedildi"));
  await guest.reload();await guest.waitForFunction(async()=>{const data=await fetch("/api/public/sakarya-test/menu").then(r=>r.json());return data.sections.flatMap(s=>s.items).length===0&&document.querySelectorAll(".dish").length===0;});
+ await priceList.reload();await priceList.locator("#status[data-error]").waitFor();
+ assert.equal(await priceList.locator(".row").count(),0);
+ assert.equal(await priceList.locator("#print").isDisabled(),true);
+ // Failure paths must not print blank/stale data.
+ await priceList.goto(origin+"/platform/price-list?slug=unknown-tenant");
+ await priceList.locator("#status[data-error]").waitFor();assert.equal(await priceList.locator("#print").isDisabled(),true);
+ await priceList.close();
+
  await page.getByRole("button",{name:"Menüye geri al: İçli köfte"}).click();await page.locator(".stop-save").click();
  await page.waitForFunction(()=>document.querySelector("#status")?.textContent.includes("Menü kaydedildi"));
  await page.locator('[data-view="analytics"]').click();await page.locator(".analytics-summary").waitFor();

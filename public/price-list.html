@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Fiyat listesi — QR MENU CHR</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f3f5f2;color:#193d32;font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:880px;margin:auto;padding:24px 16px}
+.toolbar{display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin-bottom:16px}
+button{border:1px solid #193d32;border-radius:8px;background:#193d32;color:white;font:inherit;font-weight:650;padding:10px 16px;cursor:pointer}
+button:disabled{opacity:.5;cursor:default}a{color:inherit}
+.sheet{background:white;padding:28px 24px;border:1px solid #cad7cd;border-radius:12px}
+h1{font-size:clamp(24px,5vw,34px);line-height:1.2;overflow-wrap:anywhere;margin:0 0 8px}
+h2{font-size:19px;border-bottom:1px solid #bac8bd;margin:24px 0 0;padding-bottom:6px;break-after:avoid;overflow-wrap:anywhere}
+.meta{font-size:13px;color:#40564b;margin:0 0 12px}
+.row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,42%);gap:12px;align-items:start;padding:9px 0;border-bottom:1px solid #e3e7e4;break-inside:avoid}
+.dish{min-width:0;overflow-wrap:anywhere;font-weight:600}.price{max-width:100%;min-width:0;overflow-wrap:anywhere;text-align:right;font-variant-numeric:tabular-nums;font-weight:700}
+.weight{display:block;font-weight:400;font-size:13px;color:#40564b}
+#status{margin:12px 0;overflow-wrap:anywhere}#status[data-error]{color:#a32323}
+[hidden]{display:none!important}
+@media(max-width:390px){.sheet{padding:18px 13px}.row{gap:8px}}
+@page{size:A4 portrait;margin:15mm}
+@media print{body{background:white;color:#151d17;font-size:12pt}main{max-width:none;padding:0;margin:0}.toolbar,#status{display:none!important}.sheet{border:0;padding:0;border-radius:0}h1{font-size:22pt}h2{font-size:15pt}.meta{font-size:10pt}.row{padding:7px 0}}
+@media print{body:not([data-ready="true"]) .sheet{display:none!important}}
+</style>
+</head>
+<body>
+<main>
+<div class="toolbar"><button id="print" type="button" disabled>Yazdır / PDF kaydet</button><a id="menu-link" hidden>Misafir menüsüne dön</a></div>
+<p id="status" role="status">Fiyat listesi yükleniyor…</p>
+<article class="sheet" hidden><h1 id="restaurant"></h1><p>Fiyat listesi</p><p class="meta" id="date"></p><div id="sections"></div><p class="meta">Baskıdan önce fiyatları kontrol edin. Menü değiştiğinde bu listeyi yeniden yazdırın.</p></article>
+</main>
+<script>
+const byId=id=>document.getElementById(id);
+const el=(tag,cls,txt)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(txt!==undefined)n.textContent=txt;return n;};
+const slug=new URL(location.href).searchParams.get("slug")||"";
+const validSlug=/^[a-z0-9][a-z0-9-]{0,46}[a-z0-9]$/;
+const print=byId("print"),status=byId("status");
+const fail=message=>{status.textContent=message;status.dataset.error="true";};
+function formatPrice(value,currency){
+ if(value===null||value===undefined||String(value).trim()==="")return null;
+ const raw=String(value).trim();
+ if(/^\d+(?:[.,]\d{1,2})?$/.test(raw)){
+  const n=Number(raw.replace(",","."));
+  if(Number.isFinite(n))return new Intl.NumberFormat("tr-TR",{minimumFractionDigits:2,maximumFractionDigits:2}).format(n)+" "+currency;
+ }
+ return raw.includes(currency)||(["₺","TRY","TL"].includes(currency)&&/(?:₺|\bTRY\b|\bTL\b)/.test(raw))?raw:raw+" "+currency;
+}
+async function load(){
+ if(!validSlug.test(slug)){fail("Geçersiz menü adresi.");return;}
+ try{
+  const response=await fetch("/api/public/"+encodeURIComponent(slug)+"/menu",{cache:"no-store"});
+  if(!response.ok){fail(response.status===404?"Menü bulunamadı veya yayında değil.":"Fiyat listesi yüklenemedi. Tekrar deneyin.");return;}
+  const menu=await response.json();
+  if(!menu.restaurant||!Array.isArray(menu.sections))throw Error("invalid menu");
+  const currency=String(menu.restaurant.currency||"₺");
+  byId("restaurant").textContent=menu.restaurant.name||"Restoran";
+  document.title=byId("restaurant").textContent+" — Fiyat listesi";
+  byId("date").textContent="Liste tarihi: "+new Intl.DateTimeFormat("tr-TR",{dateStyle:"medium",timeStyle:"short",timeZone:"Europe/Istanbul"}).format(new Date());
+  byId("menu-link").href="/"+encodeURIComponent(slug);byId("menu-link").hidden=false;
+  let count=0,missing=0;
+  for(const section of menu.sections){
+   if(!section||section.visible===false||!Array.isArray(section.items))continue;
+   const items=section.items.filter(item=>Array.isArray(item)&&item[7]!==false);
+   if(!items.length)continue;
+   const group=el("section");group.append(el("h2","",section.title||""));
+   for(const item of items){
+    if(!item[0])continue;
+    const price=formatPrice(item[1],currency);if(price===null)missing++;
+    const row=el("div","row"),dish=el("div","dish",item[0]);
+    if(item[2])dish.append(el("span","weight",item[2]));
+    row.append(dish,el("div","price",price??"Fiyat belirtilmedi"));group.append(row);count++;
+   }
+   byId("sections").append(group);
+  }
+  document.querySelector(".sheet").hidden=false;
+  if(!count){fail("Yayında ürün yok. Önce menünüzü kaydedin.");return;}
+  if(missing){fail(missing+" ürünün fiyatı eksik. Yazdırmadan önce fiyatları tamamlayın.");return;}
+  document.body.dataset.ready="true";print.disabled=false;status.textContent="Yayındaki "+count+" ürün gösteriliyor. Fiyatların güncel olduğunu doğrulayın.";
+ }catch{fail("Fiyat listesi yüklenemedi. Tekrar deneyin.");}
+}
+print.addEventListener("click",()=>{if(document.body.dataset.ready==="true")window.print();});
+load();
+</script>
+</body>
+</html>

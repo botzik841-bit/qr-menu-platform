@@ -16,7 +16,7 @@ const root=join(process.cwd(),"public");
 const mime={".html":"text/html;charset=utf-8",".jpg":"image/jpeg",".png":"image/png",".webp":"image/webp",".svg":"image/svg+xml",".js":"text/javascript",".mp4":"video/mp4"};
 const env={...local,MARKET:"TR",PUBLIC_INSTAGRAM:"qr.menu.turkiye",ADMIN_TOKEN:randomBytes(32).toString("hex"),ADMIN_AUTH_RATE_LIMITER:{limit:async()=>({success:true})},ASSETS:{async fetch(req){
  let path=new URL(req.url).pathname;
- if(["/menu","/platform-info","/login","/dashboard","/platform-admin"].includes(path))path+=".html";
+ if(["/menu","/platform-info","/login","/dashboard","/platform-admin","/price-list"].includes(path))path+=".html";
  if(path==="/demo/")path="/demo/index.html";
  if(!/^\/[a-zA-Z0-9_./-]+$/.test(path)||path.includes(".."))return new Response("",{status:404});
  try{const data=await readFile(join(root,path));return new Response(req.method==="HEAD"?null:data,{headers:{"content-type":mime[extname(path)]||"application/octet-stream"}})}catch{return new Response("",{status:404});}

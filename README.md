@@ -7,7 +7,7 @@ This branch is an isolated Turkish copy based on the verified Russian platform r
 **NOT AUTHORIZED FOR HOSTING.** All deployment workflows and Russian Wrangler
 configurations have been removed from this branch. The only Wrangler configuration
 has an intentionally non-existent D1 ID, separate Turkish resource names, local-only
-bindings, no routes or Workers public URL, and no contacts. No real infrastructure
+bindings, no public routes or Workers public URL. No real infrastructure
 has been created. The deploy npm scripts deliberately stop. Do not run remote
 Wrangler commands, copy existing secrets, or add live IDs before explicit approval.
 
@@ -39,8 +39,14 @@ pending in the UI, the TR billing API does not expose legacy Russian paid
 amounts as Turkish prices, and recording payments is refused in the TR environment.
 The original legacy billing implementation remains for regression testing, not use
 in the Turkish market. New menu currency defaults to ₺ and timezone to Europe/Istanbul.
-Turkey contact values remain unset until supplied by the owner.
+The approved Turkish Instagram handle is configured; WhatsApp remains unset.
 
 Prior Russian operational docs and backup implementation are historical reference only.
 They do not authorize running any Russian operations from this branch.
 See docs/TURKEY_LOCALIZATION.md for verification scope and launch blockers.
+
+## Turkey commercial preparation (not publishable)
+
+- The QR section offers a separate A4 price-list page based on the public menu snapshot, free in every tier; it is not a substitute for the restaurant’s own compliance checks.
+- See docs/TURKEY_COMMERCIAL_PREP.md for pricing recommendations and no-spend launch gates.
+- See docs/TURKEY_LEGAL_DRAFTS.md for unpublished Turkish draft documents; do not put them in public assets until reviewed and completed.

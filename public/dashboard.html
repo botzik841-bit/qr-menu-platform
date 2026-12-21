@@ -413,7 +413,9 @@ downloadCard.onclick=()=>{
  ctx.font="36px Arial";ctx.fillText("Telefon kamerasını",620,1540);ctx.fillText("QR koduna doğrultun",620,1590);
  downloadImage(canvas.toDataURL("image/png"),qrSlug+"-table-a6.png");
 };
-if(menu.restaurant.plan_key==="free"){tableCard.hidden=true;qrActions.hidden=true;qrActions.nextElementSibling.hidden=true;qrPanel.append(el("p","muted","Hazır QR masa kartları START paketinden itibaren kullanılabilir."));}views.qr.append(qrPanel);
+if(menu.restaurant.plan_key==="free"){tableCard.hidden=true;qrActions.hidden=true;qrActions.nextElementSibling.hidden=true;qrPanel.append(el("p","muted","Hazır QR masa kartları START paketinden itibaren kullanılabilir."));}const printPricePanel=el("div","panel");
+printPricePanel.append(el("h2","","Basılı fiyat listesi"),el("p","muted","Misafirlere açık son menüden A4 fiyat listesi oluşturun. Kaydedilmemiş değişiklikler ve stok dışı ürünler dahil edilmez. QR menünün yanında güncel basılı fiyat listesini de bulundurun."));
+const priceLink=el("a","secondary","Fiyat listesini aç / yazdır ↗");priceLink.href="/platform/price-list?slug="+encodeURIComponent(current);priceLink.target="_blank";priceLink.rel="noopener noreferrer";printPricePanel.append(priceLink);views.qr.append(qrPanel,printPricePanel);
 const appearance=el("section","panel");appearance.id="menu-appearance-panel";
 appearance.append(el("h2","","Menü tasarımı"),el("p","muted","Bir şablon seçin. Önizleme değişiklikleri yayımlamaz. Kaydettikten sonra bağlantı, QR kodu, ürünler, fiyatlar ve fotoğraflar aynı kalır."));
 const templates=[["luxury","Luxury","Zarif stil","#eee4d4","#453722","#927344"],["minimal","Minimal","Sade ve temiz","#f8f8f6","#202522","#334c3e"],["modern","Modern","Modern stil","#deebf2","#203747","#28627d"],["warm","Warm","Sıcak atmosfer","#f3ecdf","#344438","#657b5c"],["cartel","Cartel","Güçlü karakter","#201a16","#f5ecdf","#ee7d45"],["bistro","Bistro","Canlı ürün ızgarası","#f4e6d0","#34241d","#af4f20"]];

@@ -97,7 +97,7 @@ test("create restaurant: validation, slug uniqueness, reserved slugs", async () 
 });
 
 test("system page slugs cannot be provisioned as permanent restaurant QR URLs", async () => {
-  for (const slug of ["dashboard", "platform-admin", "platform-info", "menu", "index"]) {
+  for (const slug of ["dashboard", "platform-admin", "platform-info", "menu", "index", "price-list"]) {
     const created = await call("POST", "/api/admin/restaurants", { slug, name: "Reserved" });
     assert.equal(created.status, 409, slug);
     assert.equal((await created.json()).error, "slug_reserved");

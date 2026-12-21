@@ -16,7 +16,7 @@ const RESERVED_SLUGS = new Set([
   "api", "admin", "demo", "media", "t", "assets", "static", "login", "logout",
   "favicon.ico", "robots.txt", "sitemap.xml", "index.html", "menus", "health",
   // Canonical static asset paths and system pages must never become restaurant QR URLs.
-  "dashboard", "platform-admin", "platform-info", "menu", "index", "cartel"
+  "dashboard", "platform-admin", "platform-info", "menu", "index", "cartel", "price-list"
 ]);
 // Cartel's snapshot contains subheadings, `tiers` and `note`, which the current tables cannot store.
 // Rebuilding it from tables would silently lose them, so API writes to it are refused.
